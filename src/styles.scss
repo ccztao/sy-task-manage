@@ -732,34 +732,61 @@ $kanban-abandoned: #8e8e93;
 .stm-dialog {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 16px 16px 8px;
-    max-height: 70vh;
+    gap: 16px;
+    padding: 18px 18px 10px;
+    max-height: 72vh;
     overflow-y: auto;
 }
 
 .stm-dialog-title {
-    font-size: 15px !important;
+    height: 46px;
+    padding: 0 14px !important;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: $surface;
+    font-size: 17px !important;
     font-weight: 600;
-    height: 34px;
-    padding: 0 10px !important;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus {
+        outline: none;
+        border-color: $primary;
+        background: $bg;
+        box-shadow: 0 0 0 3px $primary-soft;
+    }
+}
+
+.stm-form-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.stm-form-section-title {
+    margin-left: 2px;
+    color: $text-light;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
 }
 
 .stm-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 12px;
+    gap: 12px 14px;
 }
 
 .stm-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    font-size: 12px;
+    gap: 6px;
+    font-size: 11.5px;
     color: $text-light;
     min-width: 0;
 
     > span {
+        margin-left: 2px;
         font-weight: 500;
     }
 
@@ -768,28 +795,46 @@ $kanban-abandoned: #8e8e93;
     textarea {
         width: 100%;
         box-sizing: border-box;
-        font-size: 12.5px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: $surface;
+        font-size: 13px;
+        transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+
+        &:focus {
+            outline: none;
+            border-color: $primary;
+            background: $bg;
+            box-shadow: 0 0 0 3px $primary-soft;
+        }
     }
 
     input,
     select {
-        height: 30px;
+        height: 38px;
+        padding: 0 10px !important;
     }
 
     textarea {
         resize: vertical;
         line-height: 1.5;
-        padding: 6px 8px !important;
+        padding: 9px 10px !important;
     }
 }
 
 .stm-field-full {
+    grid-column: 1 / -1;
     width: 100%;
 }
 
+.stm-repeat-extra[hidden] {
+    display: none !important;
+}
+
 .stm-repeat-extra {
-    padding: 8px 10px;
-    border-radius: 8px;
+    margin-top: 2px;
+    padding: 12px;
+    border-radius: 12px;
     background: $surface;
 }
 
@@ -798,8 +843,8 @@ $kanban-abandoned: #8e8e93;
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-    padding: 8px 10px;
-    border-radius: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
     background: $surface;
     font-size: 12px;
 
@@ -2367,4 +2412,27 @@ input.stm-project-emoji {
         text-overflow: ellipsis;
         white-space: nowrap;
     }
+}
+
+
+.stm-dialog + .b3-dialog__action {
+    padding: 10px 18px 14px;
+    border-top: 1px solid $border;
+    gap: 8px;
+}
+
+.stm-dialog + .b3-dialog__action .b3-button {
+    height: 32px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    padding: 0 14px;
+}
+
+.stm-dialog + .b3-dialog__action [data-act="save"] {
+    background: $primary;
+    color: #fff;
+}
+
+.stm-dialog + .b3-dialog__action [data-act="save"]:hover {
+    filter: brightness(1.04);
 }

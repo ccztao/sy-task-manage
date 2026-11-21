@@ -25,6 +25,14 @@ export interface TaskDialogOptions {
 }
 
 const PRIORITIES: Priority[] = ["none", "low", "medium", "high"];
+const REMINDER_OFFSETS = [0, 5, 10, 15, 30, 60, 120] as const;
+
+function reminderLabel(t: (key: string, ...args: Array<string | number>) => string, minutes: number): string {
+    if (minutes === 0) return t("reminderOnTime");
+    if (minutes === 60) return t("reminder1h");
+    if (minutes === 120) return t("reminder2h");
+    return t("reminderBeforeMinutes", minutes);
+}
 
 export class TaskDialog {
     private dialog: Dialog | null = null;
@@ -49,6 +57,8 @@ export class TaskDialog {
             date: task ? task.startDate || "" : this.options.date ?? todayStr(),
             endDate: task?.endDate || this.options.endDate || "",
             time: task?.startTime || this.options.time || "",
+            endTime: task?.endTime || "",
+            reminderOffset: task?.reminderOffset ?? 0,
             projectId: task?.projectId || this.options.projectId || "",
             priority: task?.priority || "none",
             status: task?.status || this.options.status || "todo",
@@ -67,66 +77,82 @@ export class TaskDialog {
         const content = `
 <div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("taskTitlePlaceholder")}" value="${escapeHtml(defaults.title)}" spellcheck="false">
-  <div class="stm-form-grid">
-    <label class="stm-field">
-      <span>${t("date")}</span>
-      <input class="b3-text-field" type="date" data-field="date" value="${defaults.date || ""}">
-    </label>
-    <label class="stm-field">
-      <span>${t("time")}</span>
-      <input class="b3-text-field" type="time" data-field="time" value="${defaults.time}">
-    </label>
-    <label class="stm-field">
-      <span>${t("endDate")}</span>
-      <input class="b3-text-field" type="date" data-field="endDate" value="${defaults.endDate || ""}">
+  <div class="stm-form-section">
+    <div class="stm-form-section-title">${t("timeAndReminder")}</div>
+    <div class="stm-form-grid">
+      <label class="stm-field">
+        <span>${t("startDate")}</span>
+        <input class="b3-text-field" type="date" data-field="date" value="${defaults.date || ""}">
+      </label>
+      <label class="stm-field">
+        <span>${t("startTime")}</span>
+        <input class="b3-text-field" type="time" data-field="time" value="${defaults.time}">
+      </label>
+      <label class="stm-field">
+        <span>${t("endDate")}</span>
+        <input class="b3-text-field" type="date" data-field="endDate" value="${defaults.endDate || ""}">
+      </label>
+      <label class="stm-field">
+        <span>${t("endTime")}</span>
+        <input class="b3-text-field" type="time" data-field="endTime" value="${defaults.endTime}">
+      </label>
+      <label class="stm-field stm-field-full">
+        <span>${t("reminder")}</span>
+        <select class="b3-select" data-field="reminderOffset">
+          ${REMINDER_OFFSETS.map(minutes => `<option value="${minutes}" ${Number(defaults.reminderOffset) === minutes ? "selected" : ""}>${reminderLabel(t, minutes)}</option>`).join("")}
+        </select>
+      </label>
+    </div>
+  </div>
+  <div class="stm-form-section">
+    <div class="stm-form-section-title">${t("detailsSection")}</div>
+    <div class="stm-form-grid">
+      <label class="stm-field">
+        <span>${t("project")}</span>
+        <select class="b3-select" data-field="project">${projectOptions}</select>
+      </label>
+      <label class="stm-field">
+        <span>${t("priority")}</span>
+        <select class="b3-select" data-field="priority">
+          ${PRIORITIES.map(p => `<option value="${p}" ${p === defaults.priority ? "selected" : ""}>${t("priority_" + p)}</option>`).join("")}
+        </select>
+      </label>
+      <label class="stm-field">
+        <span>${t("status")}</span>
+        <select class="b3-select" data-field="status">
+          <option value="todo" ${defaults.status === "todo" ? "selected" : ""}>${t("status_todo")}</option>
+          <option value="doing" ${defaults.status === "doing" ? "selected" : ""}>${t("status_doing")}</option>
+          <option value="done" ${defaults.status === "done" ? "selected" : ""}>${t("status_done")}</option>
+          <option value="abandoned" ${defaults.status === "abandoned" ? "selected" : ""}>${t("status_abandoned")}</option>
+        </select>
+      </label>
+      <label class="stm-field">
+        <span>${t("repeat")}</span>
+        <select class="b3-select" data-field="freq">
+          <option value="none" ${defaults.freq === "none" ? "selected" : ""}>${t("repeatNone")}</option>
+          <option value="daily" ${defaults.freq === "daily" ? "selected" : ""}>${t("repeatDaily")}</option>
+          <option value="weekly" ${defaults.freq === "weekly" ? "selected" : ""}>${t("repeatWeekly")}</option>
+          <option value="monthly" ${defaults.freq === "monthly" ? "selected" : ""}>${t("repeatMonthly")}</option>
+          <option value="yearly" ${defaults.freq === "yearly" ? "selected" : ""}>${t("repeatYearly")}</option>
+        </select>
+      </label>
+    </div>
+    <div class="stm-form-grid stm-repeat-extra" ${defaults.freq === "none" ? "hidden" : ""}>
+      <label class="stm-field">
+        <span>${t("repeatInterval")}</span>
+        <input class="b3-text-field" type="number" min="1" max="99" data-field="interval" value="${defaults.interval}">
+      </label>
+      <label class="stm-field">
+        <span>${t("repeatUntil")}</span>
+        <input class="b3-text-field" type="date" data-field="until" value="${defaults.until}">
+      </label>
+    </div>
+    <label class="stm-field stm-field-full">
+      <span>${t("note")}</span>
+      <textarea class="b3-text-field fn__block" rows="3" data-field="note" placeholder="${t("notePlaceholder")}">${escapeHtml(defaults.note)}</textarea>
+      <span class="stm-mention-hint">${t("mentionHint")}</span>
     </label>
   </div>
-  <div class="stm-form-grid">
-    <label class="stm-field">
-      <span>${t("project")}</span>
-      <select class="b3-select" data-field="project">${projectOptions}</select>
-    </label>
-    <label class="stm-field">
-      <span>${t("priority")}</span>
-      <select class="b3-select" data-field="priority">
-        ${PRIORITIES.map(p => `<option value="${p}" ${p === defaults.priority ? "selected" : ""}>${t("priority_" + p)}</option>`).join("")}
-      </select>
-    </label>
-    <label class="stm-field">
-      <span>${t("status")}</span>
-      <select class="b3-select" data-field="status">
-        <option value="todo" ${defaults.status === "todo" ? "selected" : ""}>${t("status_todo")}</option>
-        <option value="doing" ${defaults.status === "doing" ? "selected" : ""}>${t("status_doing")}</option>
-        <option value="done" ${defaults.status === "done" ? "selected" : ""}>${t("status_done")}</option>
-        <option value="abandoned" ${defaults.status === "abandoned" ? "selected" : ""}>${t("status_abandoned")}</option>
-      </select>
-    </label>
-    <label class="stm-field">
-      <span>${t("repeat")}</span>
-      <select class="b3-select" data-field="freq">
-        <option value="none" ${defaults.freq === "none" ? "selected" : ""}>${t("repeatNone")}</option>
-        <option value="daily" ${defaults.freq === "daily" ? "selected" : ""}>${t("repeatDaily")}</option>
-        <option value="weekly" ${defaults.freq === "weekly" ? "selected" : ""}>${t("repeatWeekly")}</option>
-        <option value="monthly" ${defaults.freq === "monthly" ? "selected" : ""}>${t("repeatMonthly")}</option>
-        <option value="yearly" ${defaults.freq === "yearly" ? "selected" : ""}>${t("repeatYearly")}</option>
-      </select>
-    </label>
-  </div>
-  <div class="stm-form-grid stm-repeat-extra" ${defaults.freq === "none" ? "hidden" : ""}>
-    <label class="stm-field">
-      <span>${t("repeatInterval")}</span>
-      <input class="b3-text-field" type="number" min="1" max="99" data-field="interval" value="${defaults.interval}">
-    </label>
-    <label class="stm-field">
-      <span>${t("repeatUntil")}</span>
-      <input class="b3-text-field" type="date" data-field="until" value="${defaults.until}">
-    </label>
-  </div>
-  <label class="stm-field stm-field-full">
-    <span>${t("note")}</span>
-    <textarea class="b3-text-field fn__block" rows="3" data-field="note" placeholder="${t("notePlaceholder")}">${escapeHtml(defaults.note)}</textarea>
-    <span class="stm-mention-hint">${t("mentionHint")}</span>
-  </label>
   ${
       task?.blockId
           ? `<div class="stm-bind-row"><span class="stm-bind-label">${t("boundBlock")}</span><code>${task.blockId}</code>
@@ -256,7 +282,12 @@ export class TaskDialog {
         let date = this.q<HTMLInputElement>('[data-field="date"]')?.value || null;
         let endDate = this.q<HTMLInputElement>('[data-field="endDate"]')?.value || null;
         let time = this.q<HTMLInputElement>('[data-field="time"]')?.value || null;
-        if (!date) time = null;
+        let endTime = this.q<HTMLInputElement>('[data-field="endTime"]')?.value || null;
+        const reminderOffset = Math.max(0, Number(this.q<HTMLSelectElement>('[data-field="reminderOffset"]')?.value || 0));
+        if (!date) {
+            time = null;
+            endTime = null;
+        }
         if (endDate && !date) date = endDate;
         if (endDate && date && endDate < date) {
             showMessage(t("endDateBeforeStart"), 3000, "error");
@@ -296,6 +327,8 @@ export class TaskDialog {
                 startDate: date,
                 endDate,
                 startTime: time,
+                endTime,
+                reminderOffset,
                 repeat,
             };
             if (effectiveStatus === "done" && !this.task.completedAt && !this.task.repeat) {
@@ -322,6 +355,8 @@ export class TaskDialog {
                 startDate: date,
                 endDate,
                 startTime: time,
+                endTime,
+                reminderOffset,
                 projectId,
                 priority,
                 status: effectiveStatus,
