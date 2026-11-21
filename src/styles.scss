@@ -739,7 +739,7 @@ $kanban-abandoned: #8e8e93;
 }
 
 .stm-dialog-title {
-    height: 46px;
+    height: 42px;
     padding: 0 14px !important;
     border: 1px solid transparent;
     border-radius: 12px;
@@ -811,7 +811,7 @@ $kanban-abandoned: #8e8e93;
 
     input,
     select {
-        height: 38px;
+        height: 34px;
         padding: 0 10px !important;
     }
 
@@ -2422,7 +2422,7 @@ input.stm-project-emoji {
 }
 
 .stm-dialog + .b3-dialog__action .b3-button {
-    height: 32px;
+    height: 30px;
     border-radius: 9px;
     font-size: 12.5px;
     padding: 0 14px;
@@ -2444,27 +2444,30 @@ input.stm-project-emoji {
 }
 
 .stm-field textarea {
-    min-height: 38px;
-    height: 38px;
+    min-height: 34px;
+    height: 34px;
     overflow-y: auto;
 }
 
 .stm-reminder-picker {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
+    width: 100%;
 }
 
 .stm-reminder-quick {
-    flex: 0 1 auto;
-    height: 38px;
-    padding: 0 10px;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 34px;
+    padding: 0 4px;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: 9px;
     background: $surface;
     color: $text;
-    font-size: 12px;
+    font-size: 11.5px;
+    white-space: nowrap;
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -2480,11 +2483,11 @@ input.stm-project-emoji {
 }
 
 .stm-reminder-more {
-    flex: 0 0 86px;
-    width: 86px;
-    height: 38px !important;
-    padding: 0 8px !important;
-    font-size: 12px;
+    flex: 0 0 78px;
+    width: 78px;
+    height: 34px !important;
+    padding: 0 6px !important;
+    font-size: 11.5px;
 }
 
 .stm-time-popup {
@@ -2524,7 +2527,7 @@ input.stm-project-emoji {
 .stm-time-option {
     display: block;
     width: 100%;
-    height: 30px;
+    height: 28px;
     padding: 0;
     border: none;
     border-radius: 7px;
@@ -2549,15 +2552,12 @@ input.stm-project-emoji {
 .stm-field select {
     appearance: none;
     -webkit-appearance: none;
-    padding-right: 28px !important;
+    padding-right: 26px !important;
     text-align: center;
     text-align-last: center;
-}
-
-.stm-field select {
-    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-    background-position: calc(100% - 14px) calc(50% - 2px), calc(100% - 9px) calc(50% - 2px);
-    background-size: 5px 5px, 5px 5px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' fill='none' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right 9px center;
+    background-size: 12px;
     background-repeat: no-repeat;
     background-color: $surface;
 }
@@ -2567,4 +2567,17 @@ input.stm-project-emoji {
     border: 1px solid $border !important;
     color: $text !important;
     text-align: center;
+}
+
+
+@media (max-width: 720px) {
+    .stm-reminder-picker {
+        flex-wrap: wrap;
+    }
+
+    .stm-reminder-quick,
+    .stm-reminder-more {
+        flex: 1 1 calc(50% - 3px);
+        width: auto;
+    }
 }

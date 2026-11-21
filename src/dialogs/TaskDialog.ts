@@ -102,7 +102,7 @@ export class TaskDialog {
         <span>${t("reminder")}</span>
         <div class="stm-reminder-picker">
           <input type="hidden" data-field="reminderOffset" value="${Number(defaults.reminderOffset) || 0}">
-          ${[0, 5, 10, 15].map(minutes => `<button type="button" class="stm-reminder-quick${Number(defaults.reminderOffset) === minutes ? " is-active" : ""}" data-reminder-offset="${minutes}">${minutes === 0 ? t("reminderOnTime") : t("reminderMinutesShort", minutes)}</button>`).join("")}
+          ${[0, 5, 10, 15].map(minutes => `<button type="button" class="stm-reminder-quick${Number(defaults.reminderOffset) === minutes ? " is-active" : ""}" data-reminder-offset="${minutes}">${reminderLabel(t, minutes)}</button>`).join("")}
           <select class="b3-select stm-reminder-more" data-reminder-more>
             <option value="">${t("reminderMore")}</option>
             ${[30, 60, 120].map(minutes => `<option value="${minutes}" ${Number(defaults.reminderOffset) === minutes ? "selected" : ""}>${reminderLabel(t, minutes)}</option>`).join("")}
@@ -181,7 +181,7 @@ export class TaskDialog {
         this.dialog = new Dialog({
             title: task ? t("editTask") : t("newTask"),
             content,
-            width: dialogWidth(560),
+            width: dialogWidth(520),
             destroyCallback: () => {
                 this.destroyMentions();
                 for (const cleanup of this.timePickerCleanups.splice(0)) cleanup();
