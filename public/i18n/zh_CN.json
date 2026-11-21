@@ -221,5 +221,7 @@
   "reminderOnTime": "准时提醒",
   "reminderBeforeMinutes": "提前 {0} 分钟",
   "reminder1h": "提前 1 小时",
-  "reminder2h": "提前 2 小时"
+  "reminder2h": "提前 2 小时",
+  "reminderMinutesShort": "{0} 分钟",
+  "reminderMore": "更多"
 }

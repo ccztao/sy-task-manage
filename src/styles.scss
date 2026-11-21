@@ -2436,3 +2436,135 @@ input.stm-project-emoji {
 .stm-dialog + .b3-dialog__action [data-act="save"]:hover {
     filter: brightness(1.04);
 }
+
+/* ---------- 自定义时间选择 & 提醒快捷项 ---------- */
+.stm-field select {
+    text-align: center;
+    text-align-last: center;
+}
+
+.stm-field textarea {
+    min-height: 38px;
+    height: 38px;
+    overflow-y: auto;
+}
+
+.stm-reminder-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.stm-reminder-quick {
+    flex: 0 1 auto;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: $surface;
+    color: $text;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stm-reminder-quick:hover {
+    background: $hover;
+}
+
+.stm-reminder-quick.is-active {
+    background: $primary;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.stm-reminder-more {
+    flex: 0 0 86px;
+    width: 86px;
+    height: 38px !important;
+    padding: 0 8px !important;
+    font-size: 12px;
+}
+
+.stm-time-popup {
+    position: fixed;
+    z-index: 10001;
+    display: flex;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid $border;
+    border-radius: 13px;
+    background: $bg;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.18);
+}
+
+.stm-time-column {
+    flex: 1;
+    min-width: 0;
+    max-height: 300px;
+    display: flex;
+    flex-direction: column;
+}
+
+.stm-time-column-title {
+    padding: 2px 0 5px;
+    color: $text-light;
+    font-size: 10px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.stm-time-list {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.stm-time-option {
+    display: block;
+    width: 100%;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: $text;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    cursor: pointer;
+}
+
+.stm-time-option:hover {
+    background: $hover;
+}
+
+.stm-time-option.is-active {
+    background: $primary;
+    color: #fff;
+    font-weight: 600;
+}
+
+.stm-field select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 28px !important;
+    text-align: center;
+    text-align-last: center;
+}
+
+.stm-field select {
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 14px) calc(50% - 2px), calc(100% - 9px) calc(50% - 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    background-color: $surface;
+}
+
+.stm-reminder-more {
+    background-color: $surface !important;
+    border: 1px solid $border !important;
+    color: $text !important;
+    text-align: center;
+}

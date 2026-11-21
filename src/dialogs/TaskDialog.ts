@@ -9,6 +9,7 @@ import { contactMentions } from "../integration/contactMentions";
 import { todayStr } from "../domain/date";
 import { loadContacts } from "../integration/contacts";
 import { attachMention } from "../ui/mention";
+import { attachTimePicker } from "../ui/timePicker";
 
 export interface TaskDialogOptions {
     task?: Task;
@@ -39,6 +40,7 @@ export class TaskDialog {
     private el: HTMLElement | null = null;
     private task: Task | null;
     private mentionCleanups: Array<() => void> = [];
+    private timePickerCleanups: Array<() => void> = [];
 
     constructor(private plugin: STMPlugin, private options: TaskDialogOptions = {}) {
         this.task = options.task || null;
@@ -86,7 +88,7 @@ export class TaskDialog {
       </label>
       <label class="stm-field">
         <span>${t("startTime")}</span>
-        <input class="b3-text-field" type="time" data-field="time" value="${defaults.time}">
+        <input class="b3-text-field" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" data-field="time" data-time-picker value="${defaults.time}">
       </label>
       <label class="stm-field">
         <span>${t("endDate")}</span>
@@ -94,14 +96,19 @@ export class TaskDialog {
       </label>
       <label class="stm-field">
         <span>${t("endTime")}</span>
-        <input class="b3-text-field" type="time" data-field="endTime" value="${defaults.endTime}">
+        <input class="b3-text-field" type="text" inputmode="numeric" maxlength="5" placeholder="--:--" data-field="endTime" data-time-picker value="${defaults.endTime}">
       </label>
-      <label class="stm-field stm-field-full">
+      <div class="stm-field stm-field-full">
         <span>${t("reminder")}</span>
-        <select class="b3-select" data-field="reminderOffset">
-          ${REMINDER_OFFSETS.map(minutes => `<option value="${minutes}" ${Number(defaults.reminderOffset) === minutes ? "selected" : ""}>${reminderLabel(t, minutes)}</option>`).join("")}
-        </select>
-      </label>
+        <div class="stm-reminder-picker">
+          <input type="hidden" data-field="reminderOffset" value="${Number(defaults.reminderOffset) || 0}">
+          ${[0, 5, 10, 15].map(minutes => `<button type="button" class="stm-reminder-quick${Number(defaults.reminderOffset) === minutes ? " is-active" : ""}" data-reminder-offset="${minutes}">${minutes === 0 ? t("reminderOnTime") : t("reminderMinutesShort", minutes)}</button>`).join("")}
+          <select class="b3-select stm-reminder-more" data-reminder-more>
+            <option value="">${t("reminderMore")}</option>
+            ${[30, 60, 120].map(minutes => `<option value="${minutes}" ${Number(defaults.reminderOffset) === minutes ? "selected" : ""}>${reminderLabel(t, minutes)}</option>`).join("")}
+          </select>
+        </div>
+      </div>
     </div>
   </div>
   <div class="stm-form-section">
@@ -149,7 +156,7 @@ export class TaskDialog {
     </div>
     <label class="stm-field stm-field-full">
       <span>${t("note")}</span>
-      <textarea class="b3-text-field fn__block" rows="3" data-field="note" placeholder="${t("notePlaceholder")}">${escapeHtml(defaults.note)}</textarea>
+      <textarea class="b3-text-field fn__block" rows="1" data-field="note" placeholder="${t("notePlaceholder")}">${escapeHtml(defaults.note)}</textarea>
       <span class="stm-mention-hint">${t("mentionHint")}</span>
     </label>
   </div>
@@ -177,6 +184,7 @@ export class TaskDialog {
             width: dialogWidth(560),
             destroyCallback: () => {
                 this.destroyMentions();
+                for (const cleanup of this.timePickerCleanups.splice(0)) cleanup();
                 this.el = null;
                 this.dialog = null;
             },
@@ -184,6 +192,9 @@ export class TaskDialog {
         this.el = this.dialog.element;
         this.bind();
         this.setupMentions();
+        for (const input of Array.from(this.el.querySelectorAll<HTMLInputElement>("[data-time-picker]"))) {
+            this.timePickerCleanups.push(attachTimePicker(input));
+        }
         const titleInput = this.el.querySelector<HTMLInputElement>(".stm-dialog-title");
         if (titleInput) {
             titleInput.focus();
@@ -208,6 +219,26 @@ export class TaskDialog {
                 const date = this.q<HTMLInputElement>('[data-field="date"]');
                 if (date && !date.value) date.value = todayStr();
             }
+        });
+
+        const reminderHidden = this.q<HTMLInputElement>('[data-field="reminderOffset"]');
+        const reminderButtons = Array.from(el.querySelectorAll<HTMLButtonElement>("[data-reminder-offset]"));
+        const reminderMore = this.q<HTMLSelectElement>("[data-reminder-more]");
+        const setReminder = (value: number) => {
+            if (reminderHidden) reminderHidden.value = String(value);
+            for (const button of reminderButtons) {
+                button.classList.toggle("is-active", Number(button.dataset.reminderOffset) === value);
+            }
+            if (reminderMore) {
+                const moreValues = [30, 60, 120];
+                reminderMore.value = moreValues.includes(value) ? String(value) : "";
+            }
+        };
+        for (const button of reminderButtons) {
+            button.addEventListener("click", () => setReminder(Number(button.dataset.reminderOffset) || 0));
+        }
+        reminderMore?.addEventListener("change", () => {
+            setReminder(Number(reminderMore.value) || 0);
         });
 
         el.querySelector('[data-act="cancel"]')?.addEventListener("click", () => this.close());
@@ -283,7 +314,9 @@ export class TaskDialog {
         let endDate = this.q<HTMLInputElement>('[data-field="endDate"]')?.value || null;
         let time = this.q<HTMLInputElement>('[data-field="time"]')?.value || null;
         let endTime = this.q<HTMLInputElement>('[data-field="endTime"]')?.value || null;
-        const reminderOffset = Math.max(0, Number(this.q<HTMLSelectElement>('[data-field="reminderOffset"]')?.value || 0));
+        const reminderOffset = Math.max(0, Number(this.q<HTMLInputElement>('[data-field="reminderOffset"]')?.value || 0));
+        time = time && /^\d{2}:\d{2}$/.test(time) ? time : null;
+        endTime = endTime && /^\d{2}:\d{2}$/.test(endTime) ? endTime : null;
         if (!date) {
             time = null;
             endTime = null;

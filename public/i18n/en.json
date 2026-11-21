@@ -221,5 +221,7 @@
   "reminderOnTime": "On time",
   "reminderBeforeMinutes": "{0} minutes before",
   "reminder1h": "1 hour before",
-  "reminder2h": "2 hours before"
+  "reminder2h": "2 hours before",
+  "reminderMinutesShort": "{0} min",
+  "reminderMore": "More"
 }
