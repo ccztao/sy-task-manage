@@ -14,15 +14,26 @@ Tasks, projects, calendar, kanban and Gantt — together with your notes.
 
 > Type `@` in a document to mention Mankeep contacts; type `@today`, `@tomorrow` or `@2026-11-18` to insert a date heading.
 
+## Documents and calendar are the same task
+
+The plugin does not keep documents and calendar separate. A task is bound to a block in your document:
+
+- A task block under a date heading appears on that date in the calendar
+- Dragging a task in the calendar moves the block to the new date heading
+- Editing the block title updates the calendar, kanban and Gantt views
+- Deleting the block deletes the task
+
+![Document and calendar sync](screenshots/document-sync.png)
+
 ## Preview
 
 | Calendar | Kanban |
 | --- | --- |
 | ![Calendar](screenshots/calendar.png) | ![Kanban](screenshots/kanban.png) |
 
-![Gantt](screenshots/gantt.png)
+<p align="center"><img src="screenshots/gantt.png" width="86%" alt="Gantt"></p>
 
-![Edit task](screenshots/task-dialog.png)
+<p align="center"><img src="screenshots/task-dialog.png" width="340" alt="Edit task"></p>
 
 ## Features
 
@@ -80,6 +91,16 @@ Set start/end time and a reminder offset while creating or editing a task. Hover
 - `@name` — insert a contact link
 - `@today` / `@tomorrow` / `@2026-11-18` — insert a date heading
 - After inserting a date heading with `@date`, the mention text is removed automatically
+
+## Use with Mankeep
+
+[Mankeep](https://github.com/ccztao/siyuan-mankeep) is the companion contact/relationship manager for SiYuan. This plugin reads contact documents from Mankeep:
+
+- Type `@name` in a task to link a contact
+- Type `@name` in a document to insert a contact link
+- Keep contacts, dates and tasks together in the same document
+
+The two plugins are designed to work together and are recommended as a pair.
 
 ## Requirements
 

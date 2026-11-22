@@ -14,15 +14,26 @@
 
 > 在文档正文输入 `@` 可以提及 Mankeep 联系人；输入 `@今天`、`@明天` 或 `@2026-11-18` 可以插入日期标题。
 
+## 文档、日历、看板，是同一份事项
+
+这个插件不是“文档归文档、日历归日历”，而是把事项绑定到文档里的块：
+
+- 文档日期标题下的任务块，会出现在对应日期的日历里
+- 在日历拖动事项，文档里的块会移动到新的日期标题下
+- 修改文档里的块标题，日历、看板、甘特图同步更新
+- 删除一块，对应事项同步删除
+
+![文档与日历双向同步](screenshots/document-sync.png)
+
 ## 界面预览
 
 | 日历 | 看板 |
 | --- | --- |
 | ![日历](screenshots/calendar.png) | ![看板](screenshots/kanban.png) |
 
-![甘特图](screenshots/gantt.png)
+<p align="center"><img src="screenshots/gantt.png" width="86%" alt="甘特图"></p>
 
-![新建事项](screenshots/task-dialog.png)
+<p align="center"><img src="screenshots/task-dialog.png" width="340" alt="新建事项"></p>
 
 ## 功能亮点
 
@@ -80,6 +91,16 @@
 - `@姓名`：插入联系人链接
 - `@今天` / `@明天` / `@2026-11-18`：插入日期标题
 - 用 `@日期` 插入标题后，输入的 `@日期` 会自动删除
+
+## 搭配 Mankeep 使用
+
+[Mankeep](https://github.com/ccztao/siyuan-mankeep) 是配套的联系人/人脉管理插件。本插件会读取 Mankeep 中的联系人文档：
+
+- 在事项里输入 `@姓名` 可以关联联系人
+- 在文档正文输入 `@姓名` 可以插入联系人链接
+- 把联系人、日期和事项放进同一篇文档，形成真正的工作流
+
+两个插件配合使用体验更完整，推荐一起安装。
 
 ## 环境要求
 
