@@ -31,7 +31,7 @@ export function mentionLink(contactId: string, name: string): string {
 /** 匹配正文里的纯文本 @姓名，避开链接标签和已经转换过的引用 */
 export function plainMentionPattern(name: string): RegExp {
     const n = escapeRegex(name);
-    return new RegExp(`(?<![\\w"@\\u4e00-\\u9fa5\\[])@${n}(?![\\w"\\u4e00-\\u9fa5\\]])`, "g");
+    return new RegExp(`(?<![\\w"@\\[])@${n}(?![\\w"\\u4e00-\\u9fa5\\]])`, "g");
 }
 
 /** 把块引用或旧链接统一替换为普通链接，并更新名字 */
