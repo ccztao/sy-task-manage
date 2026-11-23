@@ -231,6 +231,8 @@ export default class STMPlugin extends Plugin {
         if (!blockId) return false;
         this.store.updateTask(task.id, { blockId });
         await bindTaskToBlock(task.id, blockId, task.startDate);
+        // 新建块里的 @姓名 也要转成联系人链接
+        await contactMentions.linkifyBlock(blockId);
         return true;
     }
 
