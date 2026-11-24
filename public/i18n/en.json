@@ -246,5 +246,14 @@
   "statsPomodoroMinutes": "Focus minutes",
   "statsPomodoroTasks": "Tasks with pomodoros",
   "statsPomodoroTop": "Top tasks",
-  "statsNoPomodoro": "No pomodoros yet"
+  "statsNoPomodoro": "No pomodoros yet",
+  "statsTaskHeatmap": "Task completion heatmap",
+  "statsPomodoroHeatmap": "Pomodoro heatmap",
+  "statsHeatmapDays": "{0} days",
+  "statsHeatmapLess": "Less",
+  "statsHeatmapMore": "More",
+  "statsRange30": "30 days",
+  "statsRange90": "90 days",
+  "statsRange6m": "6 months",
+  "statsRange12m": "12 months"
 }

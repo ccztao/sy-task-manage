@@ -246,5 +246,14 @@
   "statsPomodoroMinutes": "累计专注分钟",
   "statsPomodoroTasks": "有番茄记录的事项",
   "statsPomodoroTop": "番茄最多的事项",
-  "statsNoPomodoro": "还没有番茄记录"
+  "statsNoPomodoro": "还没有番茄记录",
+  "statsTaskHeatmap": "事项完成热力图",
+  "statsPomodoroHeatmap": "番茄专注热力图",
+  "statsHeatmapDays": "{0} 天",
+  "statsHeatmapLess": "少",
+  "statsHeatmapMore": "多",
+  "statsRange30": "30 天",
+  "statsRange90": "90 天",
+  "statsRange6m": "6 个月",
+  "statsRange12m": "12 个月"
 }

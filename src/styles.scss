@@ -2962,3 +2962,83 @@ input.stm-project-emoji {
         display: none;
     }
 }
+
+.stm-heatmap-panel {
+    overflow: hidden;
+}
+
+.stm-heatmap-range {
+    width: auto;
+    min-width: 82px;
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+}
+
+.stm-heatmap-scroll {
+    overflow-x: auto;
+    padding: 2px 1px 4px;
+    scrollbar-width: thin;
+}
+
+.stm-heatmap-grid {
+    display: flex;
+    gap: 3px;
+    width: max-content;
+}
+
+.stm-heatmap-week {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.stm-heatmap-cell {
+    display: block;
+    width: 11px;
+    height: 11px;
+    flex: none;
+    border-radius: 2px;
+    background: $bg;
+}
+
+.stm-heatmap-cell.is-empty {
+    background: transparent;
+}
+
+.stm-heatmap-task .stm-heatmap-cell.is-level-1 { background: #cdebdc; }
+.stm-heatmap-task .stm-heatmap-cell.is-level-2 { background: #8ed8ae; }
+.stm-heatmap-task .stm-heatmap-cell.is-level-3 { background: #4cbd7c; }
+.stm-heatmap-task .stm-heatmap-cell.is-level-4 { background: #248a4d; }
+
+.stm-heatmap-pomodoro .stm-heatmap-cell.is-level-1 { background: #f6d2c7; }
+.stm-heatmap-pomodoro .stm-heatmap-cell.is-level-2 { background: #eda78f; }
+.stm-heatmap-pomodoro .stm-heatmap-cell.is-level-3 { background: #e07d5f; }
+.stm-heatmap-pomodoro .stm-heatmap-cell.is-level-4 { background: #b95336; }
+
+.stm-heatmap-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 3px;
+    color: $text-light;
+    font-size: 10px;
+}
+
+.stm-heatmap-legend i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+.stm-heatmap-legend .is-level-1 { background: #cdebdc; }
+.stm-heatmap-legend .is-level-2 { background: #8ed8ae; }
+.stm-heatmap-legend .is-level-3 { background: #4cbd7c; }
+.stm-heatmap-legend .is-level-4 { background: #248a4d; }
+
+.stm-heatmap-pomodoro .stm-heatmap-legend .is-level-1 { background: #f6d2c7; }
+.stm-heatmap-pomodoro .stm-heatmap-legend .is-level-2 { background: #eda78f; }
+.stm-heatmap-pomodoro .stm-heatmap-legend .is-level-3 { background: #e07d5f; }
+.stm-heatmap-pomodoro .stm-heatmap-legend .is-level-4 { background: #b95336; }

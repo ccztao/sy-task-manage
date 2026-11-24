@@ -10,6 +10,8 @@ export class StatisticsDialog {
     private dialog: Dialog | null = null;
     private body: HTMLElement | null = null;
     private tab: StatsTab = "tasks";
+    private taskHeatRange = 90;
+    private pomoHeatRange = 90;
     private unsub: (() => void) | null = null;
 
     constructor(private plugin: STMPlugin) {}
@@ -90,7 +92,9 @@ export class StatisticsDialog {
   <div class="stm-stat-bars">
     ${days.map(day => `<div class="stm-stat-bar"><div class="stm-stat-bar-fill" style="height:${Math.max(4, Math.round(day.count / max * 100))}%"></div><span>${day.label}</span><em>${day.count}</em></div>`).join("")}
   </div>
-</div>`;
+</div>
+${this.heatmapHtml("task", this.taskHeatRange, this.taskCompletionCounts(), t("statsTaskHeatmap"))}`;
+            this.bindHeatmapControls();
             return;
         }
         if (this.tab === "projects") {
@@ -145,7 +149,96 @@ export class StatisticsDialog {
       <span class="stm-stat-project-meta">🍅 ${task.pomodoroCount || 0}</span>
     </div>`).join("") : `<div class="stm-stat-empty">${t("statsNoPomodoro")}</div>`}
   </div>
+</div>
+${this.heatmapHtml("pomodoro", this.pomoHeatRange, this.pomodoroCounts(), t("statsPomodoroHeatmap"))}`;
+        this.bindHeatmapControls();
+    }
+
+    private dateKey(date: Date): string {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
+    private taskCompletionCounts(): Map<string, number> {
+        const counts = new Map<string, number>();
+        for (const task of this.plugin.store.tasks) {
+            if (!task.completedAt) continue;
+            const key = this.dateKey(new Date(task.completedAt));
+            counts.set(key, (counts.get(key) || 0) + 1);
+        }
+        return counts;
+    }
+
+    private pomodoroCounts(): Map<string, number> {
+        const counts = new Map<string, number>();
+        for (const task of this.plugin.store.tasks) {
+            for (const [date, value] of Object.entries(task.pomodoroHistory || {})) {
+                if (typeof value === "number" && value > 0) counts.set(date, (counts.get(date) || 0) + value);
+            }
+        }
+        return counts;
+    }
+
+    private heatmapHtml(kind: "task" | "pomodoro", range: number, counts: Map<string, number>, title: string): string {
+        const t = this.plugin.t;
+        const end = new Date();
+        end.setHours(12, 0, 0, 0);
+        const start = new Date(end);
+        start.setDate(start.getDate() - range + 1);
+        const weekStart = this.plugin.store.settings.weekStart;
+        const offset = (start.getDay() - weekStart + 7) % 7;
+        const first = new Date(start);
+        first.setDate(first.getDate() - offset);
+        const weeks: Array<Array<{ date: Date; count: number; empty: boolean }>> = [];
+        const cursor = new Date(first);
+        while (cursor <= end || cursor.getDay() !== weekStart) {
+            const week: Array<{ date: Date; count: number; empty: boolean }> = [];
+            for (let day = 0; day < 7; day++) {
+                const date = new Date(cursor);
+                date.setDate(date.getDate() + day);
+                const key = this.dateKey(date);
+                week.push({ date, count: counts.get(key) || 0, empty: date < start || date > end });
+            }
+            weeks.push(week);
+            cursor.setDate(cursor.getDate() + 7);
+            if (weeks.length > 60) break;
+        }
+        const max = Math.max(1, ...weeks.flat().filter(x => !x.empty).map(x => x.count));
+        const cell = (item: { date: Date; count: number; empty: boolean }) => {
+            if (item.empty) return `<span class="stm-heatmap-cell is-empty"></span>`;
+            const level = item.count <= 0 ? 0 : Math.max(1, Math.ceil(item.count / max * 4));
+            return `<span class="stm-heatmap-cell is-level-${level}" title="${this.dateKey(item.date)} · ${item.count}"></span>`;
+        };
+        const rangeLabels: Record<number, string> = {
+            30: t("statsRange30"),
+            90: t("statsRange90"),
+            180: t("statsRange6m"),
+            365: t("statsRange12m"),
+        };
+        const rangeOptions = [30, 90, 180, 365].map(days => `<option value="${days}" ${range === days ? "selected" : ""}>${rangeLabels[days]}</option>`).join("");
+        return `<div class="stm-stat-panel stm-heatmap-panel stm-heatmap-${kind}">
+  <div class="stm-stat-panel-head">
+    <span>${title}</span>
+    <select class="b3-select stm-heatmap-range" data-heat-kind="${kind}" data-heat-range>${rangeOptions}</select>
+  </div>
+  <div class="stm-heatmap-scroll">
+    <div class="stm-heatmap-grid">
+      ${weeks.map(week => `<div class="stm-heatmap-week">${week.map(cell).join("")}</div>`).join("")}
+    </div>
+  </div>
+  <div class="stm-heatmap-legend"><span>${t("statsHeatmapLess")}</span><i class="is-level-1"></i><i class="is-level-2"></i><i class="is-level-3"></i><i class="is-level-4"></i><span>${t("statsHeatmapMore")}</span></div>
 </div>`;
+    }
+
+    private bindHeatmapControls(): void {
+        if (!this.body) return;
+        this.body.querySelectorAll<HTMLSelectElement>("[data-heat-range]").forEach(select => {
+            select.addEventListener("change", () => {
+                const value = Number(select.value) || 90;
+                if (select.dataset.heatKind === "task") this.taskHeatRange = value;
+                else this.pomoHeatRange = value;
+                this.render();
+            });
+        });
     }
 
     private escape(value: string): string {
