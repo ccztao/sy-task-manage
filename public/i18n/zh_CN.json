@@ -255,5 +255,6 @@
   "statsRange30": "30 天",
   "statsRange90": "90 天",
   "statsRange6m": "6 个月",
-  "statsRange12m": "12 个月"
+  "statsRange12m": "12 个月",
+  "statsAllProjects": "全部项目"
 }

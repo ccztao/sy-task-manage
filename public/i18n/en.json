@@ -255,5 +255,6 @@
   "statsRange30": "30 days",
   "statsRange90": "90 days",
   "statsRange6m": "6 months",
-  "statsRange12m": "12 months"
+  "statsRange12m": "12 months",
+  "statsAllProjects": "All projects"
 }

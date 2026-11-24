@@ -3042,3 +3042,39 @@ input.stm-project-emoji {
 .stm-heatmap-pomodoro .stm-heatmap-legend .is-level-2 { background: #eda78f; }
 .stm-heatmap-pomodoro .stm-heatmap-legend .is-level-3 { background: #e07d5f; }
 .stm-heatmap-pomodoro .stm-heatmap-legend .is-level-4 { background: #b95336; }
+
+.stm-heatmap-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.stm-heatmap-project {
+    width: auto;
+    max-width: 150px;
+    min-width: 90px;
+    height: 28px;
+    padding: 0 7px;
+    font-size: 11px;
+}
+
+.stm-heatmap-months {
+    display: grid;
+    column-gap: 3px;
+    margin: 2px 0 4px;
+    color: $text-light;
+    font-size: 10px;
+    line-height: 14px;
+}
+
+.stm-heatmap-months span {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.stm-heatmap-panel .stm-stat-panel-head {
+    gap: 8px;
+    flex-wrap: wrap;
+}
