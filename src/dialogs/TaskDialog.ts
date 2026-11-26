@@ -366,8 +366,17 @@ export class TaskDialog {
             projectId: this.task.projectId,
             startDate: this.task.startDate,
         });
-        if (this.task.blockId) await attachSubtaskBlock(this.plugin.store, this.task, child, title);
-        else showMessage(this.plugin.t("subtaskNeedBind"), 3500, "info");
+        if (this.task.blockId) {
+            try {
+                const blockId = await attachSubtaskBlock(this.plugin.store, this.task, child, title);
+                if (!blockId) showMessage(this.plugin.t("subtaskLocalOnly"), 3500, "info");
+            } catch (err) {
+                console.warn("[stm] add subtask block failed", err);
+                showMessage(this.plugin.t("subtaskLocalOnly"), 3500, "info");
+            }
+        } else {
+            showMessage(this.plugin.t("subtaskNeedBind"), 3500, "info");
+        }
         await this.plugin.store.flush();
         if (input) input.value = "";
         this.renderSubtasks();

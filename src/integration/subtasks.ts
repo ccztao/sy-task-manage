@@ -11,47 +11,65 @@ export async function attachSubtaskBlock(store: Store, parent: Task, child: Task
     const markdown = `- [ ] ${title.replace(/\s+/g, " ").trim()}`;
     let listId = parent.subtaskListId || null;
     let itemId: string | null = null;
-
-    if (listId) {
-        const items = await getChildBlocks(listId);
-        const before = new Set(items.map(x => x.id));
-        const last = items[items.length - 1];
-        if (last) await insertBlock(last.id, listId, markdown);
-        else await prependBlock(listId, markdown);
-        const after = await getChildBlocks(listId);
-        itemId = after.find(x => !before.has(x.id))?.id || null;
-    } else {
-        // 标题/段落：列表放在父块后面；列表项：列表嵌在列表项里
-        const insertParent = parentRow.type === "i" ? parent.blockId : parentRow.parent_id || parent.blockId;
-        const before = new Set((await getChildBlocks(insertParent)).map(x => x.id));
-        await insertBlock(parent.blockId, insertParent, markdown);
-        const after = await getChildBlocks(insertParent);
-        const fresh = after.find(x => !before.has(x.id));
-        if (fresh) {
-            if (fresh.type === "l") {
-                listId = fresh.id;
-                const items = await getChildBlocks(listId);
-                itemId = items[0]?.id || null;
-            } else {
-                const row = await getBlockRow(fresh.id);
-                listId = row?.parent_id || null;
-                itemId = fresh.id;
+    try {
+        if (listId) {
+            const listRow = await getBlockRow(listId);
+            if (!listRow) listId = null;
+        }
+        if (listId) {
+            const items = (await getChildBlocks(listId)) || [];
+            const before = new Set(items.map(x => x.id));
+            const last = items[items.length - 1];
+            if (last) await insertBlock(last.id, listId, markdown);
+            else await prependBlock(listId, markdown);
+            const after = (await getChildBlocks(listId)) || [];
+            itemId = after.find(x => !before.has(x.id))?.id || null;
+        } else {
+            // 标题/段落：列表放在父块后面；列表项：列表嵌在列表项里
+            const insertParent = parentRow.type === "i" ? parent.blockId : parentRow.parent_id || parent.blockId;
+            const before = new Set(((await getChildBlocks(insertParent)) || []).map(x => x.id));
+            try {
+                await insertBlock(parent.blockId, insertParent, markdown);
+            } catch (err) {
+                // 某些块类型下「插入为兄弟」会失败，退回到插入为子块
+                console.warn("[stm] insert subtask sibling failed, retry as child", err);
+                await insertBlock(parent.blockId, parent.blockId, markdown);
+            }
+            const after = (await getChildBlocks(insertParent)) || [];
+            const fresh = after.find(x => !before.has(x.id));
+            if (fresh) {
+                if (fresh.type === "l") {
+                    listId = fresh.id;
+                    const items = (await getChildBlocks(listId)) || [];
+                    itemId = items[0]?.id || null;
+                } else {
+                    const row = await getBlockRow(fresh.id);
+                    listId = row?.parent_id || null;
+                    itemId = fresh.id;
+                }
             }
         }
+        if (!listId || !itemId) return null;
+        store.updateTask(child.id, { blockId: itemId, docId: parent.docId, parentId: parent.id });
+        store.updateTask(parent.id, { subtaskListId: listId });
+        await bindTaskToBlock(child.id, itemId, parent.startDate);
+        return itemId;
+    } catch (err) {
+        console.warn("[stm] attach subtask block failed", err);
+        return null;
     }
-    if (!listId || !itemId) return null;
-    store.updateTask(child.id, { blockId: itemId, docId: parent.docId, parentId: parent.id });
-    store.updateTask(parent.id, { subtaskListId: listId });
-    await bindTaskToBlock(child.id, itemId, parent.startDate);
-    return itemId;
 }
 
 /** 把本地已有、还没有绑定块的子任务补写到文档 */
 export async function syncExistingSubtasks(store: Store, parent: Task): Promise<number> {
     let count = 0;
     for (const child of store.tasks.filter(x => x.parentId === parent.id && !x.blockId)) {
-        const blockId = await attachSubtaskBlock(store, parent, child, child.title);
-        if (blockId) count++;
+        try {
+            const blockId = await attachSubtaskBlock(store, parent, child, child.title);
+            if (blockId) count++;
+        } catch (err) {
+            console.warn("[stm] sync existing subtask failed", err);
+        }
     }
     return count;
 }
@@ -81,7 +99,7 @@ export async function pruneSubtaskList(store: Store, parentId: string): Promise<
     const listId = parent?.subtaskListId;
     if (!parent || !listId) return;
     try {
-        const items = await getChildBlocks(listId);
+        const items = (await getChildBlocks(listId)) || [];
         if (items.length) return;
         await deleteBlock(listId);
     } catch {

@@ -284,5 +284,6 @@
   "subtaskNeedBind": "父事项还没有绑定文档块，子任务暂时只保存在插件中。",
   "syncSubtasks": "同步子任务到文档",
   "subtasksSynced": "已同步 {0} 个子任务到文档",
-  "deleteSubtaskTitle": "删除子任务"
+  "deleteSubtaskTitle": "删除子任务",
+  "subtaskLocalOnly": "子任务已保存，但写入文档失败；可稍后点“同步子任务到文档”重试。"
 }
