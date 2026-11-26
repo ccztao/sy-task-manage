@@ -1907,26 +1907,6 @@ input.stm-project-emoji {
     display: none;
 }
 
-.stm-footer-settings {
-    flex: none;
-    width: 30px;
-    height: 28px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: $text-light;
-    cursor: pointer;
-    padding: 0;
-}
-
-.stm-footer-settings:hover {
-    background: $hover;
-    color: $text;
-}
-
 .stm-gantt-row.is-done .stm-gantt-name,
 .stm-gantt-row.is-done .stm-gantt-range {
     color: #9aa0a6;

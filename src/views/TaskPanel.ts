@@ -152,19 +152,16 @@ export class TaskPanel {
 
         this.listEl = h("div", { class: "stm-body" });
 
-        const settingsBtn = h("button", { class: "stm-footer-settings", html: icon("settings", 16), title: t("settings") });
-        settingsBtn.addEventListener("click", () => this.plugin.openSettings());
         const footer = h("div", { class: "stm-footer" }, [
-            settingsBtn,
             h("button", { class: "stm-footer-btn", html: `${icon("board", 15)}<span>${t("kanban")}</span>` }),
             h("button", { class: "stm-footer-btn", html: `${icon("calendar", 15)}<span>${t("calendar")}</span>` }),
             h("button", { class: "stm-footer-btn", html: `${icon("gantt", 15)}<span>${t("gantt")}</span>` }),
             h("button", { class: "stm-footer-btn", html: `${icon("table", 15)}<span>${t("table")}</span>` }),
         ]);
-        footer.children[1].addEventListener("click", () => this.plugin.openKanban());
-        footer.children[2].addEventListener("click", () => this.plugin.openCalendar());
-        footer.children[3].addEventListener("click", () => this.plugin.openGantt());
-        footer.children[4].addEventListener("click", () => this.plugin.openTable());
+        footer.children[0].addEventListener("click", () => this.plugin.openKanban());
+        footer.children[1].addEventListener("click", () => this.plugin.openCalendar());
+        footer.children[2].addEventListener("click", () => this.plugin.openGantt());
+        footer.children[3].addEventListener("click", () => this.plugin.openTable());
 
         this.root.append(header, this.filtersEl, this.searchWrap, this.quickWrap, this.listEl, footer);
         this.applyView();
