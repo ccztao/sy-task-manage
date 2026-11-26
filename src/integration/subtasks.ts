@@ -82,7 +82,8 @@ export async function syncSubtaskCheckbox(task: Task): Promise<void> {
         const data = await api<{ kramdown: string }>("/api/block/getBlockKramdown", { id: task.blockId });
         const kramdown = data?.kramdown || "";
         const checked = !!task.completedAt;
-        const next = kramdown.replace(/^-\s*\[[ xX]\]/, checked ? "- [x]" : "- [ ]");
+        // 列表项的 kramdown 可能是 `- {: id="..." }[ ] 标题`，需要跳过块属性再改复选框
+        const next = kramdown.replace(/^(\s*-\s*(?:\{:[^}]*\}\s*)?)\[[ xX]\]/, `$1[${checked ? "x" : " "}]`);
         if (next === kramdown) return;
         await api("/api/block/updateBlock", {
             id: task.blockId,
