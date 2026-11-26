@@ -3321,6 +3321,10 @@ input.stm-project-emoji {
     text-align: center;
 }
 
+.stm-table-bulk[hidden] {
+    display: none !important;
+}
+
 .stm-table-bulk {
     display: flex;
     align-items: center;
