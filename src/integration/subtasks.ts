@@ -26,13 +26,14 @@ export async function attachSubtaskBlock(store: Store, parent: Task, child: Task
             itemId = after.find(x => !before.has(x.id))?.id || null;
         } else {
             // 标题/段落：列表放在父块后面；列表项：列表嵌在列表项里
-            const insertParent = parentRow.type === "i" ? parent.blockId : parentRow.parent_id || parent.blockId;
+            let insertParent = parentRow.type === "i" ? parent.blockId : parentRow.parent_id || parent.blockId;
             const before = new Set(((await getChildBlocks(insertParent)) || []).map(x => x.id));
             try {
                 await insertBlock(parent.blockId, insertParent, markdown);
             } catch (err) {
                 // 某些块类型下「插入为兄弟」会失败，退回到插入为子块
                 console.warn("[stm] insert subtask sibling failed, retry as child", err);
+                insertParent = parent.blockId;
                 await insertBlock(parent.blockId, parent.blockId, markdown);
             }
             const after = (await getChildBlocks(insertParent)) || [];
