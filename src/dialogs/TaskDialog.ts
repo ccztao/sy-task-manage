@@ -156,13 +156,7 @@ export class TaskDialog {
         <input class="b3-text-field" type="date" data-field="until" value="${defaults.until}">
       </label>
     </div>
-    <label class="stm-field stm-field-full">
-      <span>${t("note")}</span>
-      <textarea class="b3-text-field fn__block" rows="1" data-field="note" placeholder="${t("notePlaceholder")}">${escapeHtml(defaults.note)}</textarea>
-      <span class="stm-mention-hint">${t("mentionHint")}</span>
-    </label>
-  </div>
-  ${
+    ${
       task && !task.parentId
         ? `<div class="stm-form-section stm-subtask-section">
     <div class="stm-form-section-title">${t("subtasks")}</div>
@@ -175,6 +169,12 @@ export class TaskDialog {
   </div>`
         : ""
   }
+    <label class="stm-field stm-field-full">
+      <span>${t("note")}</span>
+      <textarea class="b3-text-field fn__block" rows="1" data-field="note" placeholder="${t("notePlaceholder")}">${escapeHtml(defaults.note)}</textarea>
+      <span class="stm-mention-hint">${t("mentionHint")}</span>
+    </label>
+  </div>
   ${
       task?.blockId
           ? `<div class="stm-bind-row"><span class="stm-bind-label">${t("boundBlock")}</span><code>${task.blockId}</code>
