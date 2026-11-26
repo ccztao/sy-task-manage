@@ -13,6 +13,7 @@ import { groupProjects } from "../domain/projects";
 import { attachProjectPicker } from "../ui/projectPicker";
 import { attachMention } from "../ui/mention";
 import { attachTimePicker } from "../ui/timePicker";
+import { showMenu, menuItem } from "../ui/menu";
 import { icon } from "../ui/icons";
 
 export interface TaskDialogOptions {
@@ -325,14 +326,31 @@ export class TaskDialog {
             });
             const title = h("span", { class: `stm-subtask-title${child.completedAt ? " is-done" : ""}`, text: child.title });
             title.addEventListener("click", () => this.plugin.openTaskDialog({ task: child }));
-            const del = h("button", { class: "stm-subtask-del", html: icon("trashcan", 12), title: t("delete") });
-            del.addEventListener("click", () => {
-                void deleteTaskWithCleanup(this.plugin.store, child.id).then(async () => {
-                    await pruneSubtaskList(this.plugin.store, this.task!.id);
-                    this.renderSubtasks();
-                });
+            const more = h("button", { class: "stm-subtask-more", html: icon("more", 14), title: t("more") });
+            more.addEventListener("click", ev => {
+                ev.stopPropagation();
+                const rect = more.getBoundingClientRect();
+                showMenu([
+                    menuItem(t("edit"), "iconEdit", () => {
+                        this.close();
+                        this.plugin.openTaskDialog({ task: child });
+                    }),
+                    menuItem(t("delete"), "iconTrashcan", () => {
+                        const remove = () => {
+                            void deleteTaskWithCleanup(this.plugin.store, child.id).then(async () => {
+                                await pruneSubtaskList(this.plugin.store, this.task!.id);
+                                this.renderSubtasks();
+                            });
+                        };
+                        if (this.plugin.store.settings.confirmDelete) {
+                            confirm(t("deleteSubtaskTitle"), t("confirmDelete"), remove);
+                        } else {
+                            remove();
+                        }
+                    }),
+                ], { x: rect.right, y: rect.bottom });
             });
-            row.append(check, title, del);
+            row.append(check, title, more);
             list.append(row);
         }
     }

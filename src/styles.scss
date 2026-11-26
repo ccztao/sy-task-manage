@@ -3179,7 +3179,7 @@ input.stm-project-emoji {
     text-decoration: line-through;
 }
 
-.stm-subtask-del {
+.stm-subtask-more {
     display: inline-flex;
     flex: none;
     padding: 3px;
@@ -3190,7 +3190,7 @@ input.stm-project-emoji {
     opacity: 0;
 }
 
-.stm-subtask-row:hover .stm-subtask-del {
+.stm-subtask-row:hover .stm-subtask-more {
     opacity: 1;
 }
 
