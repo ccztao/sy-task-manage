@@ -1,7 +1,7 @@
 import { Dialog, confirm, showMessage } from "siyuan";
 import type STMPlugin from "../index";
 import type { Priority, Task, TaskStatus } from "../types";
-import { dialogWidth, escapeHtml } from "../ui/dom";
+import { dialogWidth, escapeHtml, h } from "../ui/dom";
 import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle, unbindBlock } from "../integration/blockBinding";
 import { openBoundBlock } from "../api";
 import { moveBlockUnderDate } from "../integration/dateHeadings";
@@ -12,6 +12,7 @@ import { groupProjects } from "../domain/projects";
 import { attachProjectPicker } from "../ui/projectPicker";
 import { attachMention } from "../ui/mention";
 import { attachTimePicker } from "../ui/timePicker";
+import { icon } from "../ui/icons";
 
 export interface TaskDialogOptions {
     task?: Task;
@@ -160,6 +161,18 @@ export class TaskDialog {
     </label>
   </div>
   ${
+      task && !task.parentId
+        ? `<div class="stm-form-section stm-subtask-section">
+    <div class="stm-form-section-title">${t("subtasks")}</div>
+    <div class="stm-subtask-list" data-subtask-list></div>
+    <div class="stm-subtask-add">
+      <input class="b3-text-field" data-subtask-input placeholder="${t("subtaskPlaceholder")}" spellcheck="false">
+      <button type="button" class="b3-button b3-button--outline stm-subtask-add-btn" data-act="add-subtask">${t("addSubtask")}</button>
+    </div>
+  </div>`
+        : ""
+  }
+  ${
       task?.blockId
           ? `<div class="stm-bind-row"><span class="stm-bind-label">${t("boundBlock")}</span><code>${task.blockId}</code>
              <button class="b3-button b3-button--outline b3-button--small" data-act="open-block">${t("open")}</button>
@@ -191,6 +204,7 @@ export class TaskDialog {
         });
         this.el = this.dialog.element;
         this.bind();
+        this.renderSubtasks();
         this.setupMentions();
         for (const input of Array.from(this.el.querySelectorAll<HTMLInputElement>("[data-time-picker]"))) {
             this.timePickerCleanups.push(attachTimePicker(input));
@@ -253,6 +267,14 @@ export class TaskDialog {
 
         el.querySelector('[data-act="cancel"]')?.addEventListener("click", () => this.close());
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => this.save());
+        el.querySelector('[data-act="add-subtask"]')?.addEventListener("click", () => this.addSubtask());
+        const subtaskInput = el.querySelector<HTMLInputElement>("[data-subtask-input]");
+        subtaskInput?.addEventListener("keydown", ev => {
+            if (ev.key === "Enter" && !ev.isComposing) {
+                ev.preventDefault();
+                this.addSubtask();
+            }
+        });
         el.querySelector('[data-act="delete"]')?.addEventListener("click", () => this.deleteTask());
         el.querySelector('[data-act="open-block"]')?.addEventListener("click", () => {
             if (this.task?.blockId) openBoundBlock(this.plugin.app, this.task.blockId);
@@ -263,6 +285,58 @@ export class TaskDialog {
             this.plugin.startPomodoro(this.task.id);
             this.close();
         });
+    }
+
+    private renderSubtasks(): void {
+        if (!this.el || !this.task) return;
+        const list = this.el.querySelector<HTMLElement>("[data-subtask-list]");
+        if (!list) return;
+        const children = this.plugin.store.tasks.filter(x => x.parentId === this.task?.id);
+        const t = this.plugin.t;
+        list.innerHTML = "";
+        if (!children.length) {
+            list.append(h("div", { class: "stm-subtask-empty", text: t("subtaskEmpty") }));
+            return;
+        }
+        for (const child of children) {
+            const row = h("div", { class: "stm-subtask-row" });
+            const check = h("button", {
+                class: `stm-check${child.completedAt ? " is-checked" : ""}`,
+                attrs: { "aria-label": t("toggleDone") },
+                html: icon("check", 11),
+            });
+            check.addEventListener("click", () => {
+                this.plugin.store.setDone(child.id, null);
+                this.renderSubtasks();
+            });
+            const title = h("span", { class: `stm-subtask-title${child.completedAt ? " is-done" : ""}`, text: child.title });
+            title.addEventListener("click", () => this.plugin.openTaskDialog({ task: child }));
+            const del = h("button", { class: "stm-subtask-del", html: icon("trashcan", 12), title: t("delete") });
+            del.addEventListener("click", () => {
+                this.plugin.store.deleteTask(child.id);
+                void this.plugin.store.flush();
+                this.renderSubtasks();
+            });
+            row.append(check, title, del);
+            list.append(row);
+        }
+    }
+
+    private addSubtask(): void {
+        if (!this.el || !this.task) return;
+        const input = this.el.querySelector<HTMLInputElement>("[data-subtask-input]");
+        const title = input?.value.trim();
+        if (!title) return;
+        this.plugin.store.createTask({
+            title,
+            parentId: this.task.id,
+            projectId: this.task.projectId,
+            startDate: this.task.startDate,
+        });
+        void this.plugin.store.flush();
+        if (input) input.value = "";
+        this.renderSubtasks();
+        input?.focus();
     }
 
     private setupMentions(): void {

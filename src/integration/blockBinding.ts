@@ -43,6 +43,10 @@ export async function getBlockTitle(blockId: string): Promise<string> {
 /** 删除事项并清理块上的绑定属性 */
 export async function deleteTaskWithCleanup(store: Store, taskId: string): Promise<void> {
     const task = store.getTask(taskId);
+    if (!task) return;
+    for (const child of store.tasks.filter(x => x.parentId === taskId)) {
+        await deleteTaskWithCleanup(store, child.id);
+    }
     if (task?.blockId) {
         const row = await getBlockRow(task.blockId);
         if (row && row.type !== "d") {
