@@ -3177,7 +3177,6 @@ input.stm-project-emoji {
 .stm-subtask-add {
     display: flex;
     gap: 6px;
-    margin-top: 7px;
 }
 
 .stm-subtask-add input {
@@ -3367,6 +3366,10 @@ input.stm-project-emoji {
     color: $primary;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
+}
+
+.stm-subtask-actions:empty {
+    display: none;
 }
 
 .stm-subtask-actions {
