@@ -280,5 +280,8 @@
   "addSubtask": "Add",
   "subtaskPlaceholder": "Add a subtask",
   "subtaskEmpty": "No subtasks yet",
-  "cmdOpenTable": "Open task table"
+  "cmdOpenTable": "Open task table",
+  "subtaskNeedBind": "The parent task is not bound to a document block, so subtasks stay local.",
+  "syncSubtasks": "Sync subtasks to document",
+  "subtasksSynced": "Synced {0} subtasks to the document"
 }

@@ -173,6 +173,7 @@ export class Store {
             blockId: input.blockId || null,
             docId: input.docId || null,
             parentId: input.parentId || null,
+            subtaskListId: null,
             sort: maxSort + 1,
             repeat: input.repeat || null,
             completedAt: null,

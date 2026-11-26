@@ -6,6 +6,7 @@ import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle, unbindBlock } f
 import { openBoundBlock } from "../api";
 import { moveBlockUnderDate } from "../integration/dateHeadings";
 import { contactMentions } from "../integration/contactMentions";
+import { attachSubtaskBlock, pruneSubtaskList, syncExistingSubtasks, syncSubtaskCheckbox } from "../integration/subtasks";
 import { todayStr } from "../domain/date";
 import { loadContacts } from "../integration/contacts";
 import { groupProjects } from "../domain/projects";
@@ -165,6 +166,7 @@ export class TaskDialog {
         ? `<div class="stm-form-section stm-subtask-section">
     <div class="stm-form-section-title">${t("subtasks")}</div>
     <div class="stm-subtask-list" data-subtask-list></div>
+    <div class="stm-subtask-actions" data-subtask-actions></div>
     <div class="stm-subtask-add">
       <input class="b3-text-field" data-subtask-input placeholder="${t("subtaskPlaceholder")}" spellcheck="false">
       <button type="button" class="b3-button b3-button--outline stm-subtask-add-btn" data-act="add-subtask">${t("addSubtask")}</button>
@@ -268,6 +270,7 @@ export class TaskDialog {
         el.querySelector('[data-act="cancel"]')?.addEventListener("click", () => this.close());
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => this.save());
         el.querySelector('[data-act="add-subtask"]')?.addEventListener("click", () => this.addSubtask());
+        el.querySelector('[data-act="sync-subtasks"]')?.addEventListener("click", () => void this.syncSubtasks());
         const subtaskInput = el.querySelector<HTMLInputElement>("[data-subtask-input]");
         subtaskInput?.addEventListener("keydown", ev => {
             if (ev.key === "Enter" && !ev.isComposing) {
@@ -294,6 +297,15 @@ export class TaskDialog {
         const children = this.plugin.store.tasks.filter(x => x.parentId === this.task?.id);
         const t = this.plugin.t;
         list.innerHTML = "";
+        const actions = this.el.querySelector<HTMLElement>("[data-subtask-actions]");
+        if (actions) {
+            actions.innerHTML = "";
+            if (this.task.blockId && children.some(x => !x.blockId)) {
+                const sync = h("button", { class: "b3-button b3-button--outline stm-subtask-sync", attrs: { "data-act": "sync-subtasks" }, text: t("syncSubtasks") });
+                sync.addEventListener("click", () => void this.syncSubtasks());
+                actions.append(sync);
+            }
+        }
         if (!children.length) {
             list.append(h("div", { class: "stm-subtask-empty", text: t("subtaskEmpty") }));
             return;
@@ -307,36 +319,49 @@ export class TaskDialog {
             });
             check.addEventListener("click", () => {
                 this.plugin.store.setDone(child.id, null);
+                const updated = this.plugin.store.getTask(child.id);
+                if (updated) void syncSubtaskCheckbox(updated);
                 this.renderSubtasks();
             });
             const title = h("span", { class: `stm-subtask-title${child.completedAt ? " is-done" : ""}`, text: child.title });
             title.addEventListener("click", () => this.plugin.openTaskDialog({ task: child }));
             const del = h("button", { class: "stm-subtask-del", html: icon("trashcan", 12), title: t("delete") });
             del.addEventListener("click", () => {
-                this.plugin.store.deleteTask(child.id);
-                void this.plugin.store.flush();
-                this.renderSubtasks();
+                void deleteTaskWithCleanup(this.plugin.store, child.id).then(async () => {
+                    await pruneSubtaskList(this.plugin.store, this.task!.id);
+                    this.renderSubtasks();
+                });
             });
             row.append(check, title, del);
             list.append(row);
         }
     }
 
-    private addSubtask(): void {
+    private async addSubtask(): Promise<void> {
         if (!this.el || !this.task) return;
         const input = this.el.querySelector<HTMLInputElement>("[data-subtask-input]");
         const title = input?.value.trim();
         if (!title) return;
-        this.plugin.store.createTask({
+        const child = this.plugin.store.createTask({
             title,
             parentId: this.task.id,
             projectId: this.task.projectId,
             startDate: this.task.startDate,
         });
-        void this.plugin.store.flush();
+        if (this.task.blockId) await attachSubtaskBlock(this.plugin.store, this.task, child, title);
+        else showMessage(this.plugin.t("subtaskNeedBind"), 3500, "info");
+        await this.plugin.store.flush();
         if (input) input.value = "";
         this.renderSubtasks();
         input?.focus();
+    }
+
+    private async syncSubtasks(): Promise<void> {
+        if (!this.task) return;
+        const count = await syncExistingSubtasks(this.plugin.store, this.task);
+        await this.plugin.store.flush();
+        showMessage(this.plugin.t("subtasksSynced", count), 3000, "info");
+        this.renderSubtasks();
     }
 
     private setupMentions(): void {
@@ -454,16 +479,17 @@ export class TaskDialog {
                 patch.completedAt = null;
             }
             if (effectiveStatus === "abandoned") patch.completedAt = null;
-            this.plugin.store.updateTask(this.task.id, patch);
+            const updated = this.plugin.store.updateTask(this.task.id, patch);
             if (boundBlockId) {
                 const titleSync = previousTitle !== title
                     ? syncBlockTitle(boundBlockId, previousTitle, title)
                     : Promise.resolve(false);
                 // 即使标题没变，也重新把标题里的纯文本 @姓名 转成联系人链接
                 void titleSync.then(() => contactMentions.linkifyBlock(boundBlockId));
-                if (date && previousDate !== date) {
+                if (!this.task.parentId && date && previousDate !== date) {
                     void moveBlockUnderDate(boundBlockId, date, this.plugin.store.settings.dateHeadingLevel);
                 }
+                if (this.task.parentId && updated) void syncSubtaskCheckbox(updated);
             }
         } else {
             const task = this.plugin.store.createTask({
