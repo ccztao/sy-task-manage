@@ -3529,3 +3529,9 @@ input.stm-project-emoji {
         min-width: 120px;
     }
 }
+
+.stm-subtask-convert-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}

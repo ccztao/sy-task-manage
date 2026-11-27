@@ -160,7 +160,7 @@ export class TaskDialog {
     ${
       !task || !task.parentId
         ? `<div class="stm-form-section stm-subtask-section">
-    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span>${task ? `<button type="button" class="stm-subtask-convert" data-act="convert-parent-heading">${t("convertParentHeading")}</button>` : ""}</div>
+    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span>${task ? `<span class="stm-subtask-convert-actions"><button type="button" class="stm-subtask-convert" data-act="convert-parent-h5">H5</button><button type="button" class="stm-subtask-convert" data-act="convert-parent-h6">H6</button></span>` : ""}</div>
     <div class="stm-subtask-list" data-subtask-list></div>
     <div class="stm-subtask-actions" data-subtask-actions></div>
     <div class="stm-subtask-add">
@@ -273,7 +273,8 @@ export class TaskDialog {
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => this.save());
         el.querySelector('[data-act="add-subtask"]')?.addEventListener("click", () => this.addSubtask());
         el.querySelector('[data-act="sync-subtasks"]')?.addEventListener("click", () => void this.syncSubtasks());
-        el.querySelector('[data-act="convert-parent-heading"]')?.addEventListener("click", () => this.showConvertParentMenu());
+        el.querySelector('[data-act="convert-parent-h5"]')?.addEventListener("click", () => void this.convertParent(5));
+        el.querySelector('[data-act="convert-parent-h6"]')?.addEventListener("click", () => void this.convertParent(6));
         const subtaskInput = el.querySelector<HTMLInputElement>("[data-subtask-input]");
         subtaskInput?.addEventListener("keydown", ev => {
             if (ev.key === "Enter" && !ev.isComposing) {
@@ -293,25 +294,13 @@ export class TaskDialog {
         });
     }
 
-    private showConvertParentMenu(): void {
+    private async convertParent(level: 5 | 6): Promise<void> {
         if (!this.task?.blockId) {
             showMessage(this.plugin.t("subtaskNeedBind"), 3000, "info");
             return;
         }
-        const button = this.el?.querySelector<HTMLElement>('[data-act="convert-parent-heading"]');
-        const rect = button?.getBoundingClientRect();
-        const convert = (level: 5 | 6) => {
-            void convertParentToHeading(this.plugin.store, this.task!, level).then(ok => {
-                showMessage(this.plugin.t(ok ? "convertedParentHeading" : "convertParentHeadingFailed"), 3000, ok ? "info" : "error");
-            });
-        };
-        showMenu(
-            [
-                menuItem(this.plugin.t("subtaskHeadingH5"), "iconEdit", () => convert(5)),
-                menuItem(this.plugin.t("subtaskHeadingH6"), "iconEdit", () => convert(6)),
-            ],
-            { x: rect?.right || 0, y: rect?.bottom || 0 }
-        );
+        const ok = await convertParentToHeading(this.plugin.store, this.task, level);
+        showMessage(this.plugin.t(ok ? "convertedParentHeading" : "convertParentHeadingFailed"), 3000, ok ? "info" : "error");
     }
 
     private renderSubtasks(): void {
