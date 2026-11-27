@@ -6,7 +6,7 @@ import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle, unbindBlock } f
 import { openBoundBlock } from "../api";
 import { moveBlockUnderDate } from "../integration/dateHeadings";
 import { contactMentions } from "../integration/contactMentions";
-import { attachSubtaskBlock, pruneSubtaskList, syncExistingSubtasks, syncSubtaskCheckbox } from "../integration/subtasks";
+import { attachSubtaskBlock, convertParentToHeading, pruneSubtaskList, syncExistingSubtasks, syncSubtaskCheckbox } from "../integration/subtasks";
 import { todayStr } from "../domain/date";
 import { loadContacts } from "../integration/contacts";
 import { groupProjects } from "../domain/projects";
@@ -159,7 +159,7 @@ export class TaskDialog {
     ${
       task && !task.parentId
         ? `<div class="stm-form-section stm-subtask-section">
-    <div class="stm-form-section-title">${t("subtasks")}</div>
+    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span><button type="button" class="stm-subtask-convert" data-act="convert-parent-heading">${t("convertParentHeading")}</button></div>
     <div class="stm-subtask-list" data-subtask-list></div>
     <div class="stm-subtask-actions" data-subtask-actions></div>
     <div class="stm-subtask-add">
@@ -272,6 +272,7 @@ export class TaskDialog {
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => this.save());
         el.querySelector('[data-act="add-subtask"]')?.addEventListener("click", () => this.addSubtask());
         el.querySelector('[data-act="sync-subtasks"]')?.addEventListener("click", () => void this.syncSubtasks());
+        el.querySelector('[data-act="convert-parent-heading"]')?.addEventListener("click", () => this.showConvertParentMenu());
         const subtaskInput = el.querySelector<HTMLInputElement>("[data-subtask-input]");
         subtaskInput?.addEventListener("keydown", ev => {
             if (ev.key === "Enter" && !ev.isComposing) {
@@ -289,6 +290,27 @@ export class TaskDialog {
             this.plugin.startPomodoro(this.task.id);
             this.close();
         });
+    }
+
+    private showConvertParentMenu(): void {
+        if (!this.task?.blockId) {
+            showMessage(this.plugin.t("subtaskNeedBind"), 3000, "info");
+            return;
+        }
+        const button = this.el?.querySelector<HTMLElement>('[data-act="convert-parent-heading"]');
+        const rect = button?.getBoundingClientRect();
+        const convert = (level: 5 | 6) => {
+            void convertParentToHeading(this.plugin.store, this.task!, level).then(ok => {
+                showMessage(this.plugin.t(ok ? "convertedParentHeading" : "convertParentHeadingFailed"), 3000, ok ? "info" : "error");
+            });
+        };
+        showMenu(
+            [
+                menuItem(this.plugin.t("subtaskHeadingH5"), "iconEdit", () => convert(5)),
+                menuItem(this.plugin.t("subtaskHeadingH6"), "iconEdit", () => convert(6)),
+            ],
+            { x: rect?.right || 0, y: rect?.bottom || 0 }
+        );
     }
 
     private renderSubtasks(): void {

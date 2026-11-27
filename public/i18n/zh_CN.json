@@ -290,5 +290,8 @@
   "settingSubtaskParentHeadingHint": "添加子任务时，仅普通段落父任务会按此设置转换；标题和列表项保持原样。",
   "subtaskHeadingAuto": "自动（保持原样）",
   "subtaskHeadingH5": "转为 5 级标题",
-  "subtaskHeadingH6": "转为 6 级标题"
+  "subtaskHeadingH6": "转为 6 级标题",
+  "convertParentHeading": "转为标题",
+  "convertedParentHeading": "父任务已转为标题",
+  "convertParentHeadingFailed": "转换失败：只能转换普通段落或标题块。"
 }

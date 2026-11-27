@@ -21,8 +21,7 @@ export async function convertParentToHeading(store: Store, parent: Task, level: 
             dataType: "markdown",
             data: lines.join("\n"),
         });
-        const after = await getBlockRow(parent.blockId);
-        if (!after || after.type !== "h") return false;
+        // updateBlock 是异步事务，立即读 blocks 可能还是旧类型；写入成功即可
         await bindTaskToBlock(parent.id, parent.blockId, parent.startDate);
         return true;
     } catch (err) {

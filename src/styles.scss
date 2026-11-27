@@ -3384,3 +3384,23 @@ input.stm-project-emoji {
     height: 28px;
     font-size: 11px;
 }
+
+.stm-subtask-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.stm-subtask-convert {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: $primary;
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.stm-subtask-convert:hover {
+    text-decoration: underline;
+}

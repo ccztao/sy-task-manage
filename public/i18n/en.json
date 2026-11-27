@@ -290,5 +290,8 @@
   "settingSubtaskParentHeadingHint": "When adding subtasks, only plain paragraph parents are converted. Headings and list items stay unchanged.",
   "subtaskHeadingAuto": "Auto (keep as is)",
   "subtaskHeadingH5": "Convert to H5",
-  "subtaskHeadingH6": "Convert to H6"
+  "subtaskHeadingH6": "Convert to H6",
+  "convertParentHeading": "Convert to heading",
+  "convertedParentHeading": "Parent task converted to a heading",
+  "convertParentHeadingFailed": "Conversion failed: only paragraphs and headings can be converted."
 }
