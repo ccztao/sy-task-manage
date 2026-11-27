@@ -293,5 +293,19 @@
   "subtaskHeadingH6": "转为 6 级标题",
   "convertParentHeading": "转为标题",
   "convertedParentHeading": "父任务已转为标题",
-  "convertParentHeadingFailed": "转换失败：只能转换普通段落或标题块。"
+  "convertParentHeadingFailed": "转换失败：只能转换普通段落或标题块。",
+  "settingsSubtitle": "按需调整后点击保存；带说明的选项会影响事项在文档和日历中的行为。",
+  "settingsSectionGeneral": "通用与提醒",
+  "settingsSectionTasks": "事项与文档",
+  "settingsSectionCalendar": "日历与显示",
+  "settingsSectionDisplay": "列表与隐私",
+  "settingDateHeadingLevelDesc": "新建日期标题时使用的标题级别。",
+  "settingAutoTaskFromListDesc": "在日期标题下新输入的任务列表项自动加入日历。",
+  "settingSubtaskParentHeadingDesc": "添加子任务时，仅普通段落父任务会按此设置转换；标题和列表项保持原样。",
+  "settingWeekStartDesc": "日历每周从周几开始。",
+  "settingCalendarColorModeDesc": "淡显接近苹果日历，原色更鲜明。",
+  "settingShowCompletedDesc": "侧栏任务列表是否显示已完成事项。",
+  "settingPrivacyModeDesc": "日历和看板中的事项名、项目名显示为星号。",
+  "settingConfirmDeleteDesc": "删除事项或子任务前弹出确认。",
+  "settingsDialogTitle": "事项管理设置"
 }
