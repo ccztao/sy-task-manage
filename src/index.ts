@@ -240,6 +240,11 @@ export default class STMPlugin extends Plugin {
         new SettingsDialog(this).open();
     }
 
+    /** 集市插件卡片上的齿轮设置入口 */
+    openSetting(): void {
+        this.openSettings();
+    }
+
     openTaskDialog(options: TaskDialogOptions = {}): void {
         if (!options.date && !options.task) options.date = this.today();
         new TaskDialog(this, options).open();
