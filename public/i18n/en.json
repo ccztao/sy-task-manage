@@ -285,5 +285,10 @@
   "syncSubtasks": "Sync subtasks to document",
   "subtasksSynced": "Synced {0} subtasks to the document",
   "deleteSubtaskTitle": "Delete subtask",
-  "subtaskLocalOnly": "The subtask was saved, but writing it to the document failed. Try “Sync subtasks to document” later."
+  "subtaskLocalOnly": "The subtask was saved, but writing it to the document failed. Try “Sync subtasks to document” later.",
+  "settingSubtaskParentHeading": "Subtask parent style",
+  "settingSubtaskParentHeadingHint": "When adding subtasks, only plain paragraph parents are converted. Headings and list items stay unchanged.",
+  "subtaskHeadingAuto": "Auto (keep as is)",
+  "subtaskHeadingH5": "Convert to H5",
+  "subtaskHeadingH6": "Convert to H6"
 }

@@ -105,6 +105,7 @@ export default class STMPlugin extends Plugin {
         dateHeadingLevel?: HTMLSelectElement;
         autoTaskFromList?: HTMLInputElement;
         autoTaskHeadingLevel?: HTMLSelectElement;
+        subtaskParentHeading?: HTMLSelectElement;
         calendarColorMode?: HTMLSelectElement;
         privacyMode?: HTMLInputElement;
         showCompleted?: HTMLInputElement;
@@ -767,6 +768,14 @@ export default class STMPlugin extends Plugin {
         setting.addItem({ title: t("settingAutoTaskHeadingLevel"), actionElement: autoTaskHeadingLevel });
         setting.addItem({ title: t("settingAutoTaskHint") });
 
+        const subtaskParentHeading = document.createElement("select");
+        subtaskParentHeading.className = "b3-select fn__size200";
+        subtaskParentHeading.innerHTML = `<option value="auto">${t("subtaskHeadingAuto")}</option><option value="h5">${t("subtaskHeadingH5")}</option><option value="h6">${t("subtaskHeadingH6")}</option>`;
+        subtaskParentHeading.value = s.subtaskParentHeading || "auto";
+        this.settingInputs.subtaskParentHeading = subtaskParentHeading;
+        setting.addItem({ title: t("settingSubtaskParentHeading"), actionElement: subtaskParentHeading });
+        setting.addItem({ title: t("settingSubtaskParentHeadingHint") });
+
         const calendarColorMode = document.createElement("select");
         calendarColorMode.className = "b3-select fn__size200";
         calendarColorMode.innerHTML = `<option value="muted">${t("calendarMuted")}</option><option value="vivid">${t("calendarVivid")}</option>`;
@@ -812,6 +821,9 @@ export default class STMPlugin extends Plugin {
             autoTaskHeadingLevel: (["h5", "h6", "both"].includes(inputs.autoTaskHeadingLevel?.value || "")
                 ? inputs.autoTaskHeadingLevel!.value
                 : "off") as Settings["autoTaskHeadingLevel"],
+            subtaskParentHeading: (["h5", "h6"].includes(inputs.subtaskParentHeading?.value || "")
+                ? inputs.subtaskParentHeading!.value
+                : "auto") as Settings["subtaskParentHeading"],
             calendarColorMode: inputs.calendarColorMode?.value === "vivid" ? "vivid" : "muted",
             privacyMode: !!inputs.privacyMode?.checked,
             showCompleted: !!inputs.showCompleted?.checked,

@@ -285,5 +285,10 @@
   "syncSubtasks": "同步子任务到文档",
   "subtasksSynced": "已同步 {0} 个子任务到文档",
   "deleteSubtaskTitle": "删除子任务",
-  "subtaskLocalOnly": "子任务已保存，但写入文档失败；可稍后点“同步子任务到文档”重试。"
+  "subtaskLocalOnly": "子任务已保存，但写入文档失败；可稍后点“同步子任务到文档”重试。",
+  "settingSubtaskParentHeading": "子任务父级样式",
+  "settingSubtaskParentHeadingHint": "添加子任务时，仅普通段落父任务会按此设置转换；标题和列表项保持原样。",
+  "subtaskHeadingAuto": "自动（保持原样）",
+  "subtaskHeadingH5": "转为 5 级标题",
+  "subtaskHeadingH6": "转为 6 级标题"
 }
