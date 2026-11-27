@@ -3404,3 +3404,11 @@ input.stm-project-emoji {
 .stm-subtask-convert:hover {
     text-decoration: underline;
 }
+
+.stm-subtask-pending-dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border: 1px solid $border;
+    border-radius: 50%;
+}

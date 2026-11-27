@@ -47,6 +47,7 @@ export class TaskDialog {
     private mentionCleanups: Array<() => void> = [];
     private timePickerCleanups: Array<() => void> = [];
     private projectPickerCleanups: Array<() => void> = [];
+    private pendingSubtasks: string[] = [];
 
     constructor(private plugin: STMPlugin, private options: TaskDialogOptions = {}) {
         this.task = options.task || null;
@@ -157,9 +158,9 @@ export class TaskDialog {
       </label>
     </div>
     ${
-      task && !task.parentId
+      !task || !task.parentId
         ? `<div class="stm-form-section stm-subtask-section">
-    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span><button type="button" class="stm-subtask-convert" data-act="convert-parent-heading">${t("convertParentHeading")}</button></div>
+    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span>${task ? `<button type="button" class="stm-subtask-convert" data-act="convert-parent-heading">${t("convertParentHeading")}</button>` : ""}</div>
     <div class="stm-subtask-list" data-subtask-list></div>
     <div class="stm-subtask-actions" data-subtask-actions></div>
     <div class="stm-subtask-add">
@@ -314,9 +315,28 @@ export class TaskDialog {
     }
 
     private renderSubtasks(): void {
-        if (!this.el || !this.task) return;
+        if (!this.el) return;
         const list = this.el.querySelector<HTMLElement>("[data-subtask-list]");
         if (!list) return;
+        if (!this.task) {
+            list.innerHTML = "";
+            if (!this.pendingSubtasks.length) {
+                list.append(h("div", { class: "stm-subtask-empty", text: this.plugin.t("subtaskEmpty") }));
+                return;
+            }
+            this.pendingSubtasks.forEach((title, index) => {
+                const row = h("div", { class: "stm-subtask-row" });
+                row.append(h("span", { class: "stm-subtask-pending-dot" }), h("span", { class: "stm-subtask-title", text: title }));
+                const remove = h("button", { class: "stm-subtask-more", html: icon("close", 12), title: this.plugin.t("delete") });
+                remove.addEventListener("click", () => {
+                    this.pendingSubtasks.splice(index, 1);
+                    this.renderSubtasks();
+                });
+                row.append(remove);
+                list.append(row);
+            });
+            return;
+        }
         const children = this.plugin.store.tasks.filter(x => x.parentId === this.task?.id);
         const t = this.plugin.t;
         list.innerHTML = "";
@@ -382,6 +402,13 @@ export class TaskDialog {
         const input = this.el.querySelector<HTMLInputElement>("[data-subtask-input]");
         const title = input?.value.trim();
         if (!title) return;
+        if (!this.task) {
+            this.pendingSubtasks.push(title);
+            if (input) input.value = "";
+            this.renderSubtasks();
+            input?.focus();
+            return;
+        }
         const child = this.plugin.store.createTask({
             title,
             parentId: this.task.id,
@@ -556,11 +583,27 @@ export class TaskDialog {
                 docId: this.options.docId || null,
                 repeat,
             });
-            if (task.blockId) {
-                void bindTaskToBlock(task.id, task.blockId, task.startDate).then(() => contactMentions.linkifyBlock(task.blockId!));
-            } else if (this.options.source) {
-                void this.plugin.insertCreatedTask(task.id);
-            }
+            const pending = [...this.pendingSubtasks];
+            const setupParent = async () => {
+                if (task.blockId) {
+                    await bindTaskToBlock(task.id, task.blockId, task.startDate);
+                    await contactMentions.linkifyBlock(task.blockId);
+                } else if (this.options.source) {
+                    await this.plugin.insertCreatedTask(task.id);
+                }
+                const parent = this.plugin.store.getTask(task.id);
+                for (const subtitle of pending) {
+                    const child = this.plugin.store.createTask({
+                        title: subtitle,
+                        parentId: task.id,
+                        projectId: task.projectId,
+                        startDate: task.startDate,
+                    });
+                    if (parent?.blockId) await attachSubtaskBlock(this.plugin.store, parent, child, subtitle);
+                }
+                await this.plugin.store.flush();
+            };
+            void setupParent();
         }
         this.close();
     }
