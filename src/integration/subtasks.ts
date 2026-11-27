@@ -7,13 +7,15 @@ import { bindTaskToBlock } from "./blockBinding";
 export async function convertParentToHeading(store: Store, parent: Task, level: 5 | 6): Promise<boolean> {
     if (!parent.blockId) return false;
     const row = await getBlockRow(parent.blockId);
-    if (!row || (row.type !== "p" && row.type !== "h")) return false;
+    if (!row || row.type === "d") return false;
     try {
         const data = await api<{ kramdown: string }>("/api/block/getBlockKramdown", { id: parent.blockId });
         const kramdown = (data?.kramdown || "").replace(/\r?\n\{:[^}]*\}\s*$/, "").trimEnd();
         if (!kramdown) return false;
         const lines = kramdown.split(/\r?\n/);
-        const body = lines[0].replace(/^#{1,6}\s+/, "");
+        const body = lines[0]
+            .replace(/^#{1,6}\s+/, "")
+            .replace(/^-\s*(?:\[[ xX]\]\s*)?/, "");
         if (!body.trim()) return false;
         lines[0] = `${"#".repeat(level)} ${body}`;
         await api("/api/block/updateBlock", {
