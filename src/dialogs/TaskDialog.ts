@@ -398,7 +398,7 @@ export class TaskDialog {
     }
 
     private async addSubtask(): Promise<void> {
-        if (!this.el || !this.task) return;
+        if (!this.el) return;
         const input = this.el.querySelector<HTMLInputElement>("[data-subtask-input]");
         const title = input?.value.trim();
         if (!title) return;
