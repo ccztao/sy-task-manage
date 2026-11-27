@@ -160,7 +160,7 @@ export class TaskDialog {
     ${
       !task || !task.parentId
         ? `<div class="stm-form-section stm-subtask-section">
-    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span>${task ? `<span class="stm-subtask-convert-actions"><button type="button" class="stm-subtask-convert" data-act="convert-parent-h5">H5</button><button type="button" class="stm-subtask-convert" data-act="convert-parent-h6">H6</button></span>` : ""}</div>
+    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span>${task ? `<span class="stm-subtask-convert-actions"><span class="stm-subtask-convert-label">${t("convertParentHeading")}</span><button type="button" class="stm-subtask-convert" data-act="convert-parent-h5">H5</button><button type="button" class="stm-subtask-convert" data-act="convert-parent-h6">H6</button></span>` : ""}</div>
     <div class="stm-subtask-list" data-subtask-list></div>
     <div class="stm-subtask-actions" data-subtask-actions></div>
     <div class="stm-subtask-add">
