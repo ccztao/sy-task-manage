@@ -307,5 +307,8 @@
   "settingShowCompletedDesc": "侧栏任务列表是否显示已完成事项。",
   "settingPrivacyModeDesc": "日历和看板中的事项名、项目名显示为星号。",
   "settingConfirmDeleteDesc": "删除事项或子任务前弹出确认。",
-  "settingsDialogTitle": "事项管理设置"
+  "settingsDialogTitle": "事项管理设置",
+  "settingsSectionData": "数据",
+  "settingsDataTitle": "导入与导出",
+  "settingsDataDesc": "备份事项和项目，或从旧任务插件迁移数据。"
 }

@@ -307,5 +307,8 @@
   "settingShowCompletedDesc": "Show completed tasks in the sidebar list.",
   "settingPrivacyModeDesc": "Mask task and project names in calendar and kanban.",
   "settingConfirmDeleteDesc": "Ask for confirmation before deleting a task or subtask.",
-  "settingsDialogTitle": "Task Manager Settings"
+  "settingsDialogTitle": "Task Manager Settings",
+  "settingsSectionData": "Data",
+  "settingsDataTitle": "Import & export",
+  "settingsDataDesc": "Back up tasks and projects, or migrate data from the legacy task plugin."
 }

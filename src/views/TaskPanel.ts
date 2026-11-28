@@ -88,9 +88,6 @@ export class TaskPanel {
             showMenu(
                 [
                     menuItem(t("statistics"), "iconChart", () => this.plugin.openStatistics()),
-                    menuItem(t("importData"), "iconDownload", () => this.plugin.openImportDialog()),
-                    menuItem(t("importLegacy"), "iconDownload", () => void this.plugin.openLegacyImport()),
-                    menuItem(t("exportData"), "iconUpload", () => this.plugin.exportData()),
                     menuItem(t("settings"), "iconSettings", () => this.plugin.openSettings()),
                 ],
                 { x: rect.right, y: rect.bottom }

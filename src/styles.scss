@@ -3540,3 +3540,16 @@ input.stm-project-emoji {
     color: $text-light;
     font-size: 10.5px;
 }
+
+.stm-setting-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.stm-setting-action {
+    height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+}

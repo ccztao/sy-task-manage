@@ -47,6 +47,13 @@ export class SettingsDialog {
           ["muted", t("calendarMuted")], ["vivid", t("calendarVivid")],
       ])),
   ].join(""))}
+  ${section(t("settingsSectionData"), [
+      row(t("settingsDataTitle"), t("settingsDataDesc"), `<div class="stm-setting-actions">
+        <button type="button" class="b3-button b3-button--outline stm-setting-action" data-data="import">${t("importData")}</button>
+        <button type="button" class="b3-button b3-button--outline stm-setting-action" data-data="export">${t("exportData")}</button>
+        <button type="button" class="b3-button b3-button--outline stm-setting-action" data-data="legacy">${t("importLegacy")}</button>
+      </div>`),
+  ].join(""))}
   ${section(t("settingsSectionDisplay"), [
       row(t("settingShowCompleted"), t("settingShowCompletedDesc"), toggle("showCompleted", s.showCompleted)),
       row(t("settingPrivacyMode"), t("settingPrivacyModeDesc"), toggle("privacyMode", s.privacyMode)),
@@ -66,6 +73,15 @@ export class SettingsDialog {
         });
         const el = this.dialog.element;
         el.querySelector('[data-act="cancel"]')?.addEventListener("click", () => this.dialog?.destroy());
+        el.querySelectorAll<HTMLElement>("[data-data]").forEach(button => {
+            button.addEventListener("click", () => {
+                const action = button.dataset.data;
+                this.dialog?.destroy();
+                if (action === "import") this.plugin.openImportDialog();
+                else if (action === "export") this.plugin.exportData();
+                else if (action === "legacy") void this.plugin.openLegacyImport();
+            });
+        });
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => {
             const before = { ...this.plugin.store.settings };
             const value = (key: string): string => el.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-setting="${key}"]`)?.value || "";
