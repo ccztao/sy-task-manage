@@ -1216,12 +1216,12 @@ $kanban-abandoned: #8e8e93;
     }
 
     &.has-subtasks {
-        background: conic-gradient(#10b981 0 var(--stm-progress, 0%), rgba(255, 255, 255, 0.22) var(--stm-progress, 0%) 100%);
+        background: conic-gradient(#75c9a8 0 var(--stm-progress, 0%), rgba(255, 255, 255, 0.3) var(--stm-progress, 0%) 100%);
         border-color: rgba(255, 255, 255, 0.95);
 
         .stm-svg {
             opacity: 0;
-            color: #10b981;
+            color: #4caf88;
         }
 
         &.is-checked .stm-svg {
