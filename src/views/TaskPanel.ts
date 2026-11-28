@@ -81,18 +81,8 @@ export class TaskPanel {
 
         this.addBtn = h("button", { class: "stm-icon-btn", title: t("newTask"), html: icon("plus", 18) });
         this.addBtn.addEventListener("click", () => this.onAdd());
-        const moreBtn = h("button", { class: "stm-icon-btn", title: t("more"), html: icon("more", 18) });
-        moreBtn.addEventListener("click", ev => {
-            ev.stopPropagation();
-            const rect = moreBtn.getBoundingClientRect();
-            showMenu(
-                [
-                    menuItem(t("statistics"), "iconChart", () => this.plugin.openStatistics()),
-                    menuItem(t("settings"), "iconSettings", () => this.plugin.openSettings()),
-                ],
-                { x: rect.right, y: rect.bottom }
-            );
-        });
+        const settingsBtn = h("button", { class: "stm-icon-btn", title: t("settings"), html: icon("settings", 17) });
+        settingsBtn.addEventListener("click", () => this.plugin.openSettings());
 
         const statsBtn = h("button", {
             class: "stm-stats-entry",
@@ -103,7 +93,7 @@ export class TaskPanel {
         const header = h("div", { class: "stm-header" }, [
             statsBtn,
             switchEl,
-            h("div", { class: "stm-header-actions" }, [this.addBtn, moreBtn]),
+            h("div", { class: "stm-header-actions" }, [this.addBtn, settingsBtn]),
         ]);
 
         this.filtersEl = h("div", { class: "stm-filters" });
