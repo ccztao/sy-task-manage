@@ -411,7 +411,16 @@ export class TaskPanel {
         const children = this.plugin.store.tasks.filter(x => x.parentId === task.id);
         if (children.length) {
             const doneChildren = children.filter(x => !!x.completedAt).length;
-            meta.push(h("span", { class: "stm-subtask-badge", text: `☑ ${doneChildren}/${children.length}` }));
+            const percent = Math.round((doneChildren / children.length) * 100);
+            const badge = h("span", {
+                class: "stm-subtask-badge",
+                title: `${t("subtasks")} ${doneChildren}/${children.length}`,
+            }, [
+                h("span", { class: "stm-subtask-ring" }),
+                h("span", { text: `${doneChildren}/${children.length}` }),
+            ]);
+            badge.style.setProperty("--stm-subtask-progress", `${percent}%`);
+            meta.push(badge);
         }
         if (item.done) meta.push(h("span", { class: "stm-done-badge", text: t("completedBadge") }));
         if (project) {
