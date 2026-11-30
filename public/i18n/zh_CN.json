@@ -199,7 +199,7 @@
   "autoHeadingH5": "H5 标题",
   "autoHeadingH6": "H6 标题",
   "autoHeadingBoth": "H5 和 H6 标题",
-  "settingAutoTaskHint": "任务列表只对插件启动后新输入的块生效；H5/H6 会加入当前文档中已有的标题",
+  "settingAutoTaskHint": "任务列表只对插件启动后新输入的块生效；H5/H6 只收集已绑定项目文档中的标题。",
   "pomodoro": "番茄钟",
   "pomodoroStart": "开始番茄钟",
   "pomodoroFocus": "专注",
