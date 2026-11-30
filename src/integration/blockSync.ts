@@ -155,6 +155,8 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
             if (!date) continue;
 
             const projectId = await plugin.resolveTaskProject(row.id);
+            // 标题自动收集只处理已关联项目文档的标题，避免其他文档干扰日历
+            if (isHeading && !projectId) continue;
             const task = plugin.store.createTask({
                 title: content,
                 startDate: date,

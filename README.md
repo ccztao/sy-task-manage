@@ -43,7 +43,7 @@ Tasks are bound to document blocks. Document, calendar, kanban, table and Gantt 
 - **Document integration** — bind any block as a task; title edits, block moves and deletes update every view; creating from calendar/kanban writes into the project document.
 - **Subtasks** — add subtasks with progress; when the parent is bound, they become a task list under the parent block and stay in sync with document checkboxes.
 - **Quick add** — type a title and press Enter; natural dates such as “tomorrow 10:00” are supported.
-- **Auto collection** — new task-list items under a date heading can become tasks automatically; H5/H6 heading collection is optional.
+- **Auto collection** — new task-list items under a date heading can become tasks automatically; H5/H6 heading collection is optional and only applies to documents bound to a project.
 
 ### Views
 

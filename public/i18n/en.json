@@ -199,7 +199,7 @@
   "autoHeadingH5": "H5 headings",
   "autoHeadingH6": "H6 headings",
   "autoHeadingBoth": "H5 and H6 headings",
-  "settingAutoTaskHint": "Task lists only apply to blocks typed after startup; H5/H6 headings already in the open document are included",
+  "settingAutoTaskHint": "Task lists apply only to blocks typed after startup; H5/H6 headings are collected only from documents bound to a project.",
   "pomodoro": "Pomodoro",
   "pomodoroStart": "Start Pomodoro",
   "pomodoroFocus": "Focus",
