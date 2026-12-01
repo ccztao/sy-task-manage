@@ -336,5 +336,22 @@
   "bindBlockInvalid": "块引用无效，请输入块 ID 或 ((blockId '标题'))",
   "bindNoNotebook": "没有可用的笔记本",
   "bindPreviewDocLabel": "文档：",
-  "bindPreviewBlockLabel": "块："
+  "bindPreviewBlockLabel": "块：",
+  "bindBlockTitle": "绑定块",
+  "bindTabBlock": "绑定块",
+  "bindTabHeading": "新建标题",
+  "bindTabDoc": "新建文档",
+  "bindSearchPlaceholder": "输入块 ID 或搜索",
+  "bindSearchTitle": "搜索包含标题",
+  "bindCreateHeading": "创建并绑定",
+  "bindHeadingTitle": "标题",
+  "bindHeadingLevel": "标题级别",
+  "bindHeadingHint": "会在当前文档末尾创建标题并绑定",
+  "bindHeadingTitleRequired": "请输入标题",
+  "bindHeadingCreateFailed": "创建标题失败",
+  "bindSearchHint": "输入块 ID 或关键词搜索",
+  "bindSearchEmpty": "没有找到匹配的块",
+  "bindSearchFailed": "搜索失败",
+  "bindSelected": "已选择：",
+  "loading": "加载中"
 }

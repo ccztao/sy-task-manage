@@ -3644,3 +3644,115 @@ input.stm-project-emoji {
 .stm-bind-doc-dialog {
     gap: 10px;
 }
+
+/* ---------- 绑定块选择弹窗 ---------- */
+.stm-bind-block-dialog {
+    gap: 12px;
+}
+
+.stm-bind-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding-bottom: 4px;
+}
+
+.stm-bind-tab {
+    height: 32px;
+    min-width: 100px;
+    padding: 0 14px;
+    border: 1px solid $border;
+    border-radius: 8px;
+    background: $surface;
+    color: $text-light;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.stm-bind-tab.is-active {
+    border-color: $primary;
+    color: $primary;
+    background: $primary-soft;
+}
+
+.stm-bind-search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.stm-bind-search {
+    flex: 1;
+    height: 34px;
+}
+
+.stm-bind-title-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    color: $text-light;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.stm-bind-results {
+    max-height: 280px;
+    overflow-y: auto;
+    margin-top: 10px;
+}
+
+.stm-bind-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: $text;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stm-bind-result:hover,
+.stm-bind-result.is-selected {
+    background: $primary-soft;
+}
+
+.stm-bind-result-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.stm-bind-result-meta {
+    flex: none;
+    max-width: 35%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: $text-light;
+    font-size: 10.5px;
+}
+
+.stm-bind-selected {
+    margin-top: 8px;
+    color: $primary;
+    font-size: 11px;
+    word-break: break-all;
+}
+
+.stm-bind-hint {
+    padding: 16px 4px;
+    color: $text-light;
+    font-size: 12px;
+}
+
+.stm-bind-block-dialog .stm-field {
+    margin-top: 10px;
+}

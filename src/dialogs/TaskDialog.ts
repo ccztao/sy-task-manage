@@ -7,6 +7,7 @@ import { api, getBlockRow, openBoundBlock } from "../api";
 import { moveBlockUnderDate } from "../integration/dateHeadings";
 import { contactMentions } from "../integration/contactMentions";
 import { attachSubtaskBlock, convertParentToHeading, pruneSubtaskList, syncExistingSubtasks, syncSubtaskCheckbox } from "../integration/subtasks";
+import { BindBlockDialog } from "./BindBlockDialog";
 import { todayStr } from "../domain/date";
 import { loadContacts } from "../integration/contacts";
 import { groupProjects } from "../domain/projects";
@@ -287,7 +288,7 @@ export class TaskDialog {
         el.querySelector('[data-act="add-subtask"]')?.addEventListener("click", () => this.addSubtask());
         el.querySelector('[data-act="sync-subtasks"]')?.addEventListener("click", () => void this.syncSubtasks());
         el.querySelector('[data-act="paste-block-ref"]')?.addEventListener("click", () => void this.pasteBlockReference());
-        el.querySelector('[data-act="create-bind-doc"]')?.addEventListener("click", () => void this.createBindDocument());
+        el.querySelector('[data-act="create-bind-doc"]')?.addEventListener("click", () => this.openBindDialog());
         const bindInput = el.querySelector<HTMLInputElement>('[data-field="bindBlock"]');
         bindInput?.addEventListener("input", () => void this.previewBindBlock());
         bindInput?.addEventListener("blur", () => void this.previewBindBlock());
@@ -383,59 +384,12 @@ export class TaskDialog {
         }
     }
 
-    private async createBindDocument(): Promise<void> {
-        const t = this.plugin.t;
-        let notebooks: Array<{ id: string; name: string }> = [];
-        try {
-            const data = await api<{ notebooks?: Array<{ id: string; name: string; closed?: boolean }> }>("/api/notebook/lsNotebooks");
-            notebooks = (data?.notebooks || []).filter(x => !x.closed).map(x => ({ id: x.id, name: x.name }));
-        } catch (err) {
-            console.warn("[stm] load notebooks failed", err);
-        }
-        if (!notebooks.length) {
-            showMessage(t("bindNoNotebook"), 3500, "error");
-            return;
-        }
-        const notebookOptions = notebooks.map(n => `<option value="${n.id}">${n.name}</option>`).join("");
-        const dialog = new Dialog({
-            title: t("bindCreateDocTitle"),
-            width: dialogWidth(420),
-            content: `<div class="b3-dialog__content stm-dialog stm-bind-doc-dialog">
-  <label class="stm-field"><span>${t("bindNotebook")}</span><select class="b3-select" data-bind-notebook>${notebookOptions}</select></label>
-  <label class="stm-field"><span>${t("bindDocTitle")}</span><input class="b3-text-field" data-bind-doc-title placeholder="${t("bindDocTitle")}" spellcheck="false"></label>
-  <label class="stm-field"><span>${t("bindDocContent")}</span><textarea class="b3-text-field" rows="4" data-bind-doc-content placeholder="${t("bindDocContentOptional")}"></textarea></label>
-</div>
-<div class="b3-dialog__action"><button class="b3-button b3-button--cancel" data-act="cancel">${t("cancel")}</button><button class="b3-button b3-button--text" data-act="create">${t("bindCreateDocAction")}</button></div>`,
-        });
-        const el = dialog.element;
-        el.querySelector('[data-act="cancel"]')?.addEventListener("click", () => dialog.destroy());
-        el.querySelector('[data-act="create"]')?.addEventListener("click", () => {
-            void (async () => {
-                const title = el.querySelector<HTMLInputElement>("[data-bind-doc-title]")?.value.trim();
-                const notebook = el.querySelector<HTMLSelectElement>("[data-bind-notebook]")?.value;
-                const content = el.querySelector<HTMLTextAreaElement>("[data-bind-doc-content]")?.value || "";
-                if (!title || !notebook) {
-                    showMessage(t("bindDocTitleRequired"), 3000, "error");
-                    return;
-                }
-                try {
-                    const docId = await api<string>("/api/filetree/createDocWithMd", {
-                        notebook,
-                        path: `/${title}`,
-                        markdown: content,
-                    });
-                    if (!docId) throw new Error("no doc id");
-                    const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
-                    if (input) input.value = docId;
-                    dialog.destroy();
-                    await this.previewBindBlock();
-                    showMessage(t("bindDocCreated"), 3000, "info");
-                } catch (err) {
-                    console.warn("[stm] create bind document failed", err);
-                    showMessage(t("bindDocCreateFailed"), 3500, "error");
-                }
-            })();
-        });
+    private openBindDialog(): void {
+        new BindBlockDialog(this.plugin, id => {
+            const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
+            if (input) input.value = id;
+            void this.previewBindBlock();
+        }).open();
     }
 
     private renderSubtasks(): void {

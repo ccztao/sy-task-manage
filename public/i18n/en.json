@@ -336,5 +336,22 @@
   "bindBlockInvalid": "Invalid block reference. Enter a block ID or ((blockId 'title'))",
   "bindNoNotebook": "No notebook available",
   "bindPreviewDocLabel": "Document: ",
-  "bindPreviewBlockLabel": "Block: "
+  "bindPreviewBlockLabel": "Block: ",
+  "bindBlockTitle": "Bind block",
+  "bindTabBlock": "Bind block",
+  "bindTabHeading": "New heading",
+  "bindTabDoc": "New document",
+  "bindSearchPlaceholder": "Block ID or search",
+  "bindSearchTitle": "Search titles too",
+  "bindCreateHeading": "Create and bind",
+  "bindHeadingTitle": "Title",
+  "bindHeadingLevel": "Heading level",
+  "bindHeadingHint": "Creates a heading at the end of the current document and binds it",
+  "bindHeadingTitleRequired": "Enter a title",
+  "bindHeadingCreateFailed": "Failed to create heading",
+  "bindSearchHint": "Enter a block ID or search by keyword",
+  "bindSearchEmpty": "No matching blocks",
+  "bindSearchFailed": "Search failed",
+  "bindSelected": "Selected: ",
+  "loading": "Loading"
 }
