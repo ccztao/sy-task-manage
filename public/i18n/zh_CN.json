@@ -353,5 +353,6 @@
   "bindSearchEmpty": "没有找到匹配的块",
   "bindSearchFailed": "搜索失败",
   "bindSelected": "已选择：",
-  "loading": "加载中"
+  "loading": "加载中",
+  "confirm": "确定"
 }

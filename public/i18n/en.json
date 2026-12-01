@@ -353,5 +353,6 @@
   "bindSearchEmpty": "No matching blocks",
   "bindSearchFailed": "Search failed",
   "bindSelected": "Selected: ",
-  "loading": "Loading"
+  "loading": "Loading",
+  "confirm": "OK"
 }
