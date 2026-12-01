@@ -1,4 +1,4 @@
-import { Dialog, confirm, showMessage } from "siyuan";
+import { Dialog, confirm, getAllEditor, showMessage } from "siyuan";
 import type STMPlugin from "../index";
 import type { Priority, Task, TaskStatus } from "../types";
 import { dialogWidth, escapeHtml, h } from "../ui/dom";
@@ -158,6 +158,18 @@ export class TaskDialog {
       </label>
     </div>
     ${
+      !task
+        ? `<div class="stm-form-section stm-bind-section">
+    <div class="stm-form-section-title">${t("bindToBlock")}</div>
+    <div class="stm-bind-picker">
+      <input class="b3-text-field stm-bind-input" data-field="bindBlock" placeholder="${t("bindBlockPlaceholder")}" spellcheck="false">
+      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="pick-current-block" title="${t("bindCurrentBlock")}" html="${icon("link", 14)}"></button>
+      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="pick-current-doc" title="${t("bindCurrentDoc")}" html="${icon("plus", 14)}"></button>
+    </div>
+  </div>`
+        : ""
+  }
+  ${
       !task || !task.parentId
         ? `<div class="stm-form-section stm-subtask-section">
     <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span>${task ? `<span class="stm-subtask-convert-actions"><span class="stm-subtask-convert-label">${t("convertParentHeading")}</span><button type="button" class="stm-subtask-convert" data-act="convert-parent-h5">H5</button><button type="button" class="stm-subtask-convert" data-act="convert-parent-h6">H6</button></span>` : ""}</div>
@@ -273,6 +285,8 @@ export class TaskDialog {
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => this.save());
         el.querySelector('[data-act="add-subtask"]')?.addEventListener("click", () => this.addSubtask());
         el.querySelector('[data-act="sync-subtasks"]')?.addEventListener("click", () => void this.syncSubtasks());
+        el.querySelector('[data-act="pick-current-block"]')?.addEventListener("click", () => this.pickCurrentBlock(false));
+        el.querySelector('[data-act="pick-current-doc"]')?.addEventListener("click", () => this.pickCurrentBlock(true));
         el.querySelector('[data-act="convert-parent-h5"]')?.addEventListener("click", () => void this.convertParent(5));
         el.querySelector('[data-act="convert-parent-h6"]')?.addEventListener("click", () => void this.convertParent(6));
         const subtaskInput = el.querySelector<HTMLInputElement>("[data-subtask-input]");
@@ -301,6 +315,22 @@ export class TaskDialog {
         }
         const ok = await convertParentToHeading(this.plugin.store, this.task, level);
         showMessage(this.plugin.t(ok ? "convertedParentHeading" : "convertParentHeadingFailed"), 3000, ok ? "info" : "error");
+    }
+
+    private pickCurrentBlock(documentOnly: boolean): void {
+        const editors = getAllEditor();
+        const editor = editors.find(e => e?.protyle?.element?.offsetParent !== null) || editors[0];
+        const block = editor?.protyle?.block;
+        const id = documentOnly ? block?.rootID : block?.id;
+        if (!id) {
+            showMessage(this.plugin.t("bindNoActiveBlock"), 3000, "info");
+            return;
+        }
+        const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
+        if (input) {
+            input.value = id;
+            input.focus();
+        }
     }
 
     private renderSubtasks(): void {
@@ -557,6 +587,7 @@ export class TaskDialog {
                 if (this.task.parentId && updated) void syncSubtaskCheckbox(updated);
             }
         } else {
+            const chosenBlock = this.options.blockId || this.q<HTMLInputElement>('[data-field="bindBlock"]')?.value.trim() || null;
             const task = this.plugin.store.createTask({
                 title,
                 note,
@@ -568,7 +599,7 @@ export class TaskDialog {
                 projectId,
                 priority,
                 status: effectiveStatus,
-                blockId: this.options.blockId || null,
+                blockId: chosenBlock,
                 docId: this.options.docId || null,
                 repeat,
             });

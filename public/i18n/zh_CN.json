@@ -310,5 +310,10 @@
   "settingsDialogTitle": "事项管理设置",
   "settingsSectionData": "数据",
   "settingsDataTitle": "导入与导出",
-  "settingsDataDesc": "备份事项和项目，或从旧任务插件迁移数据。"
+  "settingsDataDesc": "备份事项和项目，或从旧任务插件迁移数据。",
+  "bindToBlock": "绑定到块",
+  "bindBlockPlaceholder": "请输入块或文档 ID",
+  "bindCurrentBlock": "绑定当前选中的块",
+  "bindCurrentDoc": "绑定当前文档",
+  "bindNoActiveBlock": "请先在文档中选中一个块"
 }

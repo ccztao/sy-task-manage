@@ -3598,3 +3598,30 @@ input.stm-project-emoji {
     padding: 0 8px;
     font-size: 11px;
 }
+
+.stm-bind-section {
+    margin-top: 2px;
+}
+
+.stm-bind-picker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stm-bind-input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    font-size: 12px;
+}
+
+.stm-bind-action {
+    flex: none;
+    width: 34px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}

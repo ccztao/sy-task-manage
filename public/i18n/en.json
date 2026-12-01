@@ -310,5 +310,10 @@
   "settingsDialogTitle": "Task Manager Settings",
   "settingsSectionData": "Data",
   "settingsDataTitle": "Import & export",
-  "settingsDataDesc": "Back up tasks and projects, or migrate data from the legacy task plugin."
+  "settingsDataDesc": "Back up tasks and projects, or migrate data from the legacy task plugin.",
+  "bindToBlock": "Bind to block",
+  "bindBlockPlaceholder": "Enter a block or document ID",
+  "bindCurrentBlock": "Bind the current block",
+  "bindCurrentDoc": "Bind the current document",
+  "bindNoActiveBlock": "Select a block in a document first"
 }
