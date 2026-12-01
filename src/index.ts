@@ -353,7 +353,7 @@ export default class STMPlugin extends Plugin {
     }
 
     /** 对外导入接口：可传 JSON 字符串或对象；merge 按 id 合并，replace 整体替换 */
-    async importData(raw: string | any, mode: "merge" | "replace" = "merge"): Promise<{ tasks: number; projects: number } | null> {
+    async importData(raw: string | any, mode: "merge" | "replace" = "merge"): Promise<{ tasks: number; projects: number; checkins: number } | null> {
         try {
             const data = typeof raw === "string" ? JSON.parse(raw) : raw;
             const counts = this.store.importSnapshot(data, mode);

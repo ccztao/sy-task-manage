@@ -57,6 +57,7 @@ Tasks are bound to document blocks. Document, calendar, kanban, table and Gantt 
 - **Reminders** — on time, 5/10/15/30 minutes before, or 1/2 hours before; in-app feedback plus a system notification attempt. Catch-up after long periods offline is limited.
 - **Pomodoro** — 25-minute focus sessions with automatic 5/15-minute breaks, pause/resume and per-task counts.
 - **Statistics** — task, project and pomodoro summaries; task-completion and pomodoro heatmaps support 30 days, 90 days, 6 months and 12 months, default to 12 months, and can be filtered by project.
+- **Check-ins** — a Check-in tab in the sidebar with daily check-ins, streaks, a 7-day history and optional block binding.
 - **Mankeep birthdays & anniversaries** — read birthdays and anniversaries from Mankeep and repeat them yearly; choose whether they appear in calendar, kanban, table or Gantt in Settings.
 - **Repeating tasks** — daily, weekly, monthly or yearly with interval and end date.
 
@@ -100,6 +101,10 @@ Click a task title to jump to its block; click elsewhere in the row to edit. Tas
 - **Kanban** — drag cards between statuses; filter by project or category
 - **Table** — multi-select and bulk complete, reopen, change project/date or delete
 - **Gantt** — view the timeline and drag bars to move dates
+
+### Check-ins
+
+Switch to **Check-in** in the sidebar and click `+` to create a check-in. Click the circle each day to check in; the row shows the streak and last seven days. A check-in can optionally be bound to a document block when editing.
 
 ### Subtasks
 

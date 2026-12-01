@@ -486,16 +486,19 @@ export class Store {
     }
 
     /** 导入事项/项目/设置；merge 按 id 覆盖，replace 整体替换已有数据 */
-    importSnapshot(raw: any, mode: "merge" | "replace" = "merge"): { tasks: number; projects: number } {
+    importSnapshot(raw: any, mode: "merge" | "replace" = "merge"): { tasks: number; projects: number; checkins: number } {
         if (!raw || typeof raw !== "object") throw new Error("invalid snapshot");
         const hasTasks = Array.isArray(raw) || Array.isArray(raw.tasks);
         const hasProjects = Array.isArray(raw.projects);
-        if (!hasTasks && !hasProjects) throw new Error("no tasks or projects");
+        const hasCheckins = Array.isArray(raw.checkins);
+        if (!hasTasks && !hasProjects && !hasCheckins) throw new Error("no tasks, projects or checkins");
         const tasks = hasTasks ? normalizeTasks(raw) : [];
         const projects = hasProjects ? normalizeProjects(raw) : [];
+        const checkins = hasCheckins ? normalizeCheckins({ checkins: raw.checkins }) : [];
         if (mode === "replace") {
             if (hasTasks) this.tasks = tasks;
             if (hasProjects) this.projects = projects;
+            if (hasCheckins) this.checkins = checkins;
         } else {
             if (hasTasks) {
                 const map = new Map(this.tasks.map(t => [t.id, t]));
@@ -507,6 +510,11 @@ export class Store {
                 for (const project of projects) map.set(project.id, project);
                 this.projects = [...map.values()];
             }
+            if (hasCheckins) {
+                const map = new Map(this.checkins.map(c => [c.id, c]));
+                for (const checkin of checkins) map.set(checkin.id, checkin);
+                this.checkins = [...map.values()];
+            }
         }
         if (raw.settings && typeof raw.settings === "object") {
             this.settings =
@@ -516,14 +524,15 @@ export class Store {
         }
         this.markDirty("tasks");
         this.markDirty("projects");
+        this.markDirty("checkins");
         this.markDirty("settings");
         this.emit();
-        return { tasks: tasks.length, projects: projects.length };
+        return { tasks: tasks.length, projects: projects.length, checkins: checkins.length };
     }
 
     exportSnapshot(): string {
         return JSON.stringify(
-            { version: 1, exportedAt: new Date().toISOString(), tasks: this.tasks, projects: this.projects, settings: this.settings },
+            { version: 1, exportedAt: new Date().toISOString(), tasks: this.tasks, projects: this.projects, checkins: this.checkins, settings: this.settings },
             null,
             2
         );
