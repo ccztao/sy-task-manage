@@ -376,5 +376,17 @@
   "checkinBindBlock": "Bind to block (optional)",
   "checkinBlockAlreadyBound": "This block is already bound to check-in: {0}",
   "toggleCheckin": "Check in",
-  "checkinStreak": "{0}-day streak"
+  "checkinStreak": "{0}-day streak",
+  "checkinTarget": "Target",
+  "checkinFrequency": "Frequency",
+  "checkinInterval": "Interval",
+  "checkinStartDate": "Start date",
+  "checkinEndDate": "End date (optional)",
+  "checkinArchived": "Archived check-in",
+  "checkinDaily": "Daily",
+  "checkinWeekly": "Weekly",
+  "checkinMonthly": "Monthly",
+  "checkinCalendar": "Check-in calendar",
+  "checkinCalendarTitle": "Check-in calendar",
+  "checkinMonthLabel": "{0}-{1}"
 }

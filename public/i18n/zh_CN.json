@@ -376,5 +376,17 @@
   "checkinBindBlock": "绑定到块（可选）",
   "checkinBlockAlreadyBound": "这个块已经绑定了打卡：{0}",
   "toggleCheckin": "打卡",
-  "checkinStreak": "连续 {0} 天"
+  "checkinStreak": "连续 {0} 天",
+  "checkinTarget": "打卡目标",
+  "checkinFrequency": "频率",
+  "checkinInterval": "间隔",
+  "checkinStartDate": "开始日期",
+  "checkinEndDate": "结束日期（可选）",
+  "checkinArchived": "已放弃的打卡",
+  "checkinDaily": "每天",
+  "checkinWeekly": "每周",
+  "checkinMonthly": "每月",
+  "checkinCalendar": "打卡日历",
+  "checkinCalendarTitle": "打卡日历",
+  "checkinMonthLabel": "{0} 年 {1} 月"
 }

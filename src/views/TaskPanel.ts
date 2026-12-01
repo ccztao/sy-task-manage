@@ -11,6 +11,7 @@ import { icon } from "../ui/icons";
 import { showMenu, menuItem } from "../ui/menu";
 import { openBoundBlock } from "../api";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
+import { syncCheckinLog, removeCheckinLog } from "../integration/checkinLog";
 
 type PanelView = "tasks" | "projects" | "checkins";
 
@@ -293,9 +294,13 @@ export class TaskPanel {
             return;
         }
         const section = h("div", { class: "stm-group stm-checkin-group" });
+        const calendarBtn = h("button", { class: "stm-checkin-calendar-btn", html: `${icon("calendar", 13)}<span>${t("checkinCalendar")}</span>` });
+        calendarBtn.addEventListener("click", () => this.plugin.openCheckinCalendar());
         section.append(h("div", { class: "stm-group-head" }, [
             h("span", { class: "stm-group-label", text: t("checkins") }),
             h("span", { class: "stm-group-count", text: String(list.length) }),
+            h("div", { class: "fn__flex-1" }),
+            calendarBtn,
         ]));
         const body = h("div", { class: "stm-group-items" });
         for (const item of list) body.append(this.renderCheckinRow(item, today));
@@ -310,16 +315,22 @@ export class TaskPanel {
     private renderCheckinRow(item: Checkin, today: string): HTMLElement {
         const t = this.plugin.t;
         const row = h("div", { class: "stm-item stm-checkin-row", dataset: { id: item.id } });
-        const done = !!item.records[today];
+        const record = item.records[today];
+        const done = !!record?.success;
         const check = h("button", {
-            class: `stm-check${done ? " is-checked" : ""}`,
+            class: `stm-check${done ? " is-checked" : ""}${record && !done ? " is-partial" : ""}`,
             attrs: { "aria-label": t("toggleCheckin") },
             html: icon("check", 12),
         });
         check.addEventListener("click", ev => {
             ev.stopPropagation();
-            this.plugin.store.toggleCheckin(item.id, today);
-            void this.plugin.store.flush();
+            const before = this.plugin.store.getCheckin(item.id);
+            const updated = this.plugin.store.toggleCheckin(item.id, today);
+            void (async () => {
+                if (updated && updated.records[today]) await syncCheckinLog(this.plugin, updated, today);
+                else if (before) await removeCheckinLog(this.plugin, before, today);
+                await this.plugin.store.flush();
+            })();
         });
         const main = h("div", { class: "stm-item-main" });
         const title = h("div", { class: "stm-item-title", text: item.title });
@@ -328,9 +339,15 @@ export class TaskPanel {
         const meta = h("div", { class: "stm-item-meta" });
         let streak = 0;
         const cursor = new Date(`${today}T12:00:00`);
-        while (item.records[this.dateKey(cursor)]) {
+        while (item.records[this.dateKey(cursor)]?.success) {
             streak++;
             cursor.setDate(cursor.getDate() - 1);
+        }
+        if (record) {
+            meta.append(h("span", {
+                class: `stm-checkin-progress${done ? " is-done" : ""}`,
+                text: `${record.count}/${record.target || item.target || 1}`,
+            }));
         }
         if (streak > 0) meta.append(h("span", { class: "stm-checkin-streak", text: t("checkinStreak", streak) }));
         const dots = h("span", { class: "stm-checkin-dots" });
@@ -338,7 +355,8 @@ export class TaskPanel {
             const d = new Date(`${today}T12:00:00`);
             d.setDate(d.getDate() - i);
             const key = this.dateKey(d);
-            dots.append(h("span", { class: `stm-checkin-dot${item.records[key] ? " is-on" : ""}`, title: key }));
+            const r = item.records[key];
+            dots.append(h("span", { class: `stm-checkin-dot${r?.success ? " is-on" : r ? " is-partial" : ""}`, title: key }));
         }
         meta.append(dots);
         if (item.blockId) {

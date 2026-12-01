@@ -8,6 +8,7 @@ import { KanbanView } from "./views/KanbanView";
 import { CalendarView } from "./views/CalendarView";
 import { GanttView } from "./views/GanttView";
 import { TableView } from "./views/TableView";
+import { CheckinCalendarView } from "./views/CheckinCalendarView";
 import { TaskDialog, type TaskDialogOptions } from "./dialogs/TaskDialog";
 import { ProjectDialog } from "./dialogs/ProjectDialog";
 import { ProjectManagerDialog } from "./dialogs/ProjectManagerDialog";
@@ -34,6 +35,7 @@ const KANBAN_TYPE = "kanban";
 const CALENDAR_TYPE = "calendar";
 const GANTT_TYPE = "gantt";
 const TABLE_TYPE = "table";
+const CHECKIN_CALENDAR_TYPE = "checkin-calendar";
 
 function isMobileUi(): boolean {
     try {
@@ -340,6 +342,18 @@ export default class STMPlugin extends Plugin {
         });
     }
 
+    openCheckinCalendar(): void {
+        void openTab({
+            app: this.app,
+            custom: {
+                id: this.name + CHECKIN_CALENDAR_TYPE,
+                icon: "iconSTM",
+                title: this.t("checkinCalendarTitle"),
+                data: {},
+            },
+        });
+    }
+
     openTable(): void {
         void openTab({
             app: this.app,
@@ -542,6 +556,20 @@ export default class STMPlugin extends Plugin {
             type: KANBAN_TYPE,
             init: tab => {
                 const view = new KanbanView(tab.element as HTMLElement, this);
+                view.mount();
+                this.tabViews.set(tab, view);
+            },
+            destroy: function (this: any) {
+                const view = pluginRef.tabViews.get(this);
+                view?.destroy();
+                pluginRef.tabViews.delete(this);
+            } as any,
+        });
+
+        this.addTab({
+            type: CHECKIN_CALENDAR_TYPE,
+            init: tab => {
+                const view = new CheckinCalendarView(tab.element as HTMLElement, this);
                 view.mount();
                 this.tabViews.set(tab, view);
             },

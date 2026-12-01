@@ -18,7 +18,19 @@ export class CheckinDialog {
             width: dialogWidth(460),
             content: `<div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("checkinTitlePlaceholder")}" value="${escapeHtml(c?.title || "")}" spellcheck="false">
+  <div class="stm-form-grid">
+    <label class="stm-field"><span>${t("checkinTarget")}</span><input class="b3-text-field" type="number" min="1" max="99" data-checkin-target value="${c?.target || 1}"></label>
+    <label class="stm-field"><span>${t("checkinFrequency")}</span><select class="b3-select" data-checkin-frequency>
+      <option value="daily" ${(!c || c.frequency === "daily") ? "selected" : ""}>${t("checkinDaily")}</option>
+      <option value="weekly" ${c?.frequency === "weekly" ? "selected" : ""}>${t("checkinWeekly")}</option>
+      <option value="monthly" ${c?.frequency === "monthly" ? "selected" : ""}>${t("checkinMonthly")}</option>
+    </select></label>
+    <label class="stm-field"><span>${t("checkinInterval")}</span><input class="b3-text-field" type="number" min="1" max="99" data-checkin-interval value="${c?.interval || 1}"></label>
+    <label class="stm-field"><span>${t("checkinStartDate")}</span><input class="b3-text-field" type="date" data-checkin-start value="${c?.startDate || ""}"></label>
+    <label class="stm-field"><span>${t("checkinEndDate")}</span><input class="b3-text-field" type="date" data-checkin-end value="${c?.endDate || ""}"></label>
+  </div>
   <label class="stm-field"><span>${t("note")}</span><textarea class="b3-text-field" rows="2" data-checkin-note placeholder="${t("notePlaceholder")}">${escapeHtml(c?.note || "")}</textarea></label>
+  <label class="stm-checkin-archived"><input type="checkbox" class="b3-switch" data-checkin-archived ${c?.archived ? "checked" : ""}><span>${t("checkinArchived")}</span></label>
   <div class="stm-form-section stm-bind-section">
     <div class="stm-form-section-title">${t("checkinBindBlock")}</div>
     <div class="stm-bind-picker">
@@ -62,6 +74,12 @@ export class CheckinDialog {
                     return;
                 }
                 const note = el.querySelector<HTMLTextAreaElement>("[data-checkin-note]")?.value || "";
+                const target = Math.max(1, Number(el.querySelector<HTMLInputElement>("[data-checkin-target]")?.value) || 1);
+                const frequency = (el.querySelector<HTMLSelectElement>("[data-checkin-frequency]")?.value || "daily") as import("../types").CheckinFrequency;
+                const interval = Math.max(1, Number(el.querySelector<HTMLInputElement>("[data-checkin-interval]")?.value) || 1);
+                const startDate = el.querySelector<HTMLInputElement>("[data-checkin-start]")?.value || null;
+                const endDate = el.querySelector<HTMLInputElement>("[data-checkin-end]")?.value || null;
+                const archived = !!el.querySelector<HTMLInputElement>("[data-checkin-archived]")?.checked;
                 const rawBlock = el.querySelector<HTMLInputElement>("[data-checkin-block]")?.value.trim() || "";
                 const ref = /\(\(\s*([A-Za-z0-9-]+)\s+["'][^"']*["']\s*\)\)/.exec(rawBlock) || /siyuan:\/\/blocks\/([A-Za-z0-9-]+)/.exec(rawBlock);
                 const blockId = ref ? ref[1] : /^[A-Za-z0-9-]{10,}$/.test(rawBlock) ? rawBlock : rawBlock ? null : null;
@@ -81,8 +99,8 @@ export class CheckinDialog {
                         return;
                     }
                 }
-                if (c) this.plugin.store.updateCheckin(c.id, { title: value, note, blockId });
-                else this.plugin.store.createCheckin({ title: value, note, blockId });
+                if (c) this.plugin.store.updateCheckin(c.id, { title: value, note, blockId, target, frequency, interval, startDate, endDate, archived });
+                else this.plugin.store.createCheckin({ title: value, note, blockId, target, frequency, interval, startDate, endDate });
                 await this.plugin.store.flush();
                 this.dialog?.destroy();
             })();

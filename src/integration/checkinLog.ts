@@ -1,0 +1,66 @@
+import type STMPlugin from "../index";
+import type { Checkin } from "../types";
+import { api, deleteBlock, getBlockRow, getChildBlocks, insertBlock } from "../api";
+
+function stripAttrs(markdown: string): string {
+    return markdown.replace(/\r?\n\{:[^}]*\}\s*$/, "").trimEnd();
+}
+
+function logMarkdown(checkin: Checkin, date: string, record: Checkin["records"][string]): string {
+    const time = new Date(record.at);
+    const hh = String(time.getHours()).padStart(2, "0");
+    const mm = String(time.getMinutes()).padStart(2, "0");
+    const result = record.success ? "成功" : "未达标";
+    return `> **打卡 · ${checkin.title}**\n>\n> 日期：${date}　时间：${hh}:${mm}\n>\n> 成果：${result}（${record.count}/${record.target}）${checkin.note ? `\n>\n> 备注：${checkin.note}` : ""}`;
+}
+
+/** 打卡后把结果写进绑定块所在文档；同一天更新同一条记录 */
+export async function syncCheckinLog(plugin: STMPlugin, checkin: Checkin, date: string): Promise<void> {
+    if (!checkin.blockId) return;
+    const record = checkin.records[date];
+    try {
+        if (!record) {
+            return;
+        }
+        const markdown = stripAttrs(logMarkdown(checkin, date, record));
+        if (record.logBlockId) {
+            const existing = await getBlockRow(record.logBlockId);
+            if (existing) {
+                await api("/api/block/updateBlock", { id: record.logBlockId, dataType: "markdown", data: markdown });
+                return;
+            }
+        }
+        const row = await getBlockRow(checkin.blockId);
+        if (!row) return;
+        let parentId = row.parent_id || row.root_id || "";
+        let previousId = row.id;
+        if (row.type === "d") {
+            parentId = row.id;
+            const children = await getChildBlocks(row.id);
+            previousId = children[children.length - 1]?.id || row.id;
+        }
+        const before = new Set((await getChildBlocks(parentId)).map(x => x.id));
+        await insertBlock(previousId, parentId, markdown);
+        const after = await getChildBlocks(parentId);
+        const created = after.find(x => !before.has(x.id));
+        if (created) {
+            const records = { ...checkin.records, [date]: { ...record, logBlockId: created.id } };
+            plugin.store.updateCheckin(checkin.id, { records });
+        }
+    } catch (err) {
+        console.warn("[stm] write checkin log failed", err);
+    }
+}
+
+export async function removeCheckinLog(plugin: STMPlugin, checkin: Checkin, date: string): Promise<void> {
+    const record = checkin.records[date];
+    if (!record?.logBlockId) return;
+    try {
+        await deleteBlock(record.logBlockId);
+    } catch {
+        /* ignore */
+    }
+    const records = { ...checkin.records };
+    delete records[date];
+    plugin.store.updateCheckin(checkin.id, { records });
+}

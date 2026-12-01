@@ -57,6 +57,16 @@ export interface Task {
     updatedAt: number;
 }
 
+export type CheckinFrequency = "daily" | "weekly" | "monthly";
+
+export interface CheckinRecord {
+    at: number;
+    count: number;
+    target: number;
+    success: boolean;
+    logBlockId?: string | null;
+}
+
 export interface Checkin {
     id: string;
     title: string;
@@ -64,7 +74,12 @@ export interface Checkin {
     color: string;
     blockId: string | null;
     docId: string | null;
-    records: Record<string, number>;
+    target: number;
+    frequency: CheckinFrequency;
+    interval: number;
+    startDate: string | null;
+    endDate: string | null;
+    records: Record<string, CheckinRecord>;
     archived: boolean;
     sort: number;
     createdAt: number;
