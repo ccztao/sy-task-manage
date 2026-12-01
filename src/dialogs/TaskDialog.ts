@@ -163,8 +163,8 @@ export class TaskDialog {
     <div class="stm-form-section-title">${t("bindToBlock")}</div>
     <div class="stm-bind-picker">
       <input class="b3-text-field stm-bind-input" data-field="bindBlock" placeholder="${t("bindBlockPlaceholder")}" spellcheck="false">
-      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="pick-current-block" title="${t("bindCurrentBlock")}" html="${icon("link", 14)}"></button>
-      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="pick-current-doc" title="${t("bindCurrentDoc")}" html="${icon("plus", 14)}"></button>
+      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="pick-current-block" title="${t("bindCurrentBlock")}">${icon("link", 14)}</button>
+      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="pick-current-doc" title="${t("bindCurrentDoc")}">${icon("plus", 14)}</button>
     </div>
   </div>`
         : ""
@@ -588,6 +588,13 @@ export class TaskDialog {
             }
         } else {
             const chosenBlock = this.options.blockId || this.q<HTMLInputElement>('[data-field="bindBlock"]')?.value.trim() || null;
+            if (chosenBlock) {
+                const existing = this.plugin.store.tasks.find(x => x.blockId === chosenBlock);
+                if (existing) {
+                    showMessage(t("blockAlreadyBound", existing.title), 4000, "error");
+                    return;
+                }
+            }
             const task = this.plugin.store.createTask({
                 title,
                 note,

@@ -315,5 +315,6 @@
   "bindBlockPlaceholder": "Enter a block or document ID",
   "bindCurrentBlock": "Bind the current block",
   "bindCurrentDoc": "Bind the current document",
-  "bindNoActiveBlock": "Select a block in a document first"
+  "bindNoActiveBlock": "Select a block in a document first",
+  "blockAlreadyBound": "This block is already bound to: {0}"
 }
