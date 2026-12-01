@@ -46,8 +46,8 @@ export class CheckinCalendarView {
         const t = this.plugin.t;
         this.root.classList.add("stm-checkin-calendar-root");
         this.root.innerHTML = "";
-        const prev = h("button", { class: "b3-button b3-button--outline stm-btn", html: icon("chevronLeft", 14) });
-        const next = h("button", { class: "b3-button b3-button--outline stm-btn", html: icon("chevronRight", 14) });
+        const prev = h("button", { class: "b3-button b3-button--outline stm-btn", text: "‹" });
+        const next = h("button", { class: "b3-button b3-button--outline stm-btn", text: "›" });
         const today = h("button", { class: "b3-button b3-button--outline stm-btn", text: t("today") });
         this.monthLabel = h("div", { class: "stm-checkin-calendar-month" });
         prev.addEventListener("click", () => this.shiftMonth(-1));

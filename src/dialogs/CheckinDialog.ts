@@ -26,7 +26,7 @@ export class CheckinDialog {
       <option value="monthly" ${c?.frequency === "monthly" ? "selected" : ""}>${t("checkinMonthly")}</option>
     </select></label>
     <label class="stm-field"><span>${t("checkinInterval")}</span><input class="b3-text-field" type="number" min="1" max="99" data-checkin-interval value="${c?.interval || 1}"></label>
-    <label class="stm-field"><span>${t("checkinStartDate")}</span><input class="b3-text-field" type="date" data-checkin-start value="${c?.startDate || ""}"></label>
+    <label class="stm-field"><span>${t("checkinStartDate")}</span><input class="b3-text-field" type="date" data-checkin-start value="${c?.startDate || this.plugin.today()}"></label>
     <label class="stm-field"><span>${t("checkinEndDate")}</span><input class="b3-text-field" type="date" data-checkin-end value="${c?.endDate || ""}"></label>
   </div>
   <label class="stm-field"><span>${t("note")}</span><textarea class="b3-text-field" rows="2" data-checkin-note placeholder="${t("notePlaceholder")}">${escapeHtml(c?.note || "")}</textarea></label>
