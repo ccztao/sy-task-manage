@@ -8,6 +8,7 @@ import { maskText } from "../ui/privacy";
 import { h } from "../ui/dom";
 import { icon } from "../ui/icons";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
+import { loadMankeepForStrip, renderMankeepStrip } from "../ui/mankeepStrip";
 
 const STATUSES: Array<{ value: TaskStatus | "all"; key: string }> = [
     { value: "all", key: "tableAllStatus" },
@@ -26,6 +27,7 @@ export class TableView {
     private projectId: string | null = null;
     private status: TaskStatus | "all" = "all";
     private unsub: (() => void) | null = null;
+    private mankeepHost: HTMLElement | null = null;
 
     constructor(el: HTMLElement, private plugin: STMPlugin) {
         this.root = el;
@@ -82,15 +84,29 @@ export class TableView {
         this.bulkEl = h("div", { class: "stm-table-bulk" });
         this.bulkEl.hidden = true;
         this.bodyEl = h("div", { class: "stm-table-scroll" });
-        this.root.append(header, this.bulkEl, this.bodyEl);
-        this.unsub = this.plugin.store.onChange(() => this.render());
+        this.mankeepHost = h("div", { class: "stm-mankeep-host" });
+        this.root.append(header, this.bulkEl, this.mankeepHost, this.bodyEl);
+        this.unsub = this.plugin.store.onChange(() => {
+            this.render();
+            void this.refreshMankeep();
+        });
         this.render();
+        void this.refreshMankeep();
     }
 
     destroy(): void {
         this.unsub?.();
         this.unsub = null;
         this.root.innerHTML = "";
+    }
+
+    private async refreshMankeep(): Promise<void> {
+        if (!this.mankeepHost) return;
+        this.mankeepHost.innerHTML = "";
+        if (!this.plugin.store.settings.mankeepEnabled || !this.plugin.store.settings.mankeepTable) return;
+        const events = await loadMankeepForStrip(this.plugin);
+        const strip = renderMankeepStrip(this.plugin, events);
+        if (strip) this.mankeepHost.append(strip);
     }
 
     private visibleTasks(): Task[] {

@@ -1,6 +1,6 @@
 import { confirm, showMessage } from "siyuan";
 import type STMPlugin from "../index";
-import type { Project, Task, TaskItem } from "../types";
+import type { Checkin, Project, Task, TaskItem } from "../types";
 import type { Filter } from "../domain/tasks";
 import { collectAll, collectCompleted, collectToday, collectUpcoming, countFor, groupItems } from "../domain/tasks";
 import { formatDateHuman, formatRelativeTime, logicalToday } from "../domain/date";
@@ -11,8 +11,9 @@ import { icon } from "../ui/icons";
 import { showMenu, menuItem } from "../ui/menu";
 import { openBoundBlock } from "../api";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
+import { syncCheckinLog, removeCheckinLog } from "../integration/checkinLog";
 
-type PanelView = "tasks" | "projects";
+type PanelView = "tasks" | "projects" | "checkins";
 
 export class TaskPanel {
     private root: HTMLElement;
@@ -73,17 +74,21 @@ export class TaskPanel {
             dataset: { view: "projects" },
             text: t("viewProjects"),
         });
+        const checkinsBtn = h("button", {
+            class: "stm-view-btn",
+            dataset: { view: "checkins" },
+            text: t("viewCheckins"),
+        });
         tasksBtn.addEventListener("click", () => this.setView("tasks"));
         projectsBtn.addEventListener("click", () => this.setView("projects"));
+        checkinsBtn.addEventListener("click", () => this.setView("checkins"));
         this.viewButtons.set("tasks", tasksBtn);
         this.viewButtons.set("projects", projectsBtn);
-        switchEl.append(tasksBtn, projectsBtn);
+        this.viewButtons.set("checkins", checkinsBtn);
+        switchEl.append(tasksBtn, projectsBtn, checkinsBtn);
 
         this.addBtn = h("button", { class: "stm-icon-btn", title: t("newTask"), html: icon("plus", 18) });
         this.addBtn.addEventListener("click", () => this.onAdd());
-        const settingsBtn = h("button", { class: "stm-icon-btn", title: t("settings"), html: icon("settings", 17) });
-        settingsBtn.addEventListener("click", () => this.plugin.openSettings());
-
         const statsBtn = h("button", {
             class: "stm-stats-entry",
             title: t("statistics"),
@@ -93,7 +98,7 @@ export class TaskPanel {
         const header = h("div", { class: "stm-header" }, [
             statsBtn,
             switchEl,
-            h("div", { class: "stm-header-actions" }, [this.addBtn, settingsBtn]),
+            h("div", { class: "stm-header-actions" }, [this.addBtn]),
         ]);
 
         this.filtersEl = h("div", { class: "stm-filters" });
@@ -169,7 +174,7 @@ export class TaskPanel {
         this.filtersEl.hidden = this.view !== "tasks";
         this.searchWrap.hidden = this.view !== "tasks";
         this.quickWrap.hidden = this.view !== "tasks";
-        this.addBtn.title = this.view === "projects" ? t("newProject") : t("newTask");
+        this.addBtn.title = this.view === "projects" ? t("newProject") : this.view === "checkins" ? t("newCheckin") : t("newTask");
     }
 
     private createQuickTask(): void {
@@ -190,6 +195,7 @@ export class TaskPanel {
 
     private onAdd(): void {
         if (this.view === "projects") this.plugin.openProjectDialog();
+        else if (this.view === "checkins") this.plugin.openCheckinDialog();
         else this.plugin.openTaskDialog({ date: this.today });
     }
 
@@ -198,6 +204,10 @@ export class TaskPanel {
         this.today = logicalToday(this.plugin.store.settings.dayStartTime);
         if (this.view === "projects") {
             this.renderProjects();
+            return;
+        }
+        if (this.view === "checkins") {
+            this.renderCheckins();
             return;
         }
         this.renderTasks();
@@ -268,6 +278,111 @@ export class TaskPanel {
             section.append(head, body);
             this.listEl.append(section);
         }
+    }
+
+    private renderCheckins(): void {
+        const t = this.plugin.t;
+        const store = this.plugin.store;
+        const today = this.today;
+        this.listEl.innerHTML = "";
+        const list = store.checkins.filter(c => !c.archived).sort((a, b) => (a.sort || 0) - (b.sort || 0));
+        if (!list.length) {
+            this.listEl.append(h("div", { class: "stm-empty" }, [
+                h("div", { class: "stm-empty-icon", html: icon("check", 28) }),
+                h("div", { class: "stm-empty-text", text: t("checkinEmpty") }),
+            ]));
+            return;
+        }
+        const section = h("div", { class: "stm-group stm-checkin-group" });
+        const calendarBtn = h("button", { class: "stm-checkin-calendar-btn", html: `${icon("calendar", 13)}<span>${t("checkinCalendar")}</span>` });
+        calendarBtn.addEventListener("click", () => this.plugin.openCheckinCalendar());
+        section.append(h("div", { class: "stm-group-head" }, [
+            h("span", { class: "stm-group-label", text: t("checkins") }),
+            h("span", { class: "stm-group-count", text: String(list.length) }),
+            h("div", { class: "fn__flex-1" }),
+            calendarBtn,
+        ]));
+        const body = h("div", { class: "stm-group-items" });
+        for (const item of list) body.append(this.renderCheckinRow(item, today));
+        section.append(body);
+        this.listEl.append(section);
+    }
+
+    private dateKey(date: Date): string {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
+    private renderCheckinRow(item: Checkin, today: string): HTMLElement {
+        const t = this.plugin.t;
+        const row = h("div", { class: "stm-item stm-checkin-row", dataset: { id: item.id } });
+        const record = item.records[today];
+        const done = !!record?.success;
+        const check = h("button", {
+            class: `stm-check${done ? " is-checked" : ""}${record && !done ? " is-partial" : ""}`,
+            attrs: { "aria-label": t("toggleCheckin") },
+            html: icon("check", 12),
+        });
+        check.style.setProperty("--checkin-color", item.color || "#20b084");
+        check.addEventListener("click", ev => {
+            ev.stopPropagation();
+            const before = this.plugin.store.getCheckin(item.id);
+            const updated = this.plugin.store.toggleCheckin(item.id, today);
+            void (async () => {
+                if (updated && updated.records[today]) await syncCheckinLog(this.plugin, updated, today);
+                else if (before) await removeCheckinLog(this.plugin, before, today);
+                await this.plugin.store.flush();
+            })();
+        });
+        const main = h("div", { class: "stm-item-main" });
+        const title = h("div", { class: "stm-item-title", text: item.title });
+        title.addEventListener("click", () => this.plugin.openCheckinDialog(item));
+        main.append(title);
+        const meta = h("div", { class: "stm-item-meta" });
+        let streak = 0;
+        const cursor = new Date(`${today}T12:00:00`);
+        while (item.records[this.dateKey(cursor)]?.success) {
+            streak++;
+            cursor.setDate(cursor.getDate() - 1);
+        }
+        if (record) {
+            meta.append(h("span", {
+                class: `stm-checkin-progress${done ? " is-done" : ""}`,
+                text: `${record.count}/${record.target || item.target || 1}`,
+            }));
+        }
+        if (streak > 0) meta.append(h("span", { class: "stm-checkin-streak", text: t("checkinStreak", streak) }));
+        const dots = h("span", { class: "stm-checkin-dots" });
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date(`${today}T12:00:00`);
+            d.setDate(d.getDate() - i);
+            const key = this.dateKey(d);
+            const r = item.records[key];
+            dots.append(h("span", { class: `stm-checkin-dot${r?.success ? " is-on" : r ? " is-partial" : ""}`, title: key }));
+        }
+        meta.append(dots);
+        if (item.blockId) {
+            const link = h("span", { class: "stm-meta-link", html: icon("link", 12), title: t("boundTask") });
+            link.addEventListener("click", ev => {
+                ev.stopPropagation();
+                openBoundBlock(this.plugin.app, item.blockId!);
+            });
+            meta.append(link);
+        }
+        main.append(meta);
+        const more = h("button", { class: "stm-icon-btn", html: icon("more", 16), title: t("more") });
+        more.addEventListener("click", ev => {
+            ev.stopPropagation();
+            const rect = more.getBoundingClientRect();
+            showMenu([
+                menuItem(t("edit"), "iconEdit", () => this.plugin.openCheckinDialog(item)),
+                menuItem(t("delete"), "iconTrashcan", () => {
+                    this.plugin.store.deleteCheckin(item.id);
+                    void this.plugin.store.flush();
+                }),
+            ], { x: rect.right, y: rect.bottom });
+        });
+        row.append(check, main, more);
+        return row;
     }
 
     private renderProjects(): void {

@@ -1,4 +1,4 @@
-import type { Project, Settings, Task } from "./types";
+import type { Checkin, Project, Settings, Task } from "./types";
 import { DEFAULT_SETTINGS } from "./types";
 import { Persistence, type StorageHost } from "./storage";
 import { toDateStr } from "./domain/date";
@@ -7,6 +7,7 @@ import { toggleDone } from "./domain/tasks";
 const TASKS_FILE = "tasks.json";
 const PROJECTS_FILE = "projects.json";
 const SETTINGS_FILE = "settings.json";
+const CHECKINS_FILE = "checkins.json";
 
 export interface NewTaskInput {
     title: string;
@@ -84,6 +85,51 @@ function normalizeProjects(raw: any): Project[] {
         }));
 }
 
+function normalizeCheckins(raw: any): Checkin[] {
+    const list = Array.isArray(raw) ? raw : Array.isArray(raw?.checkins) ? raw.checkins : [];
+    return list
+        .filter((c: any) => c && typeof c.id === "string" && typeof c.title === "string")
+        .map((c: any) => ({
+            ...c,
+            note: c.note || "",
+            color: c.color || "#20b084",
+            blockId: c.blockId || null,
+            docId: c.docId || null,
+            target: typeof c.target === "number" && c.target > 0 ? Math.floor(c.target) : 1,
+            frequency: ["daily", "weekly", "monthly"].includes(c.frequency) ? c.frequency : "daily",
+            interval: typeof c.interval === "number" && c.interval > 0 ? Math.floor(c.interval) : 1,
+            startDate: c.startDate || null,
+            endDate: c.endDate || null,
+            records: normalizeCheckinRecords(c.records),
+            archived: !!c.archived,
+            sort: typeof c.sort === "number" ? c.sort : 0,
+            createdAt: c.createdAt || Date.now(),
+            updatedAt: c.updatedAt || c.createdAt || Date.now(),
+        }));
+}
+
+function normalizeCheckinRecords(raw: any): Record<string, import("./types").CheckinRecord> {
+    const out: Record<string, import("./types").CheckinRecord> = {};
+    if (!raw || typeof raw !== "object") return out;
+    for (const [date, value] of Object.entries(raw)) {
+        if (typeof value === "number") {
+            out[date] = { at: value, count: 1, target: 1, success: true, logBlockId: null };
+        } else if (value && typeof value === "object") {
+            const v = value as any;
+            const target = typeof v.target === "number" && v.target > 0 ? v.target : 1;
+            const count = typeof v.count === "number" && v.count > 0 ? v.count : 1;
+            out[date] = {
+                at: typeof v.at === "number" ? v.at : Date.now(),
+                count,
+                target,
+                success: typeof v.success === "boolean" ? v.success : count >= target,
+                logBlockId: v.logBlockId || null,
+            };
+        }
+    }
+    return out;
+}
+
 function normalizeSettings(raw: any): Settings {
     const base = { ...DEFAULT_SETTINGS };
     if (!raw || typeof raw !== "object") return base;
@@ -104,6 +150,11 @@ function normalizeSettings(raw: any): Settings {
         subtaskParentHeading: ["h5", "h6"].includes(raw.subtaskParentHeading)
             ? raw.subtaskParentHeading
             : "auto",
+        mankeepEnabled: raw.mankeepEnabled !== false,
+        mankeepCalendar: raw.mankeepCalendar !== false,
+        mankeepKanban: raw.mankeepKanban === true,
+        mankeepTable: raw.mankeepTable === true,
+        mankeepGantt: raw.mankeepGantt === true,
         calendarColorMode: raw.calendarColorMode === "vivid" ? "vivid" : "muted",
         privacyMode: !!raw.privacyMode,
     };
@@ -112,25 +163,28 @@ function normalizeSettings(raw: any): Settings {
 export class Store {
     tasks: Task[] = [];
     projects: Project[] = [];
+    checkins: Checkin[] = [];
     settings: Settings = { ...DEFAULT_SETTINGS };
 
     private persistence: Persistence;
     private listeners = new Set<() => void>();
     private saveTimer: number | null = null;
-    private dirty = { tasks: false, projects: false, settings: false };
+    private dirty = { tasks: false, projects: false, checkins: false, settings: false };
 
     constructor(host: StorageHost) {
         this.persistence = new Persistence(host);
     }
 
     async load(): Promise<void> {
-        const [tasks, projects, settings] = await Promise.all([
+        const [tasks, projects, checkins, settings] = await Promise.all([
             this.persistence.loadArray<Task>(TASKS_FILE, normalizeTasks),
             this.persistence.loadArray<Project>(PROJECTS_FILE, normalizeProjects),
+            this.persistence.loadArray<Checkin>(CHECKINS_FILE, normalizeCheckins),
             this.persistence.loadObject<Settings>(SETTINGS_FILE, { ...DEFAULT_SETTINGS }, normalizeSettings),
         ]);
         this.tasks = tasks;
         this.projects = projects.sort((a, b) => a.sort - b.sort);
+        this.checkins = checkins.sort((a, b) => a.sort - b.sort);
         this.settings = settings;
         this.pruneNotified();
     }
@@ -156,6 +210,70 @@ export class Store {
 
     getTask(id: string): Task | undefined {
         return this.tasks.find(t => t.id === id);
+    }
+
+    getCheckin(id: string): Checkin | undefined {
+        return this.checkins.find(c => c.id === id);
+    }
+
+    createCheckin(input: { title: string; note?: string; blockId?: string | null; docId?: string | null; target?: number; frequency?: Checkin["frequency"]; interval?: number; startDate?: string | null; endDate?: string | null; color?: string }): Checkin {
+        const now = Date.now();
+        const maxSort = this.checkins.reduce((m, c) => Math.max(m, c.sort || 0), 0);
+        const checkin: Checkin = {
+            id: uid(),
+            title: input.title.trim() || "未命名打卡",
+            note: input.note || "",
+            color: input.color || ["#20b084", "#4C7EF3", "#E08A45", "#7C5CF3", "#E2604A", "#2AA198"][this.checkins.length % 6],
+            blockId: input.blockId || null,
+            docId: input.docId || null,
+            target: input.target && input.target > 0 ? input.target : 1,
+            frequency: input.frequency || "daily",
+            interval: input.interval && input.interval > 0 ? input.interval : 1,
+            startDate: input.startDate || null,
+            endDate: input.endDate || null,
+            records: {},
+            archived: false,
+            sort: maxSort + 1,
+            createdAt: now,
+            updatedAt: now,
+        };
+        this.checkins.push(checkin);
+        this.markDirty("checkins");
+        this.emit();
+        return checkin;
+    }
+
+    updateCheckin(id: string, patch: Partial<Checkin>): Checkin | undefined {
+        const idx = this.checkins.findIndex(c => c.id === id);
+        if (idx < 0) return undefined;
+        const next = { ...this.checkins[idx], ...patch, id, updatedAt: Date.now() };
+        this.checkins[idx] = next;
+        this.markDirty("checkins");
+        this.emit();
+        return next;
+    }
+
+    deleteCheckin(id: string): void {
+        this.checkins = this.checkins.filter(c => c.id !== id);
+        this.markDirty("checkins");
+        this.emit();
+    }
+
+    toggleCheckin(id: string, date: string): Checkin | undefined {
+        const checkin = this.getCheckin(id);
+        if (!checkin) return undefined;
+        const records = { ...checkin.records };
+        const target = Math.max(1, checkin.target || 1);
+        const current = records[date];
+        if (!current) {
+            records[date] = { at: Date.now(), count: 1, target, success: target <= 1 };
+        } else if (!current.success) {
+            const count = (current.count || 0) + 1;
+            records[date] = { ...current, count, target, at: Date.now(), success: count >= target };
+        } else {
+            delete records[date];
+        }
+        return this.updateCheckin(id, { records });
     }
 
     createTask(input: NewTaskInput): Task {
@@ -304,7 +422,7 @@ export class Store {
         if (changed) this.markDirty("tasks");
     }
 
-    private markDirty(kind: "tasks" | "projects" | "settings"): void {
+    private markDirty(kind: "tasks" | "projects" | "checkins" | "settings"): void {
         this.dirty[kind] = true;
         if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
         this.saveTimer = window.setTimeout(() => {
@@ -326,6 +444,10 @@ export class Store {
         if (this.dirty.projects) {
             this.dirty.projects = false;
             await this.persistence.save(PROJECTS_FILE, this.projects.map(p => ({ ...p })));
+        }
+        if (this.dirty.checkins) {
+            this.dirty.checkins = false;
+            await this.persistence.save(CHECKINS_FILE, this.checkins.map(c => ({ ...c })));
         }
         if (this.dirty.settings) {
             this.dirty.settings = false;
@@ -404,16 +526,19 @@ export class Store {
     }
 
     /** 导入事项/项目/设置；merge 按 id 覆盖，replace 整体替换已有数据 */
-    importSnapshot(raw: any, mode: "merge" | "replace" = "merge"): { tasks: number; projects: number } {
+    importSnapshot(raw: any, mode: "merge" | "replace" = "merge"): { tasks: number; projects: number; checkins: number } {
         if (!raw || typeof raw !== "object") throw new Error("invalid snapshot");
         const hasTasks = Array.isArray(raw) || Array.isArray(raw.tasks);
         const hasProjects = Array.isArray(raw.projects);
-        if (!hasTasks && !hasProjects) throw new Error("no tasks or projects");
+        const hasCheckins = Array.isArray(raw.checkins);
+        if (!hasTasks && !hasProjects && !hasCheckins) throw new Error("no tasks, projects or checkins");
         const tasks = hasTasks ? normalizeTasks(raw) : [];
         const projects = hasProjects ? normalizeProjects(raw) : [];
+        const checkins = hasCheckins ? normalizeCheckins({ checkins: raw.checkins }) : [];
         if (mode === "replace") {
             if (hasTasks) this.tasks = tasks;
             if (hasProjects) this.projects = projects;
+            if (hasCheckins) this.checkins = checkins;
         } else {
             if (hasTasks) {
                 const map = new Map(this.tasks.map(t => [t.id, t]));
@@ -425,6 +550,11 @@ export class Store {
                 for (const project of projects) map.set(project.id, project);
                 this.projects = [...map.values()];
             }
+            if (hasCheckins) {
+                const map = new Map(this.checkins.map(c => [c.id, c]));
+                for (const checkin of checkins) map.set(checkin.id, checkin);
+                this.checkins = [...map.values()];
+            }
         }
         if (raw.settings && typeof raw.settings === "object") {
             this.settings =
@@ -434,14 +564,15 @@ export class Store {
         }
         this.markDirty("tasks");
         this.markDirty("projects");
+        this.markDirty("checkins");
         this.markDirty("settings");
         this.emit();
-        return { tasks: tasks.length, projects: projects.length };
+        return { tasks: tasks.length, projects: projects.length, checkins: checkins.length };
     }
 
     exportSnapshot(): string {
         return JSON.stringify(
-            { version: 1, exportedAt: new Date().toISOString(), tasks: this.tasks, projects: this.projects, settings: this.settings },
+            { version: 1, exportedAt: new Date().toISOString(), tasks: this.tasks, projects: this.projects, checkins: this.checkins, settings: this.settings },
             null,
             2
         );

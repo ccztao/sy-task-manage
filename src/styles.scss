@@ -3598,3 +3598,594 @@ input.stm-project-emoji {
     padding: 0 8px;
     font-size: 11px;
 }
+
+.stm-bind-section {
+    margin-top: 2px;
+}
+
+.stm-bind-picker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.stm-bind-input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    font-size: 12px;
+}
+
+.stm-bind-action {
+    flex: none;
+    width: 34px;
+    height: 32px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stm-bind-preview {
+    margin-top: 5px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: $surface;
+    color: $text-light;
+    font-size: 11px;
+    line-height: 1.45;
+    word-break: break-all;
+}
+
+.stm-bind-preview[hidden] {
+    display: none !important;
+}
+
+.stm-bind-doc-dialog {
+    gap: 10px;
+}
+
+/* ---------- 绑定块选择弹窗 ---------- */
+.stm-bind-block-dialog {
+    gap: 12px;
+}
+
+.stm-bind-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding-bottom: 4px;
+}
+
+.stm-bind-tab {
+    height: 32px;
+    min-width: 100px;
+    padding: 0 14px;
+    border: 1px solid $border;
+    border-radius: 8px;
+    background: $surface;
+    color: $text-light;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.stm-bind-tab.is-active {
+    border-color: $primary;
+    color: $primary;
+    background: $primary-soft;
+}
+
+.stm-bind-search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.stm-bind-search {
+    flex: 1;
+    height: 34px;
+}
+
+.stm-bind-title-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    color: $text-light;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.stm-bind-results {
+    max-height: 280px;
+    overflow-y: auto;
+    margin-top: 10px;
+}
+
+.stm-bind-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: $text;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stm-bind-result:hover,
+.stm-bind-result.is-selected {
+    background: $primary-soft;
+}
+
+.stm-bind-result-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.stm-bind-result-meta {
+    flex: none;
+    max-width: 35%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: $text-light;
+    font-size: 10.5px;
+}
+
+.stm-bind-selected {
+    margin-top: 8px;
+    color: $primary;
+    font-size: 11px;
+    word-break: break-all;
+}
+
+.stm-bind-hint {
+    padding: 16px 4px;
+    color: $text-light;
+    font-size: 12px;
+}
+
+.stm-bind-block-dialog .stm-field {
+    margin-top: 10px;
+}
+
+/* ---------- Mankeep 生日与纪念日 ---------- */
+.stm-mankeep-host {
+    flex: none;
+}
+
+.stm-mankeep-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    border: 1px solid $border;
+    border-radius: 9px;
+    background: $surface;
+    overflow: hidden;
+}
+
+.stm-mankeep-strip-title {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    color: $text-light;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.stm-mankeep-strip-icon {
+    color: $primary;
+}
+
+.stm-mankeep-strip-count {
+    color: $text-light;
+    font-weight: 400;
+}
+
+.stm-mankeep-strip-list {
+    display: flex;
+    min-width: 0;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.stm-mankeep-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    max-width: 240px;
+    padding: 3px 7px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: $bg;
+    color: $text;
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.stm-mankeep-chip:hover {
+    border-color: $primary;
+}
+
+.stm-mankeep-chip.is-birthday {
+    background: #fff0e6;
+}
+
+.stm-mankeep-chip.is-anniversary {
+    background: #f0edff;
+}
+
+.stm-mankeep-chip-date {
+    flex: none;
+    color: $text-light;
+    font-variant-numeric: tabular-nums;
+}
+
+.stm-mankeep-chip-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-fc-event.stm-fc-mankeep {
+    gap: 3px;
+    opacity: 1;
+}
+
+.stm-fc-mankeep-dot {
+    display: inline-flex;
+    flex: none;
+    color: inherit;
+    opacity: 0.8;
+}
+
+.fc-event.stm-fc-mankeep-event {
+    border-style: dashed;
+    opacity: 0.95;
+}
+
+@media (max-width: 720px) {
+    .stm-mankeep-strip {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .stm-mankeep-strip-list {
+        width: 100%;
+    }
+}
+
+/* ---------- 打卡 ---------- */
+.stm-checkin-group .stm-group-head {
+    margin-bottom: 6px;
+}
+
+.stm-checkin-row {
+    min-height: 44px;
+}
+
+.stm-checkin-streak {
+    color: $progress;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.stm-checkin-dots {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.stm-checkin-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $border;
+}
+
+.stm-checkin-dot.is-on {
+    background: $progress;
+}
+
+.stm-check.is-partial {
+    border-color: $progress;
+    color: $progress;
+    background: conic-gradient($progress 0 50%, transparent 50% 100%);
+}
+
+.stm-checkin-progress {
+    color: $text-light;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.stm-checkin-progress.is-done {
+    color: $progress;
+    font-weight: 600;
+}
+
+.stm-checkin-dot.is-partial {
+    background: $progress;
+    opacity: 0.45;
+}
+
+.stm-checkin-archived {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: $text-light;
+    font-size: 12px;
+}
+
+/* ---------- 打卡日历（独立于事项日历） ---------- */
+.stm-checkin-calendar-root {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding: 14px 16px 16px;
+    box-sizing: border-box;
+    background: $bg;
+}
+
+.stm-checkin-calendar-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 8px;
+}
+
+.stm-checkin-calendar-header .stm-btn {
+    height: 28px;
+    padding: 0 8px;
+}
+
+.stm-checkin-calendar-month {
+    margin: 2px 0 10px;
+    color: $text-light;
+    font-size: 12px;
+    text-align: center;
+}
+
+.stm-checkin-calendar-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.stm-checkin-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    min-width: 700px;
+    border-top: 1px solid $border;
+    border-left: 1px solid $border;
+}
+
+.stm-checkin-weekday {
+    padding: 7px 6px;
+    border-right: 1px solid $border;
+    border-bottom: 1px solid $border;
+    color: $text-light;
+    font-size: 11px;
+    text-align: center;
+}
+
+.stm-checkin-day {
+    min-height: 105px;
+    padding: 5px;
+    border-right: 1px solid $border;
+    border-bottom: 1px solid $border;
+    background: $bg;
+}
+
+.stm-checkin-day.is-outside {
+    background: $surface;
+    opacity: 0.55;
+}
+
+.stm-checkin-day.is-today {
+    background: $primary-soft;
+}
+
+.stm-checkin-daynum {
+    margin-bottom: 4px;
+    color: $text-light;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.stm-checkin-day-items {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.stm-checkin-calendar-chip {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 2px 4px;
+    border: none;
+    border-radius: 4px;
+    background: $surface;
+    color: $text-light;
+    font-size: 10px;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.stm-checkin-calendar-chip span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-checkin-calendar-chip.is-success {
+    background: rgba(32, 176, 132, 0.14);
+    color: #157a5c;
+}
+
+.stm-checkin-calendar-chip.is-partial {
+    background: rgba(224, 164, 74, 0.16);
+    color: #95652a;
+}
+
+.stm-checkin-calendar-chip.is-missed {
+    background: rgba(239, 68, 68, 0.1);
+    color: $error;
+}
+
+.stm-checkin-calendar-chip.is-pending {
+    color: $text-light;
+}
+
+.stm-checkin-calendar-icon {
+    display: inline-flex;
+    flex: none;
+}
+
+.stm-checkin-calendar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: $primary;
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.stm-checkin-calendar-btn:hover {
+    text-decoration: underline;
+}
+
+.stm-checkin-data-date {
+    margin-bottom: 8px;
+    color: $text-light;
+    font-size: 12px;
+}
+
+.stm-checkin-stats .stm-stat-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stm-checkin-color-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.stm-checkin-color {
+    width: 42px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid $border;
+    border-radius: 6px;
+    background: $bg;
+    cursor: pointer;
+}
+
+.stm-checkin-random {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 11px;
+}
+
+.stm-checkin-calendar-chip {
+    position: relative;
+    padding-left: 6px;
+    border-left: 3px solid var(--checkin-color, $progress);
+}
+
+.stm-checkin-calendar-chip.is-success {
+    background: color-mix(in srgb, var(--checkin-color, $progress) 16%, transparent);
+    color: $text;
+}
+
+.stm-checkin-calendar-chip.is-partial {
+    background: color-mix(in srgb, var(--checkin-color, $progress) 10%, transparent);
+    color: $text-light;
+}
+
+.stm-checkin-calendar-dot {
+    width: 5px;
+    height: 5px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--checkin-color, $progress);
+}
+
+.stm-checkin-row .stm-check {
+    border-color: color-mix(in srgb, var(--checkin-color, $progress) 45%, $border);
+}
+
+.stm-checkin-swatch {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: var(--swatch);
+    cursor: pointer;
+}
+
+.stm-checkin-swatch.is-active {
+    border-color: $text;
+    box-shadow: 0 0 0 2px $bg inset;
+}
+
+.stm-checkin-custom {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 7px;
+    border: 1px dashed $border;
+    border-radius: 7px;
+    color: $text-light;
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.stm-checkin-custom input {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.stm-checkin-row .stm-check.is-checked {
+    background: var(--checkin-color, $progress);
+    border-color: var(--checkin-color, $progress);
+    color: #fff;
+}
+
+.stm-checkin-row .stm-check.is-partial {
+    border-color: var(--checkin-color, $progress);
+    background: color-mix(in srgb, var(--checkin-color, $progress) 28%, transparent);
+    color: var(--checkin-color, $progress);
+}
+
+.stm-checkin-calendar-chip.is-success .stm-checkin-calendar-icon {
+    color: var(--checkin-color, $progress);
+}

@@ -1,12 +1,13 @@
-import { Dialog, confirm, showMessage } from "siyuan";
+import { Dialog, confirm, getAllEditor, showMessage } from "siyuan";
 import type STMPlugin from "../index";
 import type { Priority, Task, TaskStatus } from "../types";
 import { dialogWidth, escapeHtml, h } from "../ui/dom";
 import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle, unbindBlock } from "../integration/blockBinding";
-import { openBoundBlock } from "../api";
+import { api, getBlockRow, openBoundBlock } from "../api";
 import { moveBlockUnderDate } from "../integration/dateHeadings";
 import { contactMentions } from "../integration/contactMentions";
 import { attachSubtaskBlock, convertParentToHeading, pruneSubtaskList, syncExistingSubtasks, syncSubtaskCheckbox } from "../integration/subtasks";
+import { BindBlockDialog } from "./BindBlockDialog";
 import { todayStr } from "../domain/date";
 import { loadContacts } from "../integration/contacts";
 import { groupProjects } from "../domain/projects";
@@ -158,6 +159,19 @@ export class TaskDialog {
       </label>
     </div>
     ${
+      !task
+        ? `<div class="stm-form-section stm-bind-section">
+    <div class="stm-form-section-title">${t("bindToBlock")}</div>
+    <div class="stm-bind-picker">
+      <input class="b3-text-field stm-bind-input" data-field="bindBlock" placeholder="${t("bindBlockPlaceholder")}" spellcheck="false">
+      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="paste-block-ref" title="${t("bindPasteClipboard")}">${icon("link", 14)}</button>
+      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="create-bind-doc" title="${t("bindCreateDoc")}">${icon("plus", 14)}</button>
+    </div>
+    <div class="stm-bind-preview" data-bind-preview hidden></div>
+  </div>`
+        : ""
+  }
+  ${
       !task || !task.parentId
         ? `<div class="stm-form-section stm-subtask-section">
     <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span>${task ? `<span class="stm-subtask-convert-actions"><span class="stm-subtask-convert-label">${t("convertParentHeading")}</span><button type="button" class="stm-subtask-convert" data-act="convert-parent-h5">H5</button><button type="button" class="stm-subtask-convert" data-act="convert-parent-h6">H6</button></span>` : ""}</div>
@@ -273,6 +287,11 @@ export class TaskDialog {
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => this.save());
         el.querySelector('[data-act="add-subtask"]')?.addEventListener("click", () => this.addSubtask());
         el.querySelector('[data-act="sync-subtasks"]')?.addEventListener("click", () => void this.syncSubtasks());
+        el.querySelector('[data-act="paste-block-ref"]')?.addEventListener("click", () => void this.pasteBlockReference());
+        el.querySelector('[data-act="create-bind-doc"]')?.addEventListener("click", () => this.openBindDialog());
+        const bindInput = el.querySelector<HTMLInputElement>('[data-field="bindBlock"]');
+        bindInput?.addEventListener("input", () => void this.previewBindBlock());
+        bindInput?.addEventListener("blur", () => void this.previewBindBlock());
         el.querySelector('[data-act="convert-parent-h5"]')?.addEventListener("click", () => void this.convertParent(5));
         el.querySelector('[data-act="convert-parent-h6"]')?.addEventListener("click", () => void this.convertParent(6));
         const subtaskInput = el.querySelector<HTMLInputElement>("[data-subtask-input]");
@@ -301,6 +320,76 @@ export class TaskDialog {
         }
         const ok = await convertParentToHeading(this.plugin.store, this.task, level);
         showMessage(this.plugin.t(ok ? "convertedParentHeading" : "convertParentHeadingFailed"), 3000, ok ? "info" : "error");
+    }
+
+    private extractBlockId(value: string): string | null {
+        const text = value.trim();
+        if (!text) return null;
+        const ref = /\(\(\s*([A-Za-z0-9-]+)\s+["'][^"']*["']\s*\)\)/.exec(text)
+            || /\(\s*([A-Za-z0-9-]{10,})\s*\)/.exec(text)
+            || /siyuan:\/\/blocks\/([A-Za-z0-9-]+)/.exec(text);
+        if (ref) return ref[1];
+        return /^[A-Za-z0-9-]{10,}$/.test(text) ? text : null;
+    }
+
+    private async previewBindBlock(): Promise<void> {
+        if (!this.el) return;
+        const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
+        const preview = this.q<HTMLElement>("[data-bind-preview]");
+        if (!input || !preview) return;
+        const id = this.extractBlockId(input.value);
+        if (!id) {
+            preview.hidden = true;
+            preview.innerHTML = "";
+            return;
+        }
+        try {
+            const row = await getBlockRow(id);
+            if (!row) {
+                preview.hidden = false;
+                preview.textContent = this.plugin.t("bindBlockNotFound");
+                return;
+            }
+            const root = row.root_id && row.root_id !== id ? await getBlockRow(row.root_id) : null;
+            const docTitle = (root?.content || "").replace(/\s+/g, " ").trim();
+            const blockText = (row.content || "").replace(/\s+/g, " ").trim();
+            const parts = [];
+            if (docTitle) parts.push(`${this.plugin.t("bindPreviewDocLabel")}${docTitle.slice(0, 60)}`);
+            if (blockText && blockText !== docTitle) parts.push(`${this.plugin.t("bindPreviewBlockLabel")}${blockText.slice(0, 60)}`);
+            preview.hidden = false;
+            preview.textContent = `${this.plugin.t("bindBlockPreview")}${parts.join(" · ")}`;
+        } catch {
+            preview.hidden = false;
+            preview.textContent = this.plugin.t("bindBlockNotFound");
+        }
+    }
+
+    private async pasteBlockReference(): Promise<void> {
+        if (!this.el) return;
+        const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
+        if (!input) return;
+        try {
+            const text = await navigator.clipboard.readText();
+            const id = this.extractBlockId(text);
+            if (!id) {
+                showMessage(this.plugin.t("bindClipboardEmpty"), 3000, "info");
+                return;
+            }
+            input.value = id;
+            await this.previewBindBlock();
+            showMessage(this.plugin.t("bindPasted"), 2500, "info");
+        } catch (err) {
+            console.warn("[stm] read clipboard failed", err);
+            showMessage(this.plugin.t("bindClipboardFailed"), 3000, "error");
+        }
+    }
+
+    private openBindDialog(): void {
+        new BindBlockDialog(this.plugin, id => {
+            const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
+            if (input) input.value = id;
+            void this.previewBindBlock();
+        }).open();
     }
 
     private renderSubtasks(): void {
@@ -557,6 +646,19 @@ export class TaskDialog {
                 if (this.task.parentId && updated) void syncSubtaskCheckbox(updated);
             }
         } else {
+            const bindValue = this.q<HTMLInputElement>('[data-field="bindBlock"]')?.value.trim() || "";
+            const chosenBlock = this.options.blockId || this.extractBlockId(bindValue) || null;
+            if (bindValue && !chosenBlock) {
+                showMessage(t("bindBlockInvalid"), 3500, "error");
+                return;
+            }
+            if (chosenBlock) {
+                const existing = this.plugin.store.tasks.find(x => x.blockId === chosenBlock);
+                if (existing) {
+                    showMessage(t("blockAlreadyBound", existing.title), 4000, "error");
+                    return;
+                }
+            }
             const task = this.plugin.store.createTask({
                 title,
                 note,
@@ -568,7 +670,7 @@ export class TaskDialog {
                 projectId,
                 priority,
                 status: effectiveStatus,
-                blockId: this.options.blockId || null,
+                blockId: chosenBlock,
                 docId: this.options.docId || null,
                 repeat,
             });

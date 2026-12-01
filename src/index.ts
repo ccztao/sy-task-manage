@@ -8,11 +8,13 @@ import { KanbanView } from "./views/KanbanView";
 import { CalendarView } from "./views/CalendarView";
 import { GanttView } from "./views/GanttView";
 import { TableView } from "./views/TableView";
+import { CheckinCalendarView } from "./views/CheckinCalendarView";
 import { TaskDialog, type TaskDialogOptions } from "./dialogs/TaskDialog";
 import { ProjectDialog } from "./dialogs/ProjectDialog";
 import { ProjectManagerDialog } from "./dialogs/ProjectManagerDialog";
 import { StatisticsDialog } from "./dialogs/StatisticsDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
+import { CheckinDialog } from "./dialogs/CheckinDialog";
 import { QuickAddDialog } from "./dialogs/QuickAddDialog";
 import { ReminderService } from "./services/reminderService";
 import { PomodoroService } from "./services/pomodoroService";
@@ -33,6 +35,7 @@ const KANBAN_TYPE = "kanban";
 const CALENDAR_TYPE = "calendar";
 const GANTT_TYPE = "gantt";
 const TABLE_TYPE = "table";
+const CHECKIN_CALENDAR_TYPE = "checkin-calendar";
 
 function isMobileUi(): boolean {
     try {
@@ -258,6 +261,10 @@ export default class STMPlugin extends Plugin {
         new StatisticsDialog(this).open();
     }
 
+    openCheckinDialog(checkin: import("./types").Checkin | null = null): void {
+        new CheckinDialog(this, checkin).open();
+    }
+
     openQuickAdd(projectId: string | null = null): void {
         new QuickAddDialog(this, projectId).open();
     }
@@ -335,6 +342,18 @@ export default class STMPlugin extends Plugin {
         });
     }
 
+    openCheckinCalendar(): void {
+        void openTab({
+            app: this.app,
+            custom: {
+                id: this.name + CHECKIN_CALENDAR_TYPE,
+                icon: "iconSTM",
+                title: this.t("checkinCalendarTitle"),
+                data: {},
+            },
+        });
+    }
+
     openTable(): void {
         void openTab({
             app: this.app,
@@ -348,7 +367,7 @@ export default class STMPlugin extends Plugin {
     }
 
     /** 对外导入接口：可传 JSON 字符串或对象；merge 按 id 合并，replace 整体替换 */
-    async importData(raw: string | any, mode: "merge" | "replace" = "merge"): Promise<{ tasks: number; projects: number } | null> {
+    async importData(raw: string | any, mode: "merge" | "replace" = "merge"): Promise<{ tasks: number; projects: number; checkins: number } | null> {
         try {
             const data = typeof raw === "string" ? JSON.parse(raw) : raw;
             const counts = this.store.importSnapshot(data, mode);
@@ -537,6 +556,20 @@ export default class STMPlugin extends Plugin {
             type: KANBAN_TYPE,
             init: tab => {
                 const view = new KanbanView(tab.element as HTMLElement, this);
+                view.mount();
+                this.tabViews.set(tab, view);
+            },
+            destroy: function (this: any) {
+                const view = pluginRef.tabViews.get(this);
+                view?.destroy();
+                pluginRef.tabViews.delete(this);
+            } as any,
+        });
+
+        this.addTab({
+            type: CHECKIN_CALENDAR_TYPE,
+            init: tab => {
+                const view = new CheckinCalendarView(tab.element as HTMLElement, this);
                 view.mount();
                 this.tabViews.set(tab, view);
             },

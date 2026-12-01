@@ -57,6 +57,35 @@ export interface Task {
     updatedAt: number;
 }
 
+export type CheckinFrequency = "daily" | "weekly" | "monthly";
+
+export interface CheckinRecord {
+    at: number;
+    count: number;
+    target: number;
+    success: boolean;
+    logBlockId?: string | null;
+}
+
+export interface Checkin {
+    id: string;
+    title: string;
+    note: string;
+    color: string;
+    blockId: string | null;
+    docId: string | null;
+    target: number;
+    frequency: CheckinFrequency;
+    interval: number;
+    startDate: string | null;
+    endDate: string | null;
+    records: Record<string, CheckinRecord>;
+    archived: boolean;
+    sort: number;
+    createdAt: number;
+    updatedAt: number;
+}
+
 export interface Project {
     id: string;
     name: string;
@@ -90,6 +119,12 @@ export interface Settings {
     autoTaskHeadingLevel: AutoTaskHeadingLevel;
     /** 添加子任务时父任务块的标题级别：auto 保持原样 */
     subtaskParentHeading: "auto" | "h5" | "h6";
+    /** 是否读取 Mankeep 生日与纪念日 */
+    mankeepEnabled: boolean;
+    mankeepCalendar: boolean;
+    mankeepKanban: boolean;
+    mankeepTable: boolean;
+    mankeepGantt: boolean;
     calendarColorMode: "muted" | "vivid";
     privacyMode: boolean;
     weekStart: 0 | 1;
@@ -107,6 +142,11 @@ export const DEFAULT_SETTINGS: Settings = {
     autoTaskFromList: true,
     autoTaskHeadingLevel: "off",
     subtaskParentHeading: "auto",
+    mankeepEnabled: true,
+    mankeepCalendar: true,
+    mankeepKanban: false,
+    mankeepTable: false,
+    mankeepGantt: false,
     calendarColorMode: "muted",
     privacyMode: false,
     weekStart: 1,

@@ -6,6 +6,16 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
+## What's new in 0.3.1
+
+- **Check-ins** — a Check-in tab with daily/weekly/monthly frequency, interval, target count, start/end dates, streaks and a 7-day history.
+- **Check-in calendar** — a separate calendar, independent of the task calendar. Right-click to mark success, failure or partial completion, edit the day's data or view statistics.
+- **Check-in document log** — when a block is bound, each check-in writes time, success/not-met and count into the document.
+- **Check-in colors** — preset or custom colors, synced between the sidebar and check-in calendar.
+- **Mankeep birthdays & anniversaries** — read from Mankeep and repeat yearly; choose whether they appear in calendar, kanban, table or Gantt.
+- **Block picker** — search blocks, paste IDs/references, create a heading and bind it, or create a document and bind it.
+- **UI cleanup** — settings moved to the marketplace plugin card; progress UI unified across check-ins, calendar, kanban, table and Gantt.
+
 ## Quick start
 
 1. **Install** — search for “Task Manager” in the SiYuan marketplace, install and enable it. A task icon appears in the sidebar.
@@ -57,13 +67,15 @@ Tasks are bound to document blocks. Document, calendar, kanban, table and Gantt 
 - **Reminders** — on time, 5/10/15/30 minutes before, or 1/2 hours before; in-app feedback plus a system notification attempt. Catch-up after long periods offline is limited.
 - **Pomodoro** — 25-minute focus sessions with automatic 5/15-minute breaks, pause/resume and per-task counts.
 - **Statistics** — task, project and pomodoro summaries; task-completion and pomodoro heatmaps support 30 days, 90 days, 6 months and 12 months, default to 12 months, and can be filtered by project.
+- **Check-ins** — a Check-in tab with daily/weekly/monthly frequency, interval, target count, start/end dates, streaks, a 7-day history and optional block binding; a separate Check-in calendar is included.
+- **Mankeep birthdays & anniversaries** — read birthdays and anniversaries from Mankeep and repeat them yearly; choose whether they appear in calendar, kanban, table or Gantt in Settings.
 - **Repeating tasks** — daily, weekly, monthly or yearly with interval and end date.
 
 ### Data and display
 
 - **Import/export** — JSON backup and restore; legacy task-plugin import is supported.
 - **Privacy mode** — masks task and project names in calendar and kanban; the sidebar and table still show plain text.
-- **Settings** — click the gear in the sidebar, or the settings gear on the marketplace plugin card.
+- **Settings** — click the settings gear on the marketplace plugin card.
 
 ## Installation
 
@@ -86,7 +98,7 @@ Then enable the plugin in *Settings → Marketplace → Downloaded*.
 ### Create a task
 
 - **Quick add** — type a title in the sidebar and press Enter; creates a task only
-- **Full create** — click `+` to set project, date, time, reminder and note
+- **Full create** — click `+` to set project, date, time, reminder and note; you can also bind a block ID, paste a block reference or create a document and bind it
 - **From a document** — use **Block menu → Plugins → Set as task** to bind the task to that block
 
 ### Bind a document block
@@ -99,6 +111,12 @@ Click a task title to jump to its block; click elsewhere in the row to edit. Tas
 - **Kanban** — drag cards between statuses; filter by project or category
 - **Table** — multi-select and bulk complete, reopen, change project/date or delete
 - **Gantt** — view the timeline and drag bars to move dates
+
+### Check-ins
+
+Switch to **Check-in** in the sidebar and click `+` to create a check-in. Click the circle each day to check in; the row shows target progress, the streak and last seven days. When editing, set frequency, interval, start/end dates and optionally bind a document block. **Check-in calendar** opens a separate calendar, independent of the task calendar. Right-click a check-in there to mark success, failure, partial completion, edit the day's data or view statistics.
+
+When a block is bound, each check-in writes a record into the document with time, success/not-met and count.
 
 ### Subtasks
 
@@ -122,6 +140,8 @@ Settings → Tasks & documents → Subtask parent style supports Auto, H5 or H6;
 - Keep contacts, dates and tasks together in the same document
 
 The two plugins are designed to work together and are recommended as a pair.
+
+In **Settings → Mankeep birthdays & anniversaries**, choose whether they appear in the calendar, kanban, table or Gantt view.
 
 ## Requirements
 

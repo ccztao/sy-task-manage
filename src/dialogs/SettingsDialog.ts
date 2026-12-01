@@ -47,6 +47,13 @@ export class SettingsDialog {
           ["muted", t("calendarMuted")], ["vivid", t("calendarVivid")],
       ])),
   ].join(""))}
+  ${section(t("settingsSectionMankeep"), [
+      row(t("settingMankeep"), t("settingMankeepDesc"), toggle("mankeepEnabled", s.mankeepEnabled)),
+      row(t("settingMankeepCalendar"), t("settingMankeepCalendarDesc"), toggle("mankeepCalendar", s.mankeepCalendar)),
+      row(t("settingMankeepKanban"), t("settingMankeepKanbanDesc"), toggle("mankeepKanban", s.mankeepKanban)),
+      row(t("settingMankeepTable"), t("settingMankeepTableDesc"), toggle("mankeepTable", s.mankeepTable)),
+      row(t("settingMankeepGantt"), t("settingMankeepGanttDesc"), toggle("mankeepGantt", s.mankeepGantt)),
+  ].join(""))}
   ${section(t("settingsSectionData"), [
       row(t("settingsDataTitle"), t("settingsDataDesc"), `<div class="stm-setting-actions">
         <button type="button" class="b3-button b3-button--outline stm-setting-action" data-data="import">${t("importData")}</button>
@@ -95,6 +102,11 @@ export class SettingsDialog {
                 autoTaskHeadingLevel: (["h5", "h6", "both"].includes(value("autoTaskHeadingLevel")) ? value("autoTaskHeadingLevel") : "off") as Settings["autoTaskHeadingLevel"],
                 dateHeadingLevel: Math.max(1, Math.min(6, Number(value("dateHeadingLevel")) || 3)),
                 subtaskParentHeading: (["h5", "h6"].includes(value("subtaskParentHeading")) ? value("subtaskParentHeading") : "auto") as Settings["subtaskParentHeading"],
+                mankeepEnabled: checked("mankeepEnabled"),
+                mankeepCalendar: checked("mankeepCalendar"),
+                mankeepKanban: checked("mankeepKanban"),
+                mankeepTable: checked("mankeepTable"),
+                mankeepGantt: checked("mankeepGantt"),
                 weekStart: value("weekStart") === "0" ? 0 : 1,
                 calendarColorMode: value("calendarColorMode") === "vivid" ? "vivid" : "muted",
                 showCompleted: checked("showCompleted"),
