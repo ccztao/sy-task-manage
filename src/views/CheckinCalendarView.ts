@@ -113,9 +113,11 @@ export class CheckinCalendarView {
                     class: `stm-checkin-calendar-chip is-${state}`,
                     title: `${checkin.title}${record ? ` · ${record.count}/${record.target}` : ""}`,
                 }, [
+                    h("span", { class: "stm-checkin-calendar-dot" }),
                     h("span", { class: "stm-checkin-calendar-icon", html: icon(record?.success ? "check" : "clock", 9) }),
                     h("span", { text: checkin.title }),
                 ]);
+                chip.style.setProperty("--checkin-color", checkin.color || "#20b084");
                 chip.addEventListener("click", () => this.plugin.openCheckinDialog(checkin));
                 chip.addEventListener("contextmenu", ev => {
                     ev.preventDefault();

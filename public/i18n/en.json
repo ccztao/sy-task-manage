@@ -399,5 +399,7 @@
   "checkinDataHint": "Target: {0}; reaching it counts as success.",
   "checkinTotalDays": "Days with records",
   "checkinSuccessDays": "Successful days",
-  "checkinCurrentStreak": "Current streak: {0} days"
+  "checkinCurrentStreak": "Current streak: {0} days",
+  "checkinColor": "Habit color",
+  "checkinRandomColor": "Random color"
 }

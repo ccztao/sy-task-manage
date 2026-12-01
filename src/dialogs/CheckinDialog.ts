@@ -19,6 +19,7 @@ export class CheckinDialog {
             content: `<div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("checkinTitlePlaceholder")}" value="${escapeHtml(c?.title || "")}" spellcheck="false">
   <div class="stm-form-grid">
+    <label class="stm-field"><span>${t("checkinColor")}</span><div class="stm-checkin-color-row"><input type="color" class="stm-checkin-color" data-checkin-color value="${c?.color || "#20b084"}"><button type="button" class="b3-button b3-button--outline stm-checkin-random" data-act="random-color">${t("checkinRandomColor")}</button></div></label>
     <label class="stm-field"><span>${t("checkinTarget")}</span><input class="b3-text-field" type="number" min="1" max="99" data-checkin-target value="${c?.target || 1}"></label>
     <label class="stm-field"><span>${t("checkinFrequency")}</span><select class="b3-select" data-checkin-frequency>
       <option value="daily" ${(!c || c.frequency === "daily") ? "selected" : ""}>${t("checkinDaily")}</option>
@@ -55,6 +56,12 @@ export class CheckinDialog {
             void this.plugin.store.flush();
             this.dialog?.destroy();
         });
+        el.querySelector('[data-act="random-color"]')?.addEventListener("click", () => {
+            const input = el.querySelector<HTMLInputElement>("[data-checkin-color]");
+            if (!input) return;
+            const colors = ["#20b084", "#4C7EF3", "#E08A45", "#7C5CF3", "#E2604A", "#2AA198"];
+            input.value = colors[Math.floor(Math.random() * colors.length)];
+        });
         el.querySelector('[data-act="pick-block"]')?.addEventListener("click", () => {
             const editors = getAllEditor();
             const editor = editors.find(e => e?.protyle?.element?.offsetParent !== null) || editors[0];
@@ -75,6 +82,7 @@ export class CheckinDialog {
                 }
                 const note = el.querySelector<HTMLTextAreaElement>("[data-checkin-note]")?.value || "";
                 const target = Math.max(1, Number(el.querySelector<HTMLInputElement>("[data-checkin-target]")?.value) || 1);
+                const color = el.querySelector<HTMLInputElement>("[data-checkin-color]")?.value || "#20b084";
                 const frequency = (el.querySelector<HTMLSelectElement>("[data-checkin-frequency]")?.value || "daily") as import("../types").CheckinFrequency;
                 const interval = Math.max(1, Number(el.querySelector<HTMLInputElement>("[data-checkin-interval]")?.value) || 1);
                 const startDate = el.querySelector<HTMLInputElement>("[data-checkin-start]")?.value || null;
@@ -99,8 +107,8 @@ export class CheckinDialog {
                         return;
                     }
                 }
-                if (c) this.plugin.store.updateCheckin(c.id, { title: value, note, blockId, target, frequency, interval, startDate, endDate, archived });
-                else this.plugin.store.createCheckin({ title: value, note, blockId, target, frequency, interval, startDate, endDate });
+                if (c) this.plugin.store.updateCheckin(c.id, { title: value, note, blockId, target, frequency, interval, startDate, endDate, archived, color });
+                else this.plugin.store.createCheckin({ title: value, note, blockId, target, frequency, interval, startDate, endDate, color });
                 await this.plugin.store.flush();
                 this.dialog?.destroy();
             })();

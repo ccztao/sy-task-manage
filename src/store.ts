@@ -216,14 +216,14 @@ export class Store {
         return this.checkins.find(c => c.id === id);
     }
 
-    createCheckin(input: { title: string; note?: string; blockId?: string | null; docId?: string | null; target?: number; frequency?: Checkin["frequency"]; interval?: number; startDate?: string | null; endDate?: string | null }): Checkin {
+    createCheckin(input: { title: string; note?: string; blockId?: string | null; docId?: string | null; target?: number; frequency?: Checkin["frequency"]; interval?: number; startDate?: string | null; endDate?: string | null; color?: string }): Checkin {
         const now = Date.now();
         const maxSort = this.checkins.reduce((m, c) => Math.max(m, c.sort || 0), 0);
         const checkin: Checkin = {
             id: uid(),
             title: input.title.trim() || "未命名打卡",
             note: input.note || "",
-            color: "#20b084",
+            color: input.color || ["#20b084", "#4C7EF3", "#E08A45", "#7C5CF3", "#E2604A", "#2AA198"][this.checkins.length % 6],
             blockId: input.blockId || null,
             docId: input.docId || null,
             target: input.target && input.target > 0 ? input.target : 1,
