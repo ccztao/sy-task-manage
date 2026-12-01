@@ -517,7 +517,6 @@ export class TaskPanel {
             attrs: { "aria-label": t("toggleDone") },
             html: icon("check", 12),
         });
-        check.style.setProperty("--checkin-color", item.color || "#20b084");
         check.addEventListener("click", ev => {
             ev.stopPropagation();
             this.plugin.store.setDone(task.id, item.date);
@@ -615,7 +614,6 @@ export class TaskPanel {
         const t = this.plugin.t;
         const row = h("div", { class: "stm-item is-done", dataset: { id: task.id, date: date || "" } });
         const check = h("button", { class: "stm-check is-checked", html: icon("check", 12) });
-        check.style.setProperty("--checkin-color", item.color || "#20b084");
         check.addEventListener("click", ev => {
             ev.stopPropagation();
             this.plugin.store.setDone(task.id, date);
