@@ -18,6 +18,7 @@ import { moveBlockUnderDate } from "../integration/dateHeadings";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
 import { openBoundBlock } from "../api";
 import { maskText } from "../ui/privacy";
+import { loadMankeepOccurrences, type MankeepOccurrence } from "../integration/mankeep";
 
 const DEFAULT_COLOR = "#5b8def";
 
@@ -87,6 +88,7 @@ export class CalendarView {
     private resizeObserver: ResizeObserver | null = null;
     private renderAttempts = 0;
     private rendered = false;
+    private mankeepEvents: MankeepOccurrence[] = [];
 
     constructor(el: HTMLElement, private plugin: STMPlugin) {
         this.root = el;
@@ -159,10 +161,16 @@ export class CalendarView {
             dayCellContent: arg => this.renderDayCell(arg),
             dayHeaderContent: arg => this.renderDayHeader(arg),
             eventClick: info => {
+                if (info.event.extendedProps.mankeep) {
+                    const docId = info.event.extendedProps.personDocId as string;
+                    if (docId) void openBoundBlock(this.plugin.app, docId);
+                    return;
+                }
                 const task = this.plugin.store.getTask(info.event.extendedProps.taskId);
                 if (task) this.plugin.openTaskDialog({ task });
             },
             eventDidMount: info => {
+                if (info.event.extendedProps.mankeep) return;
                 const task = this.plugin.store.getTask(info.event.extendedProps.taskId) as Task | undefined;
                 if (!task) return;
                 if (!this.plugin.store.settings.privacyMode && task.note) info.el.title = task.note;
@@ -190,13 +198,27 @@ export class CalendarView {
         });
         this.observeSize();
         this.renderWhenVisible();
+        void this.refreshMankeep();
         this.renderProjectOptions();
         this.syncPrivacyButton();
         this.unsub = this.plugin.store.onChange(() => {
             this.renderProjectOptions();
             this.syncPrivacyButton();
-            this.preserveScroll(() => this.calendar?.refetchEvents());
+            void this.refreshMankeep();
         });
+    }
+
+    private async refreshMankeep(): Promise<void> {
+        if (!this.plugin.store.settings.mankeepEnabled || !this.plugin.store.settings.mankeepCalendar) {
+            if (this.mankeepEvents.length) {
+                this.mankeepEvents = [];
+                this.preserveScroll(() => this.calendar?.refetchEvents());
+            }
+            return;
+        }
+        const today = logicalToday(this.plugin.store.settings.dayStartTime);
+        this.mankeepEvents = await loadMankeepOccurrences(addDays(today, -366), addDays(today, 366));
+        this.preserveScroll(() => this.calendar?.refetchEvents());
     }
 
     /** refetchEvents 会重建日历 DOM，保留当前滚动位置，避免完成/取消完成时页面跳动 */
@@ -384,6 +406,22 @@ export class CalendarView {
                 });
             }
         }
+        const privacyMode = !!store.settings.privacyMode;
+        for (const event of this.mankeepEvents) {
+            if (event.date < from || event.date > to) continue;
+            const birthday = event.kind === "birthday";
+            events.push({
+                id: `mankeep:${event.id}`,
+                title: privacyMode ? maskText(event.title) : event.title,
+                start: event.date,
+                allDay: true,
+                backgroundColor: birthday ? "#fff0e6" : "#f0edff",
+                borderColor: birthday ? "#f1c7ad" : "#c9bff5",
+                textColor: birthday ? "#9a4a2a" : "#5b4b9e",
+                classNames: ["stm-fc-mankeep-event", `stm-fc-mankeep-${event.kind}`],
+                extendedProps: { mankeep: true, personDocId: event.personDocId, kind: event.kind },
+            });
+        }
         return events;
     }
 
@@ -437,6 +475,18 @@ export class CalendarView {
     /** 日历事件内嵌完成勾选框 */
     private renderEventContent(arg: EventContentArg): { domNodes: Node[] } {
         const t = this.plugin.t;
+        if (arg.event.extendedProps.mankeep) {
+            const wrap = document.createElement("div");
+            wrap.className = `stm-fc-event stm-fc-mankeep is-${arg.event.extendedProps.kind}`;
+            const dot = document.createElement("span");
+            dot.className = "stm-fc-mankeep-dot";
+            dot.innerHTML = icon(arg.event.extendedProps.kind === "birthday" ? "calendar" : "clock", 10);
+            const title = document.createElement("span");
+            title.className = "stm-fc-title";
+            title.textContent = arg.event.title;
+            wrap.append(dot, title);
+            return { domNodes: [wrap] };
+        }
         const taskId = arg.event.extendedProps.taskId as string;
         const date = arg.event.extendedProps.date as string;
         const done = !!arg.event.extendedProps.done;

@@ -354,5 +354,17 @@
   "bindSearchFailed": "搜索失败",
   "bindSelected": "已选择：",
   "loading": "加载中",
-  "confirm": "确定"
+  "confirm": "确定",
+  "settingsSectionMankeep": "Mankeep 生日与纪念日",
+  "settingMankeep": "读取 Mankeep 生日与纪念日",
+  "settingMankeepDesc": "从 Mankeep 插件读取联系人生日和纪念日，按年重复显示。",
+  "settingMankeepCalendar": "在日历中显示",
+  "settingMankeepCalendarDesc": "在日历中显示生日和纪念日。",
+  "settingMankeepKanban": "在看板中显示",
+  "settingMankeepKanbanDesc": "在看板顶部显示近期生日和纪念日。",
+  "settingMankeepTable": "在表格中显示",
+  "settingMankeepTableDesc": "在表格顶部显示近期生日和纪念日。",
+  "settingMankeepGantt": "在甘特图中显示",
+  "settingMankeepGanttDesc": "在甘特图顶部显示近期生日和纪念日。",
+  "mankeepStripTitle": "生日与纪念日"
 }

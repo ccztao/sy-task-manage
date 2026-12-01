@@ -3756,3 +3756,117 @@ input.stm-project-emoji {
 .stm-bind-block-dialog .stm-field {
     margin-top: 10px;
 }
+
+/* ---------- Mankeep 生日与纪念日 ---------- */
+.stm-mankeep-host {
+    flex: none;
+}
+
+.stm-mankeep-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    margin-bottom: 10px;
+    padding: 6px 10px;
+    border: 1px solid $border;
+    border-radius: 9px;
+    background: $surface;
+    overflow: hidden;
+}
+
+.stm-mankeep-strip-title {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    color: $text-light;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.stm-mankeep-strip-icon {
+    color: $primary;
+}
+
+.stm-mankeep-strip-count {
+    color: $text-light;
+    font-weight: 400;
+}
+
+.stm-mankeep-strip-list {
+    display: flex;
+    min-width: 0;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.stm-mankeep-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 5px;
+    max-width: 240px;
+    padding: 3px 7px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: $bg;
+    color: $text;
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.stm-mankeep-chip:hover {
+    border-color: $primary;
+}
+
+.stm-mankeep-chip.is-birthday {
+    background: #fff0e6;
+}
+
+.stm-mankeep-chip.is-anniversary {
+    background: #f0edff;
+}
+
+.stm-mankeep-chip-date {
+    flex: none;
+    color: $text-light;
+    font-variant-numeric: tabular-nums;
+}
+
+.stm-mankeep-chip-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-fc-event.stm-fc-mankeep {
+    gap: 3px;
+    opacity: 1;
+}
+
+.stm-fc-mankeep-dot {
+    display: inline-flex;
+    flex: none;
+    color: inherit;
+    opacity: 0.8;
+}
+
+.fc-event.stm-fc-mankeep-event {
+    border-style: dashed;
+    opacity: 0.95;
+}
+
+@media (max-width: 720px) {
+    .stm-mankeep-strip {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .stm-mankeep-strip-list {
+        width: 100%;
+    }
+}

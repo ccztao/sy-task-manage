@@ -5,6 +5,7 @@ import { groupProjects } from "../domain/projects";
 import { h } from "../ui/dom";
 import { icon } from "../ui/icons";
 import { moveBlockUnderDate } from "../integration/dateHeadings";
+import { loadMankeepForStrip, renderMankeepStrip } from "../ui/mankeepStrip";
 
 const LABEL_WIDTH = 220;
 const MOBILE_LABEL_WIDTH = 132;
@@ -48,6 +49,7 @@ export class GanttView {
     private zoom: Zoom = "normal";
     private scrollEl: HTMLElement | null = null;
     private unsub: (() => void) | null = null;
+    private mankeepHost: HTMLElement | null = null;
 
     constructor(private el: HTMLElement, private plugin: STMPlugin) {
         this.root = el;
@@ -125,9 +127,14 @@ export class GanttView {
             controls,
         ]);
         this.body = h("div", { class: "stm-gantt-body" });
-        this.root.append(header, this.body);
-        this.unsub = this.plugin.store.onChange(() => this.render());
+        this.mankeepHost = h("div", { class: "stm-mankeep-host" });
+        this.root.append(header, this.mankeepHost, this.body);
+        this.unsub = this.plugin.store.onChange(() => {
+            this.render();
+            void this.refreshMankeep();
+        });
         this.render();
+        void this.refreshMankeep();
     }
 
     resize(): void {
@@ -138,6 +145,15 @@ export class GanttView {
         this.unsub?.();
         this.unsub = null;
         this.root.innerHTML = "";
+    }
+
+    private async refreshMankeep(): Promise<void> {
+        if (!this.mankeepHost) return;
+        this.mankeepHost.innerHTML = "";
+        if (!this.plugin.store.settings.mankeepEnabled || !this.plugin.store.settings.mankeepGantt) return;
+        const events = await loadMankeepForStrip(this.plugin);
+        const strip = renderMankeepStrip(this.plugin, events);
+        if (strip) this.mankeepHost.append(strip);
     }
 
     private scrollToToday(): void {

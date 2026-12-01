@@ -104,6 +104,11 @@ function normalizeSettings(raw: any): Settings {
         subtaskParentHeading: ["h5", "h6"].includes(raw.subtaskParentHeading)
             ? raw.subtaskParentHeading
             : "auto",
+        mankeepEnabled: raw.mankeepEnabled !== false,
+        mankeepCalendar: raw.mankeepCalendar !== false,
+        mankeepKanban: raw.mankeepKanban === true,
+        mankeepTable: raw.mankeepTable === true,
+        mankeepGantt: raw.mankeepGantt === true,
         calendarColorMode: raw.calendarColorMode === "vivid" ? "vivid" : "muted",
         privacyMode: !!raw.privacyMode,
     };

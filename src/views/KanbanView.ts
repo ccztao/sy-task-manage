@@ -12,6 +12,7 @@ import { maskText } from "../ui/privacy";
 import { groupProjects } from "../domain/projects";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
 import { expandOccurrences } from "../domain/repeat";
+import { loadMankeepForStrip, renderMankeepStrip } from "../ui/mankeepStrip";
 
 const COLUMNS: Array<{ key: TaskStatus; labelKey: string }> = [
     { key: "todo", labelKey: "status_todo" },
@@ -28,6 +29,7 @@ export class KanbanView {
     private projectId: string | null = null;
     private category: string | null = null;
     private unsub: (() => void) | null = null;
+    private mankeepHost: HTMLElement | null = null;
 
     constructor(el: HTMLElement, private plugin: STMPlugin) {
         this.root = el;
@@ -71,15 +73,29 @@ export class KanbanView {
         ]);
 
         this.boardEl = h("div", { class: "stm-board" });
-        this.root.append(header, this.boardEl);
-        this.unsub = this.plugin.store.onChange(() => this.render());
+        this.mankeepHost = h("div", { class: "stm-mankeep-host" });
+        this.root.append(header, this.mankeepHost, this.boardEl);
+        this.unsub = this.plugin.store.onChange(() => {
+            this.render();
+            void this.refreshMankeep();
+        });
         this.render();
+        void this.refreshMankeep();
     }
 
     destroy(): void {
         this.unsub?.();
         this.unsub = null;
         this.root.innerHTML = "";
+    }
+
+    private async refreshMankeep(): Promise<void> {
+        if (!this.mankeepHost) return;
+        this.mankeepHost.innerHTML = "";
+        if (!this.plugin.store.settings.mankeepEnabled || !this.plugin.store.settings.mankeepKanban) return;
+        const events = await loadMankeepForStrip(this.plugin);
+        const strip = renderMankeepStrip(this.plugin, events);
+        if (strip) this.mankeepHost.append(strip);
     }
 
     private render(): void {
