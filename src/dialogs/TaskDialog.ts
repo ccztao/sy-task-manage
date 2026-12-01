@@ -350,9 +350,13 @@ export class TaskDialog {
                 return;
             }
             const root = row.root_id && row.root_id !== id ? await getBlockRow(row.root_id) : null;
-            const title = (root?.content || row.content || "").replace(/\s+/g, " ").trim();
+            const docTitle = (root?.content || "").replace(/\s+/g, " ").trim();
+            const blockText = (row.content || "").replace(/\s+/g, " ").trim();
+            const parts = [];
+            if (docTitle) parts.push(`${this.plugin.t("bindPreviewDocLabel")}${docTitle.slice(0, 60)}`);
+            if (blockText && blockText !== docTitle) parts.push(`${this.plugin.t("bindPreviewBlockLabel")}${blockText.slice(0, 60)}`);
             preview.hidden = false;
-            preview.textContent = `${this.plugin.t("bindBlockPreview")}${title ? ` · ${title.slice(0, 80)}` : ""}`;
+            preview.textContent = `${this.plugin.t("bindBlockPreview")}${parts.join(" · ")}`;
         } catch {
             preview.hidden = false;
             preview.textContent = this.plugin.t("bindBlockNotFound");

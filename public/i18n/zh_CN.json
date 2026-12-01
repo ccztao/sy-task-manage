@@ -334,5 +334,7 @@
   "bindDocCreated": "文档已创建并填入绑定 ID",
   "bindDocCreateFailed": "创建文档失败",
   "bindBlockInvalid": "块引用无效，请输入块 ID 或 ((blockId '标题'))",
-  "bindNoNotebook": "没有可用的笔记本"
+  "bindNoNotebook": "没有可用的笔记本",
+  "bindPreviewDocLabel": "文档：",
+  "bindPreviewBlockLabel": "块："
 }

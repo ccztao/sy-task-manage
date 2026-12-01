@@ -86,7 +86,7 @@ Then enable the plugin in *Settings → Marketplace → Downloaded*.
 ### Create a task
 
 - **Quick add** — type a title in the sidebar and press Enter; creates a task only
-- **Full create** — click `+` to set project, date, time, reminder and note
+- **Full create** — click `+` to set project, date, time, reminder and note; you can also bind a block ID, paste a block reference or create a document and bind it
 - **From a document** — use **Block menu → Plugins → Set as task** to bind the task to that block
 
 ### Bind a document block

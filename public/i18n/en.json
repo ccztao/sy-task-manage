@@ -334,5 +334,7 @@
   "bindDocCreated": "Document created and filled into the bind field",
   "bindDocCreateFailed": "Failed to create the document",
   "bindBlockInvalid": "Invalid block reference. Enter a block ID or ((blockId 'title'))",
-  "bindNoNotebook": "No notebook available"
+  "bindNoNotebook": "No notebook available",
+  "bindPreviewDocLabel": "Document: ",
+  "bindPreviewBlockLabel": "Block: "
 }
