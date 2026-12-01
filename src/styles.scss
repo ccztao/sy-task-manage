@@ -3625,3 +3625,22 @@ input.stm-project-emoji {
     align-items: center;
     justify-content: center;
 }
+
+.stm-bind-preview {
+    margin-top: 5px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: $surface;
+    color: $text-light;
+    font-size: 11px;
+    line-height: 1.45;
+    word-break: break-all;
+}
+
+.stm-bind-preview[hidden] {
+    display: none !important;
+}
+
+.stm-bind-doc-dialog {
+    gap: 10px;
+}

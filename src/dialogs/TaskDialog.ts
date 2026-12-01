@@ -3,7 +3,7 @@ import type STMPlugin from "../index";
 import type { Priority, Task, TaskStatus } from "../types";
 import { dialogWidth, escapeHtml, h } from "../ui/dom";
 import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle, unbindBlock } from "../integration/blockBinding";
-import { openBoundBlock } from "../api";
+import { api, getBlockRow, openBoundBlock } from "../api";
 import { moveBlockUnderDate } from "../integration/dateHeadings";
 import { contactMentions } from "../integration/contactMentions";
 import { attachSubtaskBlock, convertParentToHeading, pruneSubtaskList, syncExistingSubtasks, syncSubtaskCheckbox } from "../integration/subtasks";
@@ -163,9 +163,10 @@ export class TaskDialog {
     <div class="stm-form-section-title">${t("bindToBlock")}</div>
     <div class="stm-bind-picker">
       <input class="b3-text-field stm-bind-input" data-field="bindBlock" placeholder="${t("bindBlockPlaceholder")}" spellcheck="false">
-      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="pick-current-block" title="${t("bindCurrentBlock")}">${icon("link", 14)}</button>
-      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="pick-current-doc" title="${t("bindCurrentDoc")}">${icon("plus", 14)}</button>
+      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="paste-block-ref" title="${t("bindPasteClipboard")}">${icon("link", 14)}</button>
+      <button type="button" class="b3-button b3-button--outline stm-bind-action" data-act="create-bind-doc" title="${t("bindCreateDoc")}">${icon("plus", 14)}</button>
     </div>
+    <div class="stm-bind-preview" data-bind-preview hidden></div>
   </div>`
         : ""
   }
@@ -285,8 +286,11 @@ export class TaskDialog {
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => this.save());
         el.querySelector('[data-act="add-subtask"]')?.addEventListener("click", () => this.addSubtask());
         el.querySelector('[data-act="sync-subtasks"]')?.addEventListener("click", () => void this.syncSubtasks());
-        el.querySelector('[data-act="pick-current-block"]')?.addEventListener("click", () => this.pickCurrentBlock(false));
-        el.querySelector('[data-act="pick-current-doc"]')?.addEventListener("click", () => this.pickCurrentBlock(true));
+        el.querySelector('[data-act="paste-block-ref"]')?.addEventListener("click", () => void this.pasteBlockReference());
+        el.querySelector('[data-act="create-bind-doc"]')?.addEventListener("click", () => void this.createBindDocument());
+        const bindInput = el.querySelector<HTMLInputElement>('[data-field="bindBlock"]');
+        bindInput?.addEventListener("input", () => void this.previewBindBlock());
+        bindInput?.addEventListener("blur", () => void this.previewBindBlock());
         el.querySelector('[data-act="convert-parent-h5"]')?.addEventListener("click", () => void this.convertParent(5));
         el.querySelector('[data-act="convert-parent-h6"]')?.addEventListener("click", () => void this.convertParent(6));
         const subtaskInput = el.querySelector<HTMLInputElement>("[data-subtask-input]");
@@ -317,20 +321,117 @@ export class TaskDialog {
         showMessage(this.plugin.t(ok ? "convertedParentHeading" : "convertParentHeadingFailed"), 3000, ok ? "info" : "error");
     }
 
-    private pickCurrentBlock(documentOnly: boolean): void {
-        const editors = getAllEditor();
-        const editor = editors.find(e => e?.protyle?.element?.offsetParent !== null) || editors[0];
-        const block = editor?.protyle?.block;
-        const id = documentOnly ? block?.rootID : block?.id;
+    private extractBlockId(value: string): string | null {
+        const text = value.trim();
+        if (!text) return null;
+        const ref = /\(\(\s*([A-Za-z0-9-]+)\s+["'][^"']*["']\s*\)\)/.exec(text)
+            || /\(\s*([A-Za-z0-9-]{10,})\s*\)/.exec(text)
+            || /siyuan:\/\/blocks\/([A-Za-z0-9-]+)/.exec(text);
+        if (ref) return ref[1];
+        return /^[A-Za-z0-9-]{10,}$/.test(text) ? text : null;
+    }
+
+    private async previewBindBlock(): Promise<void> {
+        if (!this.el) return;
+        const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
+        const preview = this.q<HTMLElement>("[data-bind-preview]");
+        if (!input || !preview) return;
+        const id = this.extractBlockId(input.value);
         if (!id) {
-            showMessage(this.plugin.t("bindNoActiveBlock"), 3000, "info");
+            preview.hidden = true;
+            preview.innerHTML = "";
             return;
         }
-        const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
-        if (input) {
-            input.value = id;
-            input.focus();
+        try {
+            const row = await getBlockRow(id);
+            if (!row) {
+                preview.hidden = false;
+                preview.textContent = this.plugin.t("bindBlockNotFound");
+                return;
+            }
+            const root = row.root_id && row.root_id !== id ? await getBlockRow(row.root_id) : null;
+            const title = (root?.content || row.content || "").replace(/\s+/g, " ").trim();
+            preview.hidden = false;
+            preview.textContent = `${this.plugin.t("bindBlockPreview")}${title ? ` · ${title.slice(0, 80)}` : ""}`;
+        } catch {
+            preview.hidden = false;
+            preview.textContent = this.plugin.t("bindBlockNotFound");
         }
+    }
+
+    private async pasteBlockReference(): Promise<void> {
+        if (!this.el) return;
+        const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
+        if (!input) return;
+        try {
+            const text = await navigator.clipboard.readText();
+            const id = this.extractBlockId(text);
+            if (!id) {
+                showMessage(this.plugin.t("bindClipboardEmpty"), 3000, "info");
+                return;
+            }
+            input.value = id;
+            await this.previewBindBlock();
+            showMessage(this.plugin.t("bindPasted"), 2500, "info");
+        } catch (err) {
+            console.warn("[stm] read clipboard failed", err);
+            showMessage(this.plugin.t("bindClipboardFailed"), 3000, "error");
+        }
+    }
+
+    private async createBindDocument(): Promise<void> {
+        const t = this.plugin.t;
+        let notebooks: Array<{ id: string; name: string }> = [];
+        try {
+            const data = await api<{ notebooks?: Array<{ id: string; name: string; closed?: boolean }> }>("/api/notebook/lsNotebooks");
+            notebooks = (data?.notebooks || []).filter(x => !x.closed).map(x => ({ id: x.id, name: x.name }));
+        } catch (err) {
+            console.warn("[stm] load notebooks failed", err);
+        }
+        if (!notebooks.length) {
+            showMessage(t("bindNoNotebook"), 3500, "error");
+            return;
+        }
+        const notebookOptions = notebooks.map(n => `<option value="${n.id}">${n.name}</option>`).join("");
+        const dialog = new Dialog({
+            title: t("bindCreateDocTitle"),
+            width: dialogWidth(420),
+            content: `<div class="b3-dialog__content stm-dialog stm-bind-doc-dialog">
+  <label class="stm-field"><span>${t("bindNotebook")}</span><select class="b3-select" data-bind-notebook>${notebookOptions}</select></label>
+  <label class="stm-field"><span>${t("bindDocTitle")}</span><input class="b3-text-field" data-bind-doc-title placeholder="${t("bindDocTitle")}" spellcheck="false"></label>
+  <label class="stm-field"><span>${t("bindDocContent")}</span><textarea class="b3-text-field" rows="4" data-bind-doc-content placeholder="${t("bindDocContentOptional")}"></textarea></label>
+</div>
+<div class="b3-dialog__action"><button class="b3-button b3-button--cancel" data-act="cancel">${t("cancel")}</button><button class="b3-button b3-button--text" data-act="create">${t("bindCreateDocAction")}</button></div>`,
+        });
+        const el = dialog.element;
+        el.querySelector('[data-act="cancel"]')?.addEventListener("click", () => dialog.destroy());
+        el.querySelector('[data-act="create"]')?.addEventListener("click", () => {
+            void (async () => {
+                const title = el.querySelector<HTMLInputElement>("[data-bind-doc-title]")?.value.trim();
+                const notebook = el.querySelector<HTMLSelectElement>("[data-bind-notebook]")?.value;
+                const content = el.querySelector<HTMLTextAreaElement>("[data-bind-doc-content]")?.value || "";
+                if (!title || !notebook) {
+                    showMessage(t("bindDocTitleRequired"), 3000, "error");
+                    return;
+                }
+                try {
+                    const docId = await api<string>("/api/filetree/createDocWithMd", {
+                        notebook,
+                        path: `/${title}`,
+                        markdown: content,
+                    });
+                    if (!docId) throw new Error("no doc id");
+                    const input = this.q<HTMLInputElement>('[data-field="bindBlock"]');
+                    if (input) input.value = docId;
+                    dialog.destroy();
+                    await this.previewBindBlock();
+                    showMessage(t("bindDocCreated"), 3000, "info");
+                } catch (err) {
+                    console.warn("[stm] create bind document failed", err);
+                    showMessage(t("bindDocCreateFailed"), 3500, "error");
+                }
+            })();
+        });
     }
 
     private renderSubtasks(): void {
@@ -587,7 +688,12 @@ export class TaskDialog {
                 if (this.task.parentId && updated) void syncSubtaskCheckbox(updated);
             }
         } else {
-            const chosenBlock = this.options.blockId || this.q<HTMLInputElement>('[data-field="bindBlock"]')?.value.trim() || null;
+            const bindValue = this.q<HTMLInputElement>('[data-field="bindBlock"]')?.value.trim() || "";
+            const chosenBlock = this.options.blockId || this.extractBlockId(bindValue) || null;
+            if (bindValue && !chosenBlock) {
+                showMessage(t("bindBlockInvalid"), 3500, "error");
+                return;
+            }
             if (chosenBlock) {
                 const existing = this.plugin.store.tasks.find(x => x.blockId === chosenBlock);
                 if (existing) {
