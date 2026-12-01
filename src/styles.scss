@@ -4136,3 +4136,56 @@ input.stm-project-emoji {
 .stm-checkin-row .stm-check {
     border-color: color-mix(in srgb, var(--checkin-color, $progress) 45%, $border);
 }
+
+.stm-checkin-swatch {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: var(--swatch);
+    cursor: pointer;
+}
+
+.stm-checkin-swatch.is-active {
+    border-color: $text;
+    box-shadow: 0 0 0 2px $bg inset;
+}
+
+.stm-checkin-custom {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 7px;
+    border: 1px dashed $border;
+    border-radius: 7px;
+    color: $text-light;
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.stm-checkin-custom input {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.stm-checkin-row .stm-check.is-checked {
+    background: var(--checkin-color, $progress);
+    border-color: var(--checkin-color, $progress);
+    color: #fff;
+}
+
+.stm-checkin-row .stm-check.is-partial {
+    border-color: var(--checkin-color, $progress);
+    background: color-mix(in srgb, var(--checkin-color, $progress) 28%, transparent);
+    color: var(--checkin-color, $progress);
+}
+
+.stm-checkin-calendar-chip.is-success .stm-checkin-calendar-icon {
+    color: var(--checkin-color, $progress);
+}

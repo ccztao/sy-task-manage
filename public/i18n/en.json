@@ -401,5 +401,5 @@
   "checkinSuccessDays": "Successful days",
   "checkinCurrentStreak": "Current streak: {0} days",
   "checkinColor": "Habit color",
-  "checkinRandomColor": "Random color"
+  "checkinCustomColor": "Custom"
 }

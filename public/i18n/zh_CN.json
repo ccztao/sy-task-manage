@@ -401,5 +401,5 @@
   "checkinSuccessDays": "成功天数",
   "checkinCurrentStreak": "当前连续成功：{0} 天",
   "checkinColor": "习惯颜色",
-  "checkinRandomColor": "随机颜色"
+  "checkinCustomColor": "自定义"
 }
