@@ -1,8 +1,11 @@
 import type STMPlugin from "../index";
 import type { Checkin } from "../types";
 import { logicalToday, toDateStr } from "../domain/date";
+import { Dialog } from "siyuan";
 import { h } from "../ui/dom";
 import { icon } from "../ui/icons";
+import { showMenu, menuItem } from "../ui/menu";
+import { setCheckinRecord } from "../integration/checkinLog";
 
 const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 
@@ -114,6 +117,11 @@ export class CheckinCalendarView {
                     h("span", { text: checkin.title }),
                 ]);
                 chip.addEventListener("click", () => this.plugin.openCheckinDialog(checkin));
+                chip.addEventListener("contextmenu", ev => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    this.showCheckinMenu(checkin, key, { x: ev.clientX, y: ev.clientY });
+                });
                 items.append(chip);
             }
             cell.append(items);
@@ -121,5 +129,72 @@ export class CheckinCalendarView {
         }
         this.body.innerHTML = "";
         this.body.append(grid);
+    }
+
+    private showCheckinMenu(checkin: Checkin, date: string, pos: { x: number; y: number }): void {
+        const t = this.plugin.t;
+        const target = Math.max(1, checkin.target || 1);
+        const partial = target > 1 ? target - 1 : 0;
+        showMenu([
+            menuItem(t("checkinSuccess"), "iconCheck", () => {
+                void setCheckinRecord(this.plugin, checkin.id, date, target, true);
+            }),
+            menuItem(t("checkinFailed"), "iconClose", () => {
+                void setCheckinRecord(this.plugin, checkin.id, date, 0, false);
+            }),
+            menuItem(t("checkinPartial"), "iconClock", () => {
+                void setCheckinRecord(this.plugin, checkin.id, date, partial, false);
+            }),
+            { label: "-" } as any,
+            menuItem(t("checkinEditData"), "iconEdit", () => this.openDataDialog(checkin, date)),
+            menuItem(t("checkinEditHabit"), "iconEdit", () => this.plugin.openCheckinDialog(checkin)),
+            menuItem(t("checkinStats"), "iconChart", () => this.showStats(checkin)),
+        ], pos);
+    }
+
+    private openDataDialog(checkin: Checkin, date: string): void {
+        const t = this.plugin.t;
+        const current = checkin.records[date]?.count || 0;
+        const dialog = new Dialog({
+            title: `${t("checkinEditData")} · ${checkin.title}`,
+            width: "360px",
+            content: `<div class="b3-dialog__content stm-dialog">
+  <div class="stm-checkin-data-date">${date}</div>
+  <label class="stm-field"><span>${t("checkinCount")}</span><input class="b3-text-field" type="number" min="0" max="99" data-checkin-count value="${current}"></label>
+  <div class="stm-bind-hint">${t("checkinDataHint", checkin.target || 1)}</div>
+</div>
+<div class="b3-dialog__action"><button class="b3-button b3-button--cancel" data-act="cancel">${t("cancel")}</button><button class="b3-button b3-button--text" data-act="save">${t("save")}</button></div>`,
+        });
+        const el = dialog.element;
+        el.querySelector('[data-act="cancel"]')?.addEventListener("click", () => dialog.destroy());
+        el.querySelector('[data-act="save"]')?.addEventListener("click", () => {
+            const count = Number(el.querySelector<HTMLInputElement>("[data-checkin-count]")?.value || 0);
+            void setCheckinRecord(this.plugin, checkin.id, date, count, count >= (checkin.target || 1));
+            dialog.destroy();
+        });
+    }
+
+    private showStats(checkin: Checkin): void {
+        const t = this.plugin.t;
+        const dates = Object.keys(checkin.records).sort();
+        const success = dates.filter(d => checkin.records[d]?.success).length;
+        let streak = 0;
+        const cursor = new Date();
+        cursor.setHours(12, 0, 0, 0);
+        while (checkin.records[toDateStr(cursor)]?.success) {
+            streak++;
+            cursor.setDate(cursor.getDate() - 1);
+        }
+        new Dialog({
+            title: `${t("checkinStats")} · ${checkin.title}`,
+            width: "360px",
+            content: `<div class="b3-dialog__content stm-dialog stm-checkin-stats">
+  <div class="stm-stat-cards">
+    <div class="stm-stat-card"><div class="stm-stat-label">${t("checkinTotalDays")}</div><div class="stm-stat-value">${dates.length}</div></div>
+    <div class="stm-stat-card is-green"><div class="stm-stat-label">${t("checkinSuccessDays")}</div><div class="stm-stat-value">${success}</div></div>
+  </div>
+  <div class="stm-stat-sub">${t("checkinCurrentStreak", streak)}</div>
+</div>`,
+        });
     }
 }

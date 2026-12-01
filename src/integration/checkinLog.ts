@@ -52,6 +52,31 @@ export async function syncCheckinLog(plugin: STMPlugin, checkin: Checkin, date: 
     }
 }
 
+/** 直接设置某天的打卡结果（成功/失败/部分完成/自定义次数） */
+export async function setCheckinRecord(
+    plugin: STMPlugin,
+    checkinId: string,
+    date: string,
+    count: number,
+    successOverride?: boolean
+): Promise<void> {
+    const checkin = plugin.store.getCheckin(checkinId);
+    if (!checkin) return;
+    const target = Math.max(1, checkin.target || 1);
+    const nextCount = Math.max(0, Math.min(target, Math.floor(count)));
+    const previous = checkin.records[date];
+    const record = {
+        at: Date.now(),
+        count: nextCount,
+        target,
+        success: successOverride ?? nextCount >= target,
+        logBlockId: previous?.logBlockId || null,
+    };
+    plugin.store.updateCheckin(checkin.id, { records: { ...checkin.records, [date]: record } });
+    const updated = plugin.store.getCheckin(checkin.id);
+    if (updated) await syncCheckinLog(plugin, updated, date);
+}
+
 export async function removeCheckinLog(plugin: STMPlugin, checkin: Checkin, date: string): Promise<void> {
     const record = checkin.records[date];
     if (!record?.logBlockId) return;

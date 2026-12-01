@@ -104,7 +104,7 @@ Click a task title to jump to its block; click elsewhere in the row to edit. Tas
 
 ### Check-ins
 
-Switch to **Check-in** in the sidebar and click `+` to create a check-in. Click the circle each day to check in; the row shows target progress, the streak and last seven days. When editing, set frequency, interval, start/end dates and optionally bind a document block. **Check-in calendar** opens a separate calendar, independent of the task calendar.
+Switch to **Check-in** in the sidebar and click `+` to create a check-in. Click the circle each day to check in; the row shows target progress, the streak and last seven days. When editing, set frequency, interval, start/end dates and optionally bind a document block. **Check-in calendar** opens a separate calendar, independent of the task calendar. Right-click a check-in there to mark success, failure, partial completion, edit the day's data or view statistics.
 
 When a block is bound, each check-in writes a record into the document with time, success/not-met and count.
 

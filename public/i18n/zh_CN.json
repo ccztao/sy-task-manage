@@ -388,5 +388,16 @@
   "checkinMonthly": "每月",
   "checkinCalendar": "打卡日历",
   "checkinCalendarTitle": "打卡日历",
-  "checkinMonthLabel": "{0} 年 {1} 月"
+  "checkinMonthLabel": "{0} 年 {1} 月",
+  "checkinSuccess": "打卡成功！",
+  "checkinFailed": "打卡失败",
+  "checkinPartial": "部分完成",
+  "checkinEditData": "编辑当天打卡数据",
+  "checkinEditHabit": "编辑习惯",
+  "checkinStats": "查看统计",
+  "checkinCount": "完成次数",
+  "checkinDataHint": "目标为 {0} 次；达到目标即成功。",
+  "checkinTotalDays": "有记录天数",
+  "checkinSuccessDays": "成功天数",
+  "checkinCurrentStreak": "当前连续成功：{0} 天"
 }

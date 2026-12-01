@@ -388,5 +388,16 @@
   "checkinMonthly": "Monthly",
   "checkinCalendar": "Check-in calendar",
   "checkinCalendarTitle": "Check-in calendar",
-  "checkinMonthLabel": "{0}-{1}"
+  "checkinMonthLabel": "{0}-{1}",
+  "checkinSuccess": "Check-in succeeded!",
+  "checkinFailed": "Check-in failed",
+  "checkinPartial": "Partially completed",
+  "checkinEditData": "Edit this day",
+  "checkinEditHabit": "Edit habit",
+  "checkinStats": "View statistics",
+  "checkinCount": "Completed count",
+  "checkinDataHint": "Target: {0}; reaching it counts as success.",
+  "checkinTotalDays": "Days with records",
+  "checkinSuccessDays": "Successful days",
+  "checkinCurrentStreak": "Current streak: {0} days"
 }
