@@ -6,6 +6,16 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
+## What's new in 0.3.1
+
+- **Check-ins** — a Check-in tab with daily/weekly/monthly frequency, interval, target count, start/end dates, streaks and a 7-day history.
+- **Check-in calendar** — a separate calendar, independent of the task calendar. Right-click to mark success, failure or partial completion, edit the day's data or view statistics.
+- **Check-in document log** — when a block is bound, each check-in writes time, success/not-met and count into the document.
+- **Check-in colors** — preset or custom colors, synced between the sidebar and check-in calendar.
+- **Mankeep birthdays & anniversaries** — read from Mankeep and repeat yearly; choose whether they appear in calendar, kanban, table or Gantt.
+- **Block picker** — search blocks, paste IDs/references, create a heading and bind it, or create a document and bind it.
+- **UI cleanup** — settings moved to the marketplace plugin card; progress UI unified across check-ins, calendar, kanban, table and Gantt.
+
 ## Quick start
 
 1. **Install** — search for “Task Manager” in the SiYuan marketplace, install and enable it. A task icon appears in the sidebar.
