@@ -57,6 +57,7 @@ Tasks are bound to document blocks. Document, calendar, kanban, table and Gantt 
 - **Reminders** — on time, 5/10/15/30 minutes before, or 1/2 hours before; in-app feedback plus a system notification attempt. Catch-up after long periods offline is limited.
 - **Pomodoro** — 25-minute focus sessions with automatic 5/15-minute breaks, pause/resume and per-task counts.
 - **Statistics** — task, project and pomodoro summaries; task-completion and pomodoro heatmaps support 30 days, 90 days, 6 months and 12 months, default to 12 months, and can be filtered by project.
+- **Mankeep birthdays & anniversaries** — read birthdays and anniversaries from Mankeep and repeat them yearly; choose whether they appear in calendar, kanban, table or Gantt in Settings.
 - **Repeating tasks** — daily, weekly, monthly or yearly with interval and end date.
 
 ### Data and display
@@ -122,6 +123,8 @@ Settings → Tasks & documents → Subtask parent style supports Auto, H5 or H6;
 - Keep contacts, dates and tasks together in the same document
 
 The two plugins are designed to work together and are recommended as a pair.
+
+In **Settings → Mankeep birthdays & anniversaries**, choose whether they appear in the calendar, kanban, table or Gantt view.
 
 ## Requirements
 
