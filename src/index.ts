@@ -13,6 +13,7 @@ import { ProjectDialog } from "./dialogs/ProjectDialog";
 import { ProjectManagerDialog } from "./dialogs/ProjectManagerDialog";
 import { StatisticsDialog } from "./dialogs/StatisticsDialog";
 import { SettingsDialog } from "./dialogs/SettingsDialog";
+import { CheckinDialog } from "./dialogs/CheckinDialog";
 import { QuickAddDialog } from "./dialogs/QuickAddDialog";
 import { ReminderService } from "./services/reminderService";
 import { PomodoroService } from "./services/pomodoroService";
@@ -256,6 +257,10 @@ export default class STMPlugin extends Plugin {
 
     openStatistics(): void {
         new StatisticsDialog(this).open();
+    }
+
+    openCheckinDialog(checkin: import("./types").Checkin | null = null): void {
+        new CheckinDialog(this, checkin).open();
     }
 
     openQuickAdd(projectId: string | null = null): void {

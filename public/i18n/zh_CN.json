@@ -366,5 +366,15 @@
   "settingMankeepTableDesc": "在表格顶部显示近期生日和纪念日。",
   "settingMankeepGantt": "在甘特图中显示",
   "settingMankeepGanttDesc": "在甘特图顶部显示近期生日和纪念日。",
-  "mankeepStripTitle": "生日与纪念日"
+  "mankeepStripTitle": "生日与纪念日",
+  "viewCheckins": "打卡",
+  "newCheckin": "新建打卡",
+  "editCheckin": "编辑打卡",
+  "checkins": "打卡",
+  "checkinEmpty": "还没有打卡项目，点击右上角「+」创建",
+  "checkinTitlePlaceholder": "要打卡什么？",
+  "checkinBindBlock": "绑定到块（可选）",
+  "checkinBlockAlreadyBound": "这个块已经绑定了打卡：{0}",
+  "toggleCheckin": "打卡",
+  "checkinStreak": "连续 {0} 天"
 }

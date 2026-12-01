@@ -366,5 +366,15 @@
   "settingMankeepTableDesc": "Show upcoming birthdays and anniversaries above the table.",
   "settingMankeepGantt": "Show in gantt",
   "settingMankeepGanttDesc": "Show upcoming birthdays and anniversaries above the gantt chart.",
-  "mankeepStripTitle": "Birthdays & anniversaries"
+  "mankeepStripTitle": "Birthdays & anniversaries",
+  "viewCheckins": "Check-in",
+  "newCheckin": "New check-in",
+  "editCheckin": "Edit check-in",
+  "checkins": "Check-ins",
+  "checkinEmpty": "No check-ins yet. Click + to create one.",
+  "checkinTitlePlaceholder": "What do you want to check in?",
+  "checkinBindBlock": "Bind to block (optional)",
+  "checkinBlockAlreadyBound": "This block is already bound to check-in: {0}",
+  "toggleCheckin": "Check in",
+  "checkinStreak": "{0}-day streak"
 }

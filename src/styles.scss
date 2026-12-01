@@ -3870,3 +3870,34 @@ input.stm-project-emoji {
         width: 100%;
     }
 }
+
+/* ---------- 打卡 ---------- */
+.stm-checkin-group .stm-group-head {
+    margin-bottom: 6px;
+}
+
+.stm-checkin-row {
+    min-height: 44px;
+}
+
+.stm-checkin-streak {
+    color: $progress;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.stm-checkin-dots {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.stm-checkin-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $border;
+}
+
+.stm-checkin-dot.is-on {
+    background: $progress;
+}

@@ -57,6 +57,20 @@ export interface Task {
     updatedAt: number;
 }
 
+export interface Checkin {
+    id: string;
+    title: string;
+    note: string;
+    color: string;
+    blockId: string | null;
+    docId: string | null;
+    records: Record<string, number>;
+    archived: boolean;
+    sort: number;
+    createdAt: number;
+    updatedAt: number;
+}
+
 export interface Project {
     id: string;
     name: string;
