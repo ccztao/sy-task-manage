@@ -409,5 +409,6 @@
   "openAssociatedDoc": "Open linked document",
   "checkinAction": "Check in",
   "checkinDone": "Done",
-  "checkinUndoToday": "Undo today"
+  "checkinUndoToday": "Undo today",
+  "checkinAgain": "Check in again"
 }

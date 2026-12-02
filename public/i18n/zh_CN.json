@@ -409,5 +409,6 @@
   "openAssociatedDoc": "打开关联文档",
   "checkinAction": "打卡",
   "checkinDone": "已完成",
-  "checkinUndoToday": "取消今日打卡"
+  "checkinUndoToday": "取消今日打卡",
+  "checkinAgain": "再打卡"
 }

@@ -103,7 +103,7 @@ export class CheckinPanel {
         };
         const action = h("button", {
             class: "stm-checkin-action",
-            text: t("checkinAction"),
+            text: done ? t("checkinAgain") : t("checkinAction"),
         });
         action.addEventListener("click", ev => {
             ev.stopPropagation();

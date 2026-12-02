@@ -11,7 +11,7 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 - **Check-ins** — a Check-in tab with daily/weekly/monthly frequency, interval, target count, start/end dates, streaks and a 7-day history.
 - **Check-in calendar** — a separate calendar, independent of the task calendar. Right-click to mark success, failure or partial completion, edit the day's data or view statistics.
 - **Check-in document log** — when a block is bound, each check-in writes time, success/not-met and count into the document.
-- **Check-in colors & mood** — preset or custom colors, plus five mood levels from very unpleasant to very pleasant; moods are written to the document and included in average-mood statistics.
+- **Check-in colors & mood** — preset or custom colors, plus five mood levels from very unpleasant to very pleasant; moods are written to the document and included in average-mood statistics. Multiple check-ins per day are supported, and the calendar shows each mood/completion marker in sequence.
 - **Mankeep birthdays & anniversaries** — read from Mankeep and repeat yearly; choose whether they appear in calendar, kanban, table or Gantt.
 - **Block picker** — search blocks, paste IDs/references, create a heading and bind it, or create a document and bind it.
 - **UI cleanup** — settings moved to the marketplace plugin card; Check-in is a separate sidebar icon that can be hidden in Settings; progress UI unified.
