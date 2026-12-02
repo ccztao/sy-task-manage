@@ -74,18 +74,11 @@ export class TaskPanel {
             dataset: { view: "projects" },
             text: t("viewProjects"),
         });
-        const checkinsBtn = h("button", {
-            class: "stm-view-btn",
-            dataset: { view: "checkins" },
-            text: t("viewCheckins"),
-        });
         tasksBtn.addEventListener("click", () => this.setView("tasks"));
         projectsBtn.addEventListener("click", () => this.setView("projects"));
-        checkinsBtn.addEventListener("click", () => this.setView("checkins"));
         this.viewButtons.set("tasks", tasksBtn);
         this.viewButtons.set("projects", projectsBtn);
-        this.viewButtons.set("checkins", checkinsBtn);
-        switchEl.append(tasksBtn, projectsBtn, checkinsBtn);
+        switchEl.append(tasksBtn, projectsBtn);
 
         this.addBtn = h("button", { class: "stm-icon-btn", title: t("newTask"), html: icon("plus", 18) });
         this.addBtn.addEventListener("click", () => this.onAdd());

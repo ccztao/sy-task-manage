@@ -110,6 +110,7 @@ export type AutoTaskHeadingLevel = "off" | "h5" | "h6" | "both";
 export interface Settings {
     version: number;
     dockEnabled: boolean;
+    checkinEnabled: boolean;
     notifications: boolean;
     defaultReminderTime: string;
     dayStartTime: string;
@@ -134,6 +135,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
     version: 1,
     dockEnabled: true,
+    checkinEnabled: true,
     notifications: true,
     defaultReminderTime: "08:00",
     dayStartTime: "03:00",

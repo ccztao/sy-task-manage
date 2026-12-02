@@ -401,5 +401,7 @@
   "checkinSuccessDays": "Successful days",
   "checkinCurrentStreak": "Current streak: {0} days",
   "checkinColor": "Habit color",
-  "checkinCustomColor": "Custom"
+  "checkinCustomColor": "Custom",
+  "settingCheckinDock": "Show Check-in sidebar",
+  "settingCheckinDockDesc": "Show a separate check-in panel and calendar entry in the left dock (restart required)"
 }

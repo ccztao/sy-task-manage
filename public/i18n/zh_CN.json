@@ -401,5 +401,7 @@
   "checkinSuccessDays": "成功天数",
   "checkinCurrentStreak": "当前连续成功：{0} 天",
   "checkinColor": "习惯颜色",
-  "checkinCustomColor": "自定义"
+  "checkinCustomColor": "自定义",
+  "settingCheckinDock": "显示「打卡」侧栏",
+  "settingCheckinDockDesc": "在左侧停靠栏显示独立的打卡面板和打卡日历入口（切换后需重启思源）"
 }

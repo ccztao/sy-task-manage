@@ -9,6 +9,7 @@ import { CalendarView } from "./views/CalendarView";
 import { GanttView } from "./views/GanttView";
 import { TableView } from "./views/TableView";
 import { CheckinCalendarView } from "./views/CheckinCalendarView";
+import { CheckinPanel } from "./views/CheckinPanel";
 import { TaskDialog, type TaskDialogOptions } from "./dialogs/TaskDialog";
 import { ProjectDialog } from "./dialogs/ProjectDialog";
 import { ProjectManagerDialog } from "./dialogs/ProjectManagerDialog";
@@ -31,6 +32,7 @@ import { startBlockSyncPoller, syncTaskFromBlock } from "./integration/blockSync
 import { logicalToday, parseDateFromText } from "./domain/date";
 
 const DOCK_TYPE = "stm-tasks";
+const CHECKIN_DOCK_TYPE = "stm-checkins";
 const KANBAN_TYPE = "kanban";
 const CALENDAR_TYPE = "calendar";
 const GANTT_TYPE = "gantt";
@@ -50,6 +52,7 @@ export default class STMPlugin extends Plugin {
     t!: T;
 
     private panel: TaskPanel | null = null;
+    private checkinPanel: CheckinPanel | null = null;
     private reminder: ReminderService | null = null;
     private documentMentionCleanup: (() => void) | null = null;
     private menuCleanups: Array<() => void> = [];
@@ -111,6 +114,7 @@ export default class STMPlugin extends Plugin {
         this.eventBus.on("ws-main", this.onWsMain);
 
         this.registerDock();
+        this.registerCheckinDock();
         this.registerTabs();
         this.registerCommands();
         this.menuCleanups = registerMenus(this);
@@ -128,6 +132,13 @@ export default class STMPlugin extends Plugin {
                 this.removeDock(DOCK_TYPE);
             } catch (err) {
                 console.warn("[stm] remove dock failed", err);
+            }
+        }
+        if (!this.store.settings.checkinEnabled) {
+            try {
+                this.removeDock(CHECKIN_DOCK_TYPE);
+            } catch (err) {
+                console.warn("[stm] remove check-in dock failed", err);
             }
         }
     }
@@ -149,6 +160,8 @@ export default class STMPlugin extends Plugin {
         void contactMentions.stop();
         this.panel?.destroy();
         this.panel = null;
+        this.checkinPanel?.destroy();
+        this.checkinPanel = null;
         for (const view of this.tabViews.values()) {
             try {
                 view.destroy();
@@ -546,6 +559,28 @@ export default class STMPlugin extends Plugin {
             destroy: () => {
                 this.panel?.destroy();
                 this.panel = null;
+            },
+        });
+    }
+
+    private registerCheckinDock(): void {
+        this.addDock({
+            config: {
+                position: "LeftTop",
+                size: { width: 300, height: 0 },
+                icon: "iconCheck",
+                title: this.t("checkins"),
+                hotkey: "",
+            },
+            data: { text: this.t("checkins") },
+            type: CHECKIN_DOCK_TYPE,
+            init: dock => {
+                this.checkinPanel = new CheckinPanel(dock.element as HTMLElement, this);
+                this.checkinPanel.mount();
+            },
+            destroy: () => {
+                this.checkinPanel?.destroy();
+                this.checkinPanel = null;
             },
         });
     }

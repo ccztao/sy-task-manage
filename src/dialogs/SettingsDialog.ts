@@ -27,6 +27,7 @@ export class SettingsDialog {
   <div class="stm-settings-subtitle">${t("settingsSubtitle")}</div>
   ${section(t("settingsSectionGeneral"), [
       row(t("settingDock"), t("settingDockDesc"), toggle("dockEnabled", s.dockEnabled)),
+      row(t("settingCheckinDock"), t("settingCheckinDockDesc"), toggle("checkinEnabled", s.checkinEnabled)),
       row(t("settingNotifications"), t("settingNotificationsDesc"), toggle("notifications", s.notifications)),
       row(t("settingReminderTime"), t("settingReminderTimeDesc"), time("defaultReminderTime", s.defaultReminderTime)),
       row(t("settingDayStart"), t("settingDayStartDesc"), time("dayStartTime", s.dayStartTime)),
@@ -95,6 +96,7 @@ export class SettingsDialog {
             const checked = (key: string): boolean => !!el.querySelector<HTMLInputElement>(`[data-setting="${key}"]`)?.checked;
             const next: Partial<Settings> = {
                 dockEnabled: checked("dockEnabled"),
+                checkinEnabled: checked("checkinEnabled"),
                 notifications: checked("notifications"),
                 defaultReminderTime: value("defaultReminderTime") || "08:00",
                 dayStartTime: value("dayStartTime") || "03:00",

@@ -143,6 +143,7 @@ function normalizeSettings(raw: any): Settings {
             : base.defaultReminderTime,
         weekStart: raw.weekStart === 0 ? 0 : 1,
         dateHeadingLevel: [1, 2, 3, 4, 5, 6].includes(raw.dateHeadingLevel) ? raw.dateHeadingLevel : 3,
+        checkinEnabled: raw.checkinEnabled !== false,
         autoTaskFromList: raw.autoTaskFromList !== false,
         autoTaskHeadingLevel: ["h5", "h6", "both"].includes(raw.autoTaskHeadingLevel)
             ? raw.autoTaskHeadingLevel
