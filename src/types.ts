@@ -59,11 +59,20 @@ export interface Task {
 
 export type CheckinFrequency = "daily" | "weekly" | "monthly";
 
+export interface CheckinEvent {
+    at: number;
+    /** 1–5，对应非常不愉快到非常愉快 */
+    mood?: number | null;
+}
+
 export interface CheckinRecord {
     at: number;
     count: number;
     target: number;
     success: boolean;
+    /** 当天最近一次心情，兼容旧数据 */
+    mood?: number | null;
+    events?: CheckinEvent[];
     logBlockId?: string | null;
 }
 
@@ -75,6 +84,8 @@ export interface Checkin {
     blockId: string | null;
     docId: string | null;
     target: number;
+    /** 目标单位，如 个、公里、分钟、页 */
+    unit: string;
     frequency: CheckinFrequency;
     interval: number;
     startDate: string | null;
@@ -110,6 +121,7 @@ export type AutoTaskHeadingLevel = "off" | "h5" | "h6" | "both";
 export interface Settings {
     version: number;
     dockEnabled: boolean;
+    checkinEnabled: boolean;
     notifications: boolean;
     defaultReminderTime: string;
     dayStartTime: string;
@@ -134,6 +146,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
     version: 1,
     dockEnabled: true,
+    checkinEnabled: true,
     notifications: true,
     defaultReminderTime: "08:00",
     dayStartTime: "03:00",

@@ -19,8 +19,12 @@ export class CheckinDialog {
             content: `<div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("checkinTitlePlaceholder")}" value="${escapeHtml(c?.title || "")}" spellcheck="false">
   <div class="stm-form-grid">
-    <label class="stm-field stm-field-full"><span>${t("checkinColor")}</span><div class="stm-checkin-color-row">${["#20b084", "#4C7EF3", "#E08A45", "#7C5CF3", "#E2604A", "#2AA198"].map(color => `<button type="button" class="stm-checkin-swatch${(c?.color || "#20b084") === color ? " is-active" : ""}" data-color="${color}" style="--swatch:${color}" title="${color}"></button>`).join("")}<label class="stm-checkin-custom"><input type="color" data-checkin-color value="${c?.color || "#20b084"}"><span>${t("checkinCustomColor")}</span></label></div></label>
+    <div class="stm-field stm-field-full"><span>${t("checkinColor")}</span><div class="stm-checkin-color-row">${["#20b084", "#4C7EF3", "#E08A45", "#7C5CF3", "#E2604A", "#2AA198"].map(color => `<button type="button" class="stm-checkin-swatch${(c?.color || "#20b084").toLowerCase() === color.toLowerCase() ? " is-active" : ""}" data-color="${color}" style="--swatch:${color}" title="${color}"><span class="stm-checkin-swatch-check">✓</span></button>`).join("")}<label class="stm-checkin-custom"><input type="color" data-checkin-color value="${c?.color || "#20b084"}"><span>${t("checkinCustomColor")}</span></label></div></div>
     <label class="stm-field"><span>${t("checkinTarget")}</span><input class="b3-text-field" type="number" min="1" max="99" data-checkin-target value="${c?.target || 1}"></label>
+    <label class="stm-field"><span>${t("checkinUnit")}</span><div class="stm-checkin-unit-control">
+      <select class="b3-select" data-checkin-unit-select>${["次", "个", "公里", "分钟", "小时", "页", "杯"].map(u => `<option value="${u}" ${(c?.unit || "次") === u ? "selected" : ""}>${u}</option>`).join("")}<option value="__custom__" ${!(["次", "个", "公里", "分钟", "小时", "页", "杯"].includes(c?.unit || "次")) ? "selected" : ""}>${t("checkinUnitOther")}</option></select>
+      <input class="b3-text-field" data-checkin-unit-custom value="${escapeHtml(c?.unit || "")}" placeholder="${t("checkinUnitPlaceholder")}">
+    </div></label>
     <label class="stm-field"><span>${t("checkinFrequency")}</span><select class="b3-select" data-checkin-frequency>
       <option value="daily" ${(!c || c.frequency === "daily") ? "selected" : ""}>${t("checkinDaily")}</option>
       <option value="weekly" ${c?.frequency === "weekly" ? "selected" : ""}>${t("checkinWeekly")}</option>
@@ -57,8 +61,10 @@ export class CheckinDialog {
             this.dialog?.destroy();
         });
         const colorInput = el.querySelector<HTMLInputElement>("[data-checkin-color]");
+        const presetColors = ["#20b084", "#4c7ef3", "#e08a45", "#7c5cf3", "#e2604a", "#2aa198"];
         const syncColorActive = () => {
-            el.querySelectorAll<HTMLElement>("[data-color]").forEach(btn => btn.classList.toggle("is-active", btn.dataset.color === colorInput?.value));
+            el.querySelectorAll<HTMLElement>("[data-color]").forEach(btn => btn.classList.toggle("is-active", btn.dataset.color?.toLowerCase() === colorInput?.value.toLowerCase()));
+            el.querySelector<HTMLElement>(".stm-checkin-custom")?.classList.toggle("is-active", !presetColors.includes((colorInput?.value || "").toLowerCase()));
         };
         el.querySelectorAll<HTMLElement>("[data-color]").forEach(btn => {
             btn.addEventListener("click", () => {
@@ -67,6 +73,13 @@ export class CheckinDialog {
             });
         });
         colorInput?.addEventListener("input", syncColorActive);
+        const unitSelect = el.querySelector<HTMLSelectElement>("[data-checkin-unit-select]");
+        const unitCustom = el.querySelector<HTMLInputElement>("[data-checkin-unit-custom]");
+        if (unitCustom) unitCustom.hidden = unitSelect?.value !== "__custom__";
+        unitSelect?.addEventListener("change", () => {
+            if (unitCustom) unitCustom.hidden = unitSelect.value !== "__custom__";
+            if (unitCustom && unitSelect.value === "__custom__") unitCustom.focus();
+        });
         el.querySelector('[data-act="pick-block"]')?.addEventListener("click", () => {
             const editors = getAllEditor();
             const editor = editors.find(e => e?.protyle?.element?.offsetParent !== null) || editors[0];
@@ -87,6 +100,10 @@ export class CheckinDialog {
                 }
                 const note = el.querySelector<HTMLTextAreaElement>("[data-checkin-note]")?.value || "";
                 const target = Math.max(1, Number(el.querySelector<HTMLInputElement>("[data-checkin-target]")?.value) || 1);
+                const unitSelect = el.querySelector<HTMLSelectElement>("[data-checkin-unit-select]");
+                const unit = unitSelect?.value === "__custom__"
+                    ? (el.querySelector<HTMLInputElement>("[data-checkin-unit-custom]")?.value.trim() || "次")
+                    : (unitSelect?.value || "次");
                 const color = el.querySelector<HTMLInputElement>("[data-checkin-color]")?.value || "#20b084";
                 const frequency = (el.querySelector<HTMLSelectElement>("[data-checkin-frequency]")?.value || "daily") as import("../types").CheckinFrequency;
                 const interval = Math.max(1, Number(el.querySelector<HTMLInputElement>("[data-checkin-interval]")?.value) || 1);
@@ -112,8 +129,8 @@ export class CheckinDialog {
                         return;
                     }
                 }
-                if (c) this.plugin.store.updateCheckin(c.id, { title: value, note, blockId, target, frequency, interval, startDate, endDate, archived, color });
-                else this.plugin.store.createCheckin({ title: value, note, blockId, target, frequency, interval, startDate, endDate, color });
+                if (c) this.plugin.store.updateCheckin(c.id, { title: value, note, blockId, target, unit, frequency, interval, startDate, endDate, archived, color });
+                else this.plugin.store.createCheckin({ title: value, note, blockId, target, unit, frequency, interval, startDate, endDate, color });
                 await this.plugin.store.flush();
                 this.dialog?.destroy();
             })();

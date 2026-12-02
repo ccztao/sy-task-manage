@@ -74,18 +74,11 @@ export class TaskPanel {
             dataset: { view: "projects" },
             text: t("viewProjects"),
         });
-        const checkinsBtn = h("button", {
-            class: "stm-view-btn",
-            dataset: { view: "checkins" },
-            text: t("viewCheckins"),
-        });
         tasksBtn.addEventListener("click", () => this.setView("tasks"));
         projectsBtn.addEventListener("click", () => this.setView("projects"));
-        checkinsBtn.addEventListener("click", () => this.setView("checkins"));
         this.viewButtons.set("tasks", tasksBtn);
         this.viewButtons.set("projects", projectsBtn);
-        this.viewButtons.set("checkins", checkinsBtn);
-        switchEl.append(tasksBtn, projectsBtn, checkinsBtn);
+        switchEl.append(tasksBtn, projectsBtn);
 
         this.addBtn = h("button", { class: "stm-icon-btn", title: t("newTask"), html: icon("plus", 18) });
         this.addBtn.addEventListener("click", () => this.onAdd());
@@ -144,18 +137,18 @@ export class TaskPanel {
 
         this.listEl = h("div", { class: "stm-body" });
 
-        const footer = h("div", { class: "stm-footer" }, [
-            h("button", { class: "stm-footer-btn", html: `${icon("board", 15)}<span>${t("kanban")}</span>` }),
-            h("button", { class: "stm-footer-btn", html: `${icon("calendar", 15)}<span>${t("calendar")}</span>` }),
-            h("button", { class: "stm-footer-btn", html: `${icon("gantt", 15)}<span>${t("gantt")}</span>` }),
-            h("button", { class: "stm-footer-btn", html: `${icon("table", 15)}<span>${t("table")}</span>` }),
+        const viewbar = h("div", { class: "stm-viewbar" }, [
+            h("button", { class: "stm-viewbar-btn", html: `${icon("board", 15)}<span>${t("kanban")}</span>` }),
+            h("button", { class: "stm-viewbar-btn", html: `${icon("calendar", 15)}<span>${t("calendar")}</span>` }),
+            h("button", { class: "stm-viewbar-btn", html: `${icon("gantt", 15)}<span>${t("gantt")}</span>` }),
+            h("button", { class: "stm-viewbar-btn", html: `${icon("table", 15)}<span>${t("table")}</span>` }),
         ]);
-        footer.children[0].addEventListener("click", () => this.plugin.openKanban());
-        footer.children[1].addEventListener("click", () => this.plugin.openCalendar());
-        footer.children[2].addEventListener("click", () => this.plugin.openGantt());
-        footer.children[3].addEventListener("click", () => this.plugin.openTable());
+        viewbar.children[0].addEventListener("click", () => this.plugin.openKanban());
+        viewbar.children[1].addEventListener("click", () => this.plugin.openCalendar());
+        viewbar.children[2].addEventListener("click", () => this.plugin.openGantt());
+        viewbar.children[3].addEventListener("click", () => this.plugin.openTable());
 
-        this.root.append(header, this.filtersEl, this.searchWrap, this.quickWrap, this.listEl, footer);
+        this.root.append(header, viewbar, this.filtersEl, this.searchWrap, this.quickWrap, this.listEl);
         this.applyView();
     }
 
@@ -347,7 +340,7 @@ export class TaskPanel {
         if (record) {
             meta.append(h("span", {
                 class: `stm-checkin-progress${done ? " is-done" : ""}`,
-                text: `${record.count}/${record.target || item.target || 1}`,
+                text: `${record.count} 轮 · 目标 ${item.target || 1}${item.unit || "次"}`,
             }));
         }
         if (streak > 0) meta.append(h("span", { class: "stm-checkin-streak", text: t("checkinStreak", streak) }));

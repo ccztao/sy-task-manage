@@ -6,21 +6,31 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.1
+## What's new in 0.3.2
 
-- **Check-ins** — a Check-in tab with daily/weekly/monthly frequency, interval, target count, start/end dates, streaks and a 7-day history.
-- **Check-in calendar** — a separate calendar, independent of the task calendar. Right-click to mark success, failure or partial completion, edit the day's data or view statistics.
-- **Check-in document log** — when a block is bound, each check-in writes time, success/not-met and count into the document.
-- **Check-in colors** — preset or custom colors, synced between the sidebar and check-in calendar.
-- **Mankeep birthdays & anniversaries** — read from Mankeep and repeat yearly; choose whether they appear in calendar, kanban, table or Gantt.
-- **Block picker** — search blocks, paste IDs/references, create a heading and bind it, or create a document and bind it.
-- **UI cleanup** — settings moved to the marketplace plugin card; progress UI unified across check-ins, calendar, kanban, table and Gantt.
+- **Check-ins in their own sidebar** — the task sidebar keeps Tasks/Projects; Check-in has a separate icon and can be shown or hidden in Settings.
+- **Round-based check-ins** — target 10 push-ups, 5 km, 30 minutes, etc. One click completes one round; "Check in again" starts another.
+- **Multiple check-ins and moods** — multiple check-ins per day, each with its own mood; the Check-in calendar shows every mood/completion marker in sequence.
+- **Check-in calendar** — separate from the task calendar; chips are filled with the habit color; right-click for success/failure/partial, edit the day or view statistics.
+- **Linked document** — right-click to open the linked document; check-ins write time, round, target and mood into the document.
+- **Colors and units** — circular color picker with a selected check; unit dropdown (times/reps/km/minutes) with custom input.
+- **Layout** — view switcher moved to the top of the task sidebar; settings remain on the marketplace plugin card.
+
+<details>
+<summary>What's new in 0.3.1</summary>
+
+- **Mankeep birthdays & anniversaries** — yearly birthdays and anniversaries with per-view visibility.
+- **Block picker** — block search, IDs/references, new heading or new document binding.
+- **Subtasks and settings** — H5/H6 parent conversion, grouped settings, marketplace settings entry.
+- **Check-in basics** — calendar, daily records, document log and colors.
+
+</details>
 
 ## Quick start
 
 1. **Install** — search for “Task Manager” in the SiYuan marketplace, install and enable it. A task icon appears in the sidebar.
 2. **Create** — use quick add in the sidebar, or click `+` for all fields; you can also use **Block menu → Plugins → Set as task** in a document.
-3. **Switch views** — use the bottom bar to open Kanban, Calendar, Gantt or Table.
+3. **Switch views** — use the top view switcher to open Kanban, Calendar, Gantt or Table.
 
 > Quick add only creates a task. Use `+` when you need a project, note or document binding.
 
@@ -67,7 +77,7 @@ Tasks are bound to document blocks. Document, calendar, kanban, table and Gantt 
 - **Reminders** — on time, 5/10/15/30 minutes before, or 1/2 hours before; in-app feedback plus a system notification attempt. Catch-up after long periods offline is limited.
 - **Pomodoro** — 25-minute focus sessions with automatic 5/15-minute breaks, pause/resume and per-task counts.
 - **Statistics** — task, project and pomodoro summaries; task-completion and pomodoro heatmaps support 30 days, 90 days, 6 months and 12 months, default to 12 months, and can be filtered by project.
-- **Check-ins** — a Check-in tab with daily/weekly/monthly frequency, interval, target count, start/end dates, streaks, a 7-day history and optional block binding; a separate Check-in calendar is included.
+- **Check-ins** — a separate Check-in sidebar icon with daily/weekly/monthly frequency, interval, target quantity per round and unit, start/end dates, streaks, a 7-day history and optional block binding; one click completes one round; a separate Check-in calendar is included. The sidebar can be disabled in Settings.
 - **Mankeep birthdays & anniversaries** — read birthdays and anniversaries from Mankeep and repeat them yearly; choose whether they appear in calendar, kanban, table or Gantt in Settings.
 - **Repeating tasks** — daily, weekly, monthly or yearly with interval and end date.
 
@@ -114,7 +124,7 @@ Click a task title to jump to its block; click elsewhere in the row to edit. Tas
 
 ### Check-ins
 
-Switch to **Check-in** in the sidebar and click `+` to create a check-in. Click the circle each day to check in; the row shows target progress, the streak and last seven days. When editing, set frequency, interval, start/end dates and optionally bind a document block. **Check-in calendar** opens a separate calendar, independent of the task calendar. Right-click a check-in there to mark success, failure, partial completion, edit the day's data or view statistics.
+Click the separate **Check-in** icon in the left dock and click `+` to create a check-in. Click the circle each day to check in; the row shows target progress, the streak and last seven days. When editing, set frequency, interval, start/end dates and optionally bind a document block. **Check-in calendar** opens a separate calendar, independent of the task calendar. Right-click a check-in there to mark success, failure, partial completion, edit the day's data or view statistics.
 
 When a block is bound, each check-in writes a record into the document with time, success/not-met and count.
 
