@@ -137,18 +137,18 @@ export class TaskPanel {
 
         this.listEl = h("div", { class: "stm-body" });
 
-        const footer = h("div", { class: "stm-footer" }, [
-            h("button", { class: "stm-footer-btn", html: `${icon("board", 15)}<span>${t("kanban")}</span>` }),
-            h("button", { class: "stm-footer-btn", html: `${icon("calendar", 15)}<span>${t("calendar")}</span>` }),
-            h("button", { class: "stm-footer-btn", html: `${icon("gantt", 15)}<span>${t("gantt")}</span>` }),
-            h("button", { class: "stm-footer-btn", html: `${icon("table", 15)}<span>${t("table")}</span>` }),
+        const viewbar = h("div", { class: "stm-viewbar" }, [
+            h("button", { class: "stm-viewbar-btn", html: `${icon("board", 15)}<span>${t("kanban")}</span>` }),
+            h("button", { class: "stm-viewbar-btn", html: `${icon("calendar", 15)}<span>${t("calendar")}</span>` }),
+            h("button", { class: "stm-viewbar-btn", html: `${icon("gantt", 15)}<span>${t("gantt")}</span>` }),
+            h("button", { class: "stm-viewbar-btn", html: `${icon("table", 15)}<span>${t("table")}</span>` }),
         ]);
-        footer.children[0].addEventListener("click", () => this.plugin.openKanban());
-        footer.children[1].addEventListener("click", () => this.plugin.openCalendar());
-        footer.children[2].addEventListener("click", () => this.plugin.openGantt());
-        footer.children[3].addEventListener("click", () => this.plugin.openTable());
+        viewbar.children[0].addEventListener("click", () => this.plugin.openKanban());
+        viewbar.children[1].addEventListener("click", () => this.plugin.openCalendar());
+        viewbar.children[2].addEventListener("click", () => this.plugin.openGantt());
+        viewbar.children[3].addEventListener("click", () => this.plugin.openTable());
 
-        this.root.append(header, this.filtersEl, this.searchWrap, this.quickWrap, this.listEl, footer);
+        this.root.append(header, viewbar, this.filtersEl, this.searchWrap, this.quickWrap, this.listEl);
         this.applyView();
     }
 

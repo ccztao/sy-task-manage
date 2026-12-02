@@ -4189,3 +4189,35 @@ input.stm-project-emoji {
 .stm-checkin-calendar-chip.is-success .stm-checkin-calendar-icon {
     color: var(--checkin-color, $progress);
 }
+
+.stm-viewbar {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    margin: 0 12px 8px;
+    padding: 3px;
+    border-radius: 8px;
+    background: $surface;
+}
+
+.stm-viewbar-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 27px;
+    padding: 0 4px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: $text-light;
+    font-size: 10.5px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.stm-viewbar-btn:hover {
+    background: $hover;
+    color: $text;
+}
