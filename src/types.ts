@@ -59,13 +59,20 @@ export interface Task {
 
 export type CheckinFrequency = "daily" | "weekly" | "monthly";
 
+export interface CheckinEvent {
+    at: number;
+    /** 1–5，对应非常不愉快到非常愉快 */
+    mood?: number | null;
+}
+
 export interface CheckinRecord {
     at: number;
     count: number;
     target: number;
     success: boolean;
-    /** 1–5，对应非常不愉快到非常愉快 */
+    /** 当天最近一次心情，兼容旧数据 */
     mood?: number | null;
+    events?: CheckinEvent[];
     logBlockId?: string | null;
 }
 

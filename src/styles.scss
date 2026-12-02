@@ -4304,3 +4304,17 @@ input.stm-project-emoji {
     min-width: 38px;
     padding: 0 6px;
 }
+
+.stm-checkin-calendar-moods {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    margin-left: auto;
+    padding-left: 3px;
+    overflow: hidden;
+}
+
+.stm-checkin-calendar-mood {
+    font-size: 10px;
+    line-height: 1;
+}

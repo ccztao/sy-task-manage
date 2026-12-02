@@ -119,8 +119,15 @@ export class CheckinCalendarView {
                     h("span", { text: checkin.title }),
                 ]);
                 chip.style.setProperty("--checkin-color", checkin.color || "#20b084");
-                const mood = moodOf(record?.mood);
-                if (mood) chip.append(h("span", { class: "stm-checkin-calendar-mood", text: mood.emoji }));
+                const events = record?.events?.length ? record.events : record ? [{ at: record.at, mood: record.mood }] : [];
+                if (events.length) {
+                    const badges = h("span", { class: "stm-checkin-calendar-moods" });
+                    for (const event of events) {
+                        const mood = moodOf(event.mood);
+                        badges.append(h("span", { class: "stm-checkin-calendar-mood", text: mood?.emoji || "✓" }));
+                    }
+                    chip.append(badges);
+                }
                 chip.addEventListener("click", () => this.plugin.openCheckinDialog(checkin));
                 chip.addEventListener("contextmenu", ev => {
                     ev.preventDefault();

@@ -5,7 +5,7 @@ import { h } from "../ui/dom";
 import { icon } from "../ui/icons";
 import { showMenu, menuItem } from "../ui/menu";
 import { openBoundBlock } from "../api";
-import { syncCheckinLog, removeCheckinLog, setCheckinMood } from "../integration/checkinLog";
+import { syncCheckinLog, removeCheckinLog, setCheckinMood, clearCheckinRecord } from "../integration/checkinLog";
 import { MOODS } from "../domain/mood";
 
 export class CheckinPanel {
@@ -174,13 +174,7 @@ export class CheckinPanel {
             );
             if (record) {
                 items.splice(1, 0, menuItem(t("checkinUndoToday"), "iconClose", () => {
-                    const before = this.plugin.store.getCheckin(item.id);
-                    const updated = this.plugin.store.toggleCheckin(item.id, this.today);
-                    void (async () => {
-                        if (updated && updated.records[this.today]) await syncCheckinLog(this.plugin, updated, this.today);
-                        else if (before) await removeCheckinLog(this.plugin, before, this.today);
-                        await this.plugin.store.flush();
-                    })();
+                    void clearCheckinRecord(this.plugin, item.id, this.today).then(() => this.plugin.store.flush());
                 }));
             }
             showMenu(items, pos);
@@ -196,9 +190,7 @@ export class CheckinPanel {
             ev.stopPropagation();
             openMenu({ x: ev.clientX, y: ev.clientY });
         });
-        row.append(check, main);
-        if (!done) row.append(action);
-        row.append(more);
+        row.append(check, main, action, more);
         return row;
     }
 }

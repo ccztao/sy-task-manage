@@ -12,8 +12,14 @@ function logMarkdown(checkin: Checkin, date: string, record: Checkin["records"][
     const hh = String(time.getHours()).padStart(2, "0");
     const mm = String(time.getMinutes()).padStart(2, "0");
     const result = record.success ? "成功" : "未达标";
-    const mood = record.mood ? MOODS.find(m => m.value === record.mood) : null;
-    return `> **打卡 · ${checkin.title}**\n>\n> 日期：${date}　时间：${hh}:${mm}\n>\n> 成果：${result}（${record.count}/${record.target}）${mood ? `\n>\n> 心情：${mood.emoji} ${mood.label}` : ""}${checkin.note ? `\n>\n> 备注：${checkin.note}` : ""}`;
+    const events = record.events?.length ? record.events : [{ at: record.at, mood: record.mood }];
+    const times = events.map(e => {
+        const d = new Date(e.at);
+        return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }).join("、");
+    const moods = events.map(e => e.mood).filter((x): x is number => typeof x === "number");
+    const moodLabels = [...new Set(moods)].map(value => MOODS.find(m => m.value === value)).filter(Boolean).map(m => `${m!.emoji} ${m!.label}`).join("、");
+    return `> **打卡 · ${checkin.title}**\n>\n> 日期：${date}　时间：${times}\n>\n> 成果：${result}（${record.count}/${record.target}）${moodLabels ? `\n>\n> 心情：${moodLabels}` : ""}${checkin.note ? `\n>\n> 备注：${checkin.note}` : ""}`;
 }
 
 /** 打卡后把结果写进绑定块所在文档；同一天更新同一条记录 */
@@ -67,11 +73,16 @@ export async function setCheckinRecord(
     const target = Math.max(1, checkin.target || 1);
     const nextCount = Math.max(0, Math.min(target, Math.floor(count)));
     const previous = checkin.records[date];
+    const now = Date.now();
+    const events = (previous?.events || []).slice(0, nextCount);
+    while (events.length < nextCount) events.push({ at: now, mood: null });
     const record = {
-        at: Date.now(),
+        at: now,
         count: nextCount,
         target,
         success: successOverride ?? nextCount >= target,
+        mood: previous?.mood || null,
+        events,
         logBlockId: previous?.logBlockId || null,
     };
     plugin.store.updateCheckin(checkin.id, { records: { ...checkin.records, [date]: record } });
@@ -84,12 +95,32 @@ export async function setCheckinMood(plugin: STMPlugin, checkinId: string, date:
     const checkin = plugin.store.getCheckin(checkinId);
     if (!checkin || mood < 1 || mood > 5) return;
     const previous = checkin.records[date];
-    const record = previous
-        ? { ...previous, mood }
-        : { at: Date.now(), count: 0, target: Math.max(1, checkin.target || 1), success: false, logBlockId: null, mood };
+    const now = Date.now();
+    let record;
+    if (previous) {
+        const events = previous.events?.length ? [...previous.events] : [{ at: previous.at, mood: null }];
+        events[events.length - 1] = { ...events[events.length - 1], mood };
+        record = { ...previous, mood, events };
+    } else {
+        record = { at: now, count: 0, target: Math.max(1, checkin.target || 1), success: false, mood, events: [], logBlockId: null };
+    }
     plugin.store.updateCheckin(checkin.id, { records: { ...checkin.records, [date]: record } });
     const updated = plugin.store.getCheckin(checkin.id);
     if (updated) await syncCheckinLog(plugin, updated, date);
+}
+
+export async function clearCheckinRecord(plugin: STMPlugin, checkinId: string, date: string): Promise<void> {
+    const checkin = plugin.store.getCheckin(checkinId);
+    const record = checkin?.records[date];
+    if (!checkin) return;
+    plugin.store.clearCheckin(checkin.id, date);
+    if (record?.logBlockId) {
+        try {
+            await deleteBlock(record.logBlockId);
+        } catch {
+            /* ignore */
+        }
+    }
 }
 
 export async function removeCheckinLog(plugin: STMPlugin, checkin: Checkin, date: string): Promise<void> {

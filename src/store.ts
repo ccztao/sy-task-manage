@@ -113,17 +113,25 @@ function normalizeCheckinRecords(raw: any): Record<string, import("./types").Che
     if (!raw || typeof raw !== "object") return out;
     for (const [date, value] of Object.entries(raw)) {
         if (typeof value === "number") {
-            out[date] = { at: value, count: 1, target: 1, success: true, logBlockId: null };
+            out[date] = { at: value, count: 1, target: 1, success: true, mood: null, events: [{ at: value }], logBlockId: null };
         } else if (value && typeof value === "object") {
             const v = value as any;
             const target = typeof v.target === "number" && v.target > 0 ? v.target : 1;
             const count = typeof v.count === "number" && v.count > 0 ? v.count : 1;
+            const mood = typeof v.mood === "number" && v.mood >= 1 && v.mood <= 5 ? v.mood : null;
+            const events = Array.isArray(v.events) && v.events.length
+                ? v.events.filter((e: any) => e && typeof e.at === "number").map((e: any) => ({
+                    at: e.at,
+                    mood: typeof e.mood === "number" && e.mood >= 1 && e.mood <= 5 ? e.mood : null,
+                }))
+                : Array.from({ length: count }, (_, i) => ({ at: typeof v.at === "number" ? v.at : Date.now(), mood: i === count - 1 ? mood : null }));
             out[date] = {
                 at: typeof v.at === "number" ? v.at : Date.now(),
                 count,
                 target,
                 success: typeof v.success === "boolean" ? v.success : count >= target,
-                mood: typeof v.mood === "number" && v.mood >= 1 && v.mood <= 5 ? v.mood : null,
+                mood,
+                events,
                 logBlockId: v.logBlockId || null,
             };
         }
@@ -255,6 +263,14 @@ export class Store {
         return next;
     }
 
+    clearCheckin(id: string, date: string): Checkin | undefined {
+        const checkin = this.getCheckin(id);
+        if (!checkin) return undefined;
+        const records = { ...checkin.records };
+        delete records[date];
+        return this.updateCheckin(id, { records });
+    }
+
     deleteCheckin(id: string): void {
         this.checkins = this.checkins.filter(c => c.id !== id);
         this.markDirty("checkins");
@@ -267,13 +283,13 @@ export class Store {
         const records = { ...checkin.records };
         const target = Math.max(1, checkin.target || 1);
         const current = records[date];
+        const now = Date.now();
         if (!current) {
-            records[date] = { at: Date.now(), count: 1, target, success: target <= 1 };
-        } else if (!current.success) {
-            const count = (current.count || 0) + 1;
-            records[date] = { ...current, count, target, at: Date.now(), success: count >= target };
+            records[date] = { at: now, count: 1, target, success: target <= 1, events: [{ at: now, mood: null }] };
         } else {
-            delete records[date];
+            const count = (current.count || 0) + 1;
+            const events = [...(current.events || []), { at: now, mood: null }];
+            records[date] = { ...current, count, target, at: now, success: count >= target, events };
         }
         return this.updateCheckin(id, { records });
     }
