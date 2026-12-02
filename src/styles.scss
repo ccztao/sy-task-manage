@@ -4121,11 +4121,11 @@ input.stm-project-emoji {
 
 .stm-checkin-swatch {
     position: relative;
-    width: 42px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     padding: 0;
     border: 2px solid transparent;
-    border-radius: 7px;
+    border-radius: 50%;
     background: var(--swatch);
     cursor: pointer;
 }

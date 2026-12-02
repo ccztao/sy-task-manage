@@ -19,7 +19,7 @@ function logMarkdown(checkin: Checkin, date: string, record: Checkin["records"][
     }).join("、");
     const moods = events.map(e => e.mood).filter((x): x is number => typeof x === "number");
     const moodLabels = [...new Set(moods)].map(value => MOODS.find(m => m.value === value)).filter(Boolean).map(m => `${m!.emoji} ${m!.label}`).join("、");
-    return `> **打卡 · ${checkin.title}**\n>\n> 日期：${date}　时间：${times}\n>\n> 成果：${result}（${record.count}/${record.target}${checkin.unit || "次"}）${moodLabels ? `\n>\n> 心情：${moodLabels}` : ""}${checkin.note ? `\n>\n> 备注：${checkin.note}` : ""}`;
+    return `> **打卡 · ${checkin.title}**\n>\n> 日期：${date}　时间：${times}\n>\n> 成果：${result}（第 ${record.count} 轮 · 目标 ${record.target}${checkin.unit || "次"}）${moodLabels ? `\n>\n> 心情：${moodLabels}` : ""}${checkin.note ? `\n>\n> 备注：${checkin.note}` : ""}`;
 }
 
 /** 打卡后把结果写进绑定块所在文档；同一天更新同一条记录 */
@@ -71,7 +71,7 @@ export async function setCheckinRecord(
     const checkin = plugin.store.getCheckin(checkinId);
     if (!checkin) return;
     const target = Math.max(1, checkin.target || 1);
-    const nextCount = Math.max(0, Math.min(target, Math.floor(count)));
+    const nextCount = Math.max(0, Math.floor(count));
     const previous = checkin.records[date];
     const now = Date.now();
     const events = (previous?.events || []).slice(0, nextCount);
@@ -80,7 +80,7 @@ export async function setCheckinRecord(
         at: now,
         count: nextCount,
         target,
-        success: successOverride ?? nextCount >= target,
+        success: successOverride ?? nextCount > 0,
         mood: previous?.mood || null,
         events,
         logBlockId: previous?.logBlockId || null,

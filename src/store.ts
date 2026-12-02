@@ -287,11 +287,11 @@ export class Store {
         const current = records[date];
         const now = Date.now();
         if (!current) {
-            records[date] = { at: now, count: 1, target, success: target <= 1, events: [{ at: now, mood: null }] };
+            records[date] = { at: now, count: 1, target, success: true, events: [{ at: now, mood: null }] };
         } else {
             const count = (current.count || 0) + 1;
             const events = [...(current.events || []), { at: now, mood: null }];
-            records[date] = { ...current, count, target, at: now, success: count >= target, events };
+            records[date] = { ...current, count, target, at: now, success: true, events };
         }
         return this.updateCheckin(id, { records });
     }

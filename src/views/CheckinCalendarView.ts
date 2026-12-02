@@ -109,7 +109,7 @@ export class CheckinCalendarView {
             for (const checkin of active) {
                 const record = checkin.records[key];
                 if (!record && !dueOn(checkin, date)) continue;
-                const state = record?.success ? "success" : record ? "partial" : (key < today ? "missed" : "pending");
+                const state = record?.success ? "success" : record?.count ? "partial" : (record || key < today ? "missed" : "pending");
                 const chip = h("button", {
                     class: `stm-checkin-calendar-chip is-${state}`,
                     title: `${checkin.title}${record ? ` · ${record.count}/${record.target}` : ""}`,
@@ -148,13 +148,13 @@ export class CheckinCalendarView {
         const partial = target > 1 ? target - 1 : 0;
         showMenu([
             menuItem(t("checkinSuccess"), "iconCheck", () => {
-                void setCheckinRecord(this.plugin, checkin.id, date, target, true);
+                void setCheckinRecord(this.plugin, checkin.id, date, 1, true);
             }),
             menuItem(t("checkinFailed"), "iconClose", () => {
                 void setCheckinRecord(this.plugin, checkin.id, date, 0, false);
             }),
             menuItem(t("checkinPartial"), "iconClock", () => {
-                void setCheckinRecord(this.plugin, checkin.id, date, partial, false);
+                void setCheckinRecord(this.plugin, checkin.id, date, 1, false);
             }),
             { label: "-" } as any,
             menuItem(t("checkinEditData"), "iconEdit", () => this.openDataDialog(checkin, date)),
@@ -180,7 +180,7 @@ export class CheckinCalendarView {
         el.querySelector('[data-act="cancel"]')?.addEventListener("click", () => dialog.destroy());
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => {
             const count = Number(el.querySelector<HTMLInputElement>("[data-checkin-count]")?.value || 0);
-            void setCheckinRecord(this.plugin, checkin.id, date, count, count >= (checkin.target || 1));
+            void setCheckinRecord(this.plugin, checkin.id, date, count, count > 0);
             dialog.destroy();
         });
     }

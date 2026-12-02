@@ -19,7 +19,7 @@ export class CheckinDialog {
             content: `<div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("checkinTitlePlaceholder")}" value="${escapeHtml(c?.title || "")}" spellcheck="false">
   <div class="stm-form-grid">
-    <label class="stm-field stm-field-full"><span>${t("checkinColor")}</span><div class="stm-checkin-color-row">${["#20b084", "#4C7EF3", "#E08A45", "#7C5CF3", "#E2604A", "#2AA198"].map(color => `<button type="button" class="stm-checkin-swatch${(c?.color || "#20b084") === color ? " is-active" : ""}" data-color="${color}" style="--swatch:${color}" title="${color}"><span class="stm-checkin-swatch-check">✓</span></button>`).join("")}<label class="stm-checkin-custom"><input type="color" data-checkin-color value="${c?.color || "#20b084"}"><span>${t("checkinCustomColor")}</span></label></div></label>
+    <label class="stm-field stm-field-full"><span>${t("checkinColor")}</span><div class="stm-checkin-color-row">${["#20b084", "#4C7EF3", "#E08A45", "#7C5CF3", "#E2604A", "#2AA198"].map(color => `<button type="button" class="stm-checkin-swatch${(c?.color || "#20b084").toLowerCase() === color.toLowerCase() ? " is-active" : ""}" data-color="${color}" style="--swatch:${color}" title="${color}"><span class="stm-checkin-swatch-check">✓</span></button>`).join("")}<label class="stm-checkin-custom"><input type="color" data-checkin-color value="${c?.color || "#20b084"}"><span>${t("checkinCustomColor")}</span></label></div></label>
     <label class="stm-field"><span>${t("checkinTarget")}</span><input class="b3-text-field" type="number" min="1" max="99" data-checkin-target value="${c?.target || 1}"></label>
     <label class="stm-field"><span>${t("checkinUnit")}</span><div class="stm-checkin-unit-control">
       <select class="b3-select" data-checkin-unit-select>${["次", "个", "公里", "分钟", "小时", "页", "杯"].map(u => `<option value="${u}" ${(c?.unit || "次") === u ? "selected" : ""}>${u}</option>`).join("")}<option value="__custom__" ${!(["次", "个", "公里", "分钟", "小时", "页", "杯"].includes(c?.unit || "次")) ? "selected" : ""}>${t("checkinUnitOther")}</option></select>
@@ -61,10 +61,10 @@ export class CheckinDialog {
             this.dialog?.destroy();
         });
         const colorInput = el.querySelector<HTMLInputElement>("[data-checkin-color]");
-        const presetColors = ["#20b084", "#4C7EF3", "#E08A45", "#7C5CF3", "#E2604A", "#2AA198"];
+        const presetColors = ["#20b084", "#4c7ef3", "#e08a45", "#7c5cf3", "#e2604a", "#2aa198"];
         const syncColorActive = () => {
-            el.querySelectorAll<HTMLElement>("[data-color]").forEach(btn => btn.classList.toggle("is-active", btn.dataset.color === colorInput?.value));
-            el.querySelector<HTMLElement>(".stm-checkin-custom")?.classList.toggle("is-active", !presetColors.includes(colorInput?.value || ""));
+            el.querySelectorAll<HTMLElement>("[data-color]").forEach(btn => btn.classList.toggle("is-active", btn.dataset.color?.toLowerCase() === colorInput?.value.toLowerCase()));
+            el.querySelector<HTMLElement>(".stm-checkin-custom")?.classList.toggle("is-active", !presetColors.includes((colorInput?.value || "").toLowerCase()));
         };
         el.querySelectorAll<HTMLElement>("[data-color]").forEach(btn => {
             btn.addEventListener("click", () => {

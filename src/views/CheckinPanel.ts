@@ -120,11 +120,15 @@ export class CheckinPanel {
             streak++;
             cursor.setDate(cursor.getDate() - 1);
         }
+        const targetLabel = `${item.target || 1}${item.unit || "次"}`;
         if (record) {
             meta.append(h("span", {
                 class: `stm-checkin-progress${done ? " is-done" : ""}`,
-                text: `${record.count}/${record.target || item.target || 1}${item.unit || "次"}`,
+                text: `${record.count} 轮 · 目标 ${targetLabel}`,
+                title: t("checkinTarget"),
             }));
+        } else {
+            meta.append(h("span", { class: "stm-checkin-progress", text: `目标 ${targetLabel}` }));
         }
         if (streak > 0) meta.append(h("span", { class: "stm-checkin-streak", text: t("checkinStreak", streak) }));
         const moodRow = h("span", { class: "stm-checkin-moods" });
