@@ -4221,3 +4221,27 @@ input.stm-project-emoji {
     background: $hover;
     color: $text;
 }
+
+.stm-checkin-mood {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 5px;
+    border: 1px solid $border;
+    border-radius: 999px;
+    background: transparent;
+    color: $text-light;
+    font-size: 10px;
+    cursor: pointer;
+}
+
+.stm-checkin-mood.has-mood {
+    border-color: $border;
+    background: $surface;
+    color: $text;
+}
+
+.stm-checkin-calendar-mood {
+    flex: none;
+    font-size: 10px;
+}

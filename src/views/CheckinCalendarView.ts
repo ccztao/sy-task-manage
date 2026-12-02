@@ -6,6 +6,7 @@ import { h } from "../ui/dom";
 import { icon } from "../ui/icons";
 import { showMenu, menuItem } from "../ui/menu";
 import { setCheckinRecord } from "../integration/checkinLog";
+import { moodOf } from "../domain/mood";
 
 const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 
@@ -118,6 +119,8 @@ export class CheckinCalendarView {
                     h("span", { text: checkin.title }),
                 ]);
                 chip.style.setProperty("--checkin-color", checkin.color || "#20b084");
+                const mood = moodOf(record?.mood);
+                if (mood) chip.append(h("span", { class: "stm-checkin-calendar-mood", text: mood.emoji }));
                 chip.addEventListener("click", () => this.plugin.openCheckinDialog(checkin));
                 chip.addEventListener("contextmenu", ev => {
                     ev.preventDefault();
@@ -187,6 +190,9 @@ export class CheckinCalendarView {
             streak++;
             cursor.setDate(cursor.getDate() - 1);
         }
+        const moods = dates.map(d => checkin.records[d]?.mood).filter((x): x is number => typeof x === "number");
+        const average = moods.length ? moods.reduce((a, b) => a + b, 0) / moods.length : 0;
+        const averageMood = moods.length ? moodOf(Math.round(average)) : null;
         new Dialog({
             title: `${t("checkinStats")} · ${checkin.title}`,
             width: "360px",
@@ -195,7 +201,7 @@ export class CheckinCalendarView {
     <div class="stm-stat-card"><div class="stm-stat-label">${t("checkinTotalDays")}</div><div class="stm-stat-value">${dates.length}</div></div>
     <div class="stm-stat-card is-green"><div class="stm-stat-label">${t("checkinSuccessDays")}</div><div class="stm-stat-value">${success}</div></div>
   </div>
-  <div class="stm-stat-sub">${t("checkinCurrentStreak", streak)}</div>
+  <div class="stm-stat-sub">${t("checkinCurrentStreak", streak)}${averageMood ? ` · ${t("checkinAverageMood")} ${averageMood.emoji} ${average.toFixed(1)}` : ""}</div>
 </div>`,
         });
     }

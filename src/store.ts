@@ -123,6 +123,7 @@ function normalizeCheckinRecords(raw: any): Record<string, import("./types").Che
                 count,
                 target,
                 success: typeof v.success === "boolean" ? v.success : count >= target,
+                mood: typeof v.mood === "number" && v.mood >= 1 && v.mood <= 5 ? v.mood : null,
                 logBlockId: v.logBlockId || null,
             };
         }

@@ -1,5 +1,6 @@
 import type STMPlugin from "../index";
 import type { Checkin } from "../types";
+import { MOODS } from "../domain/mood";
 import { api, deleteBlock, getBlockRow, getChildBlocks, insertBlock } from "../api";
 
 function stripAttrs(markdown: string): string {
@@ -11,7 +12,8 @@ function logMarkdown(checkin: Checkin, date: string, record: Checkin["records"][
     const hh = String(time.getHours()).padStart(2, "0");
     const mm = String(time.getMinutes()).padStart(2, "0");
     const result = record.success ? "成功" : "未达标";
-    return `> **打卡 · ${checkin.title}**\n>\n> 日期：${date}　时间：${hh}:${mm}\n>\n> 成果：${result}（${record.count}/${record.target}）${checkin.note ? `\n>\n> 备注：${checkin.note}` : ""}`;
+    const mood = record.mood ? MOODS.find(m => m.value === record.mood) : null;
+    return `> **打卡 · ${checkin.title}**\n>\n> 日期：${date}　时间：${hh}:${mm}\n>\n> 成果：${result}（${record.count}/${record.target}）${mood ? `\n>\n> 心情：${mood.emoji} ${mood.label}` : ""}${checkin.note ? `\n>\n> 备注：${checkin.note}` : ""}`;
 }
 
 /** 打卡后把结果写进绑定块所在文档；同一天更新同一条记录 */
@@ -72,6 +74,19 @@ export async function setCheckinRecord(
         success: successOverride ?? nextCount >= target,
         logBlockId: previous?.logBlockId || null,
     };
+    plugin.store.updateCheckin(checkin.id, { records: { ...checkin.records, [date]: record } });
+    const updated = plugin.store.getCheckin(checkin.id);
+    if (updated) await syncCheckinLog(plugin, updated, date);
+}
+
+/** 更新某天的心情，不改变打卡次数/成功状态 */
+export async function setCheckinMood(plugin: STMPlugin, checkinId: string, date: string, mood: number): Promise<void> {
+    const checkin = plugin.store.getCheckin(checkinId);
+    if (!checkin || mood < 1 || mood > 5) return;
+    const previous = checkin.records[date];
+    const record = previous
+        ? { ...previous, mood }
+        : { at: Date.now(), count: 0, target: Math.max(1, checkin.target || 1), success: false, logBlockId: null, mood };
     plugin.store.updateCheckin(checkin.id, { records: { ...checkin.records, [date]: record } });
     const updated = plugin.store.getCheckin(checkin.id);
     if (updated) await syncCheckinLog(plugin, updated, date);

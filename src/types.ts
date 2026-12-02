@@ -64,6 +64,8 @@ export interface CheckinRecord {
     count: number;
     target: number;
     success: boolean;
+    /** 1–5，对应非常不愉快到非常愉快 */
+    mood?: number | null;
     logBlockId?: string | null;
 }
 
