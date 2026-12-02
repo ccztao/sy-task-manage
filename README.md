@@ -11,7 +11,7 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 - **Check-ins** — a Check-in tab with daily/weekly/monthly frequency, interval, target count, start/end dates, streaks and a 7-day history.
 - **Check-in calendar** — a separate calendar, independent of the task calendar. Right-click to mark success, failure or partial completion, edit the day's data or view statistics.
 - **Check-in document log** — when a block is bound, each check-in writes time, success/not-met and count into the document.
-- **Check-in colors, units & mood** — preset or custom colors, target units (times/reps/km/minutes, etc.), plus five mood levels from very unpleasant to very pleasant; moods are written to the document and included in average-mood statistics. Multiple check-ins per day are supported, and the calendar shows each mood/completion marker in sequence.
+- **Check-in colors, units & mood** — circular preset or custom colors, target units (times/reps/km/minutes, etc.), plus five mood levels from very unpleasant to very pleasant; moods are written to the document and included in average-mood statistics. Multiple check-ins per day are supported, and the calendar shows each mood/completion marker in sequence.
 - **Mankeep birthdays & anniversaries** — read from Mankeep and repeat yearly; choose whether they appear in calendar, kanban, table or Gantt.
 - **Block picker** — search blocks, paste IDs/references, create a heading and bind it, or create a document and bind it.
 - **UI cleanup** — settings moved to the marketplace plugin card; Check-in is a separate sidebar icon that can be hidden in Settings; progress UI unified.
@@ -67,7 +67,7 @@ Tasks are bound to document blocks. Document, calendar, kanban, table and Gantt 
 - **Reminders** — on time, 5/10/15/30 minutes before, or 1/2 hours before; in-app feedback plus a system notification attempt. Catch-up after long periods offline is limited.
 - **Pomodoro** — 25-minute focus sessions with automatic 5/15-minute breaks, pause/resume and per-task counts.
 - **Statistics** — task, project and pomodoro summaries; task-completion and pomodoro heatmaps support 30 days, 90 days, 6 months and 12 months, default to 12 months, and can be filtered by project.
-- **Check-ins** — a separate Check-in sidebar icon with daily/weekly/monthly frequency, interval, target count, start/end dates, streaks, a 7-day history and optional block binding; a separate Check-in calendar is included. The sidebar can be disabled in Settings.
+- **Check-ins** — a separate Check-in sidebar icon with daily/weekly/monthly frequency, interval, target quantity per round and unit, start/end dates, streaks, a 7-day history and optional block binding; one click completes one round; a separate Check-in calendar is included. The sidebar can be disabled in Settings.
 - **Mankeep birthdays & anniversaries** — read birthdays and anniversaries from Mankeep and repeat them yearly; choose whether they appear in calendar, kanban, table or Gantt in Settings.
 - **Repeating tasks** — daily, weekly, monthly or yearly with interval and end date.
 
