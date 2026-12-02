@@ -4299,3 +4299,8 @@ input.stm-project-emoji {
     color: $progress;
     cursor: default;
 }
+
+.stm-checkin-action {
+    min-width: 38px;
+    padding: 0 6px;
+}

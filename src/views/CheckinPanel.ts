@@ -102,10 +102,9 @@ export class CheckinPanel {
             })();
         };
         const action = h("button", {
-            class: `stm-checkin-action${done ? " is-done" : ""}`,
-            text: done ? t("checkinDone") : t("checkinAction"),
+            class: "stm-checkin-action",
+            text: t("checkinAction"),
         });
-        action.disabled = done;
         action.addEventListener("click", ev => {
             ev.stopPropagation();
             checkinNow();
@@ -197,7 +196,9 @@ export class CheckinPanel {
             ev.stopPropagation();
             openMenu({ x: ev.clientX, y: ev.clientY });
         });
-        row.append(check, main, action, more);
+        row.append(check, main);
+        if (!done) row.append(action);
+        row.append(more);
         return row;
     }
 }
