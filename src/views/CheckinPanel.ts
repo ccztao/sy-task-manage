@@ -6,7 +6,7 @@ import { icon } from "../ui/icons";
 import { showMenu, menuItem } from "../ui/menu";
 import { openBoundBlock } from "../api";
 import { syncCheckinLog, removeCheckinLog, setCheckinMood } from "../integration/checkinLog";
-import { MOODS, moodOf } from "../domain/mood";
+import { MOODS } from "../domain/mood";
 
 export class CheckinPanel {
     private root: HTMLElement;
@@ -120,20 +120,20 @@ export class CheckinPanel {
             }));
         }
         if (streak > 0) meta.append(h("span", { class: "stm-checkin-streak", text: t("checkinStreak", streak) }));
-        const mood = moodOf(record?.mood);
-        const moodBtn = h("button", {
-            class: `stm-checkin-mood${mood ? " has-mood" : ""}`,
-            title: t("checkinMood"),
-            text: mood ? `${mood.emoji} ${mood.label}` : t("checkinMood"),
-        });
-        moodBtn.addEventListener("click", ev => {
-            ev.stopPropagation();
-            const rect = moodBtn.getBoundingClientRect();
-            showMenu(MOODS.map(m => menuItem(`${m.emoji} ${m.label}`, "iconEmoji", () => {
-                void setCheckinMood(this.plugin, item.id, this.today, m.value);
-            })), { x: rect.left, y: rect.bottom });
-        });
-        meta.append(moodBtn);
+        const moodRow = h("span", { class: "stm-checkin-moods" });
+        for (const mood of MOODS) {
+            const btn = h("button", {
+                class: `stm-checkin-mood${record?.mood === mood.value ? " is-active" : ""}`,
+                title: mood.label,
+                text: mood.emoji,
+            });
+            btn.addEventListener("click", ev => {
+                ev.stopPropagation();
+                void setCheckinMood(this.plugin, item.id, this.today, mood.value).then(() => this.plugin.store.flush());
+            });
+            moodRow.append(btn);
+        }
+        meta.append(moodRow);
         const dots = h("span", { class: "stm-checkin-dots" });
         for (let i = 6; i >= 0; i--) {
             const d = new Date(`${this.today}T12:00:00`);

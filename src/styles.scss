@@ -4245,3 +4245,29 @@ input.stm-project-emoji {
     flex: none;
     font-size: 10px;
 }
+
+.stm-checkin-moods {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+}
+
+.stm-checkin-mood {
+    width: 17px;
+    height: 17px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: transparent;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.55;
+}
+
+.stm-checkin-mood:hover,
+.stm-checkin-mood.is-active {
+    opacity: 1;
+    border-color: $border;
+    background: $surface;
+}
