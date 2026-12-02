@@ -84,6 +84,8 @@ export interface Checkin {
     blockId: string | null;
     docId: string | null;
     target: number;
+    /** 目标单位，如 个、公里、分钟、页 */
+    unit: string;
     frequency: CheckinFrequency;
     interval: number;
     startDate: string | null;

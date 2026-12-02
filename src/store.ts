@@ -96,6 +96,7 @@ function normalizeCheckins(raw: any): Checkin[] {
             blockId: c.blockId || null,
             docId: c.docId || null,
             target: typeof c.target === "number" && c.target > 0 ? Math.floor(c.target) : 1,
+            unit: typeof c.unit === "string" && c.unit.trim() ? c.unit.trim() : "次",
             frequency: ["daily", "weekly", "monthly"].includes(c.frequency) ? c.frequency : "daily",
             interval: typeof c.interval === "number" && c.interval > 0 ? Math.floor(c.interval) : 1,
             startDate: c.startDate || null,
@@ -226,7 +227,7 @@ export class Store {
         return this.checkins.find(c => c.id === id);
     }
 
-    createCheckin(input: { title: string; note?: string; blockId?: string | null; docId?: string | null; target?: number; frequency?: Checkin["frequency"]; interval?: number; startDate?: string | null; endDate?: string | null; color?: string }): Checkin {
+    createCheckin(input: { title: string; note?: string; blockId?: string | null; docId?: string | null; target?: number; unit?: string; frequency?: Checkin["frequency"]; interval?: number; startDate?: string | null; endDate?: string | null; color?: string }): Checkin {
         const now = Date.now();
         const maxSort = this.checkins.reduce((m, c) => Math.max(m, c.sort || 0), 0);
         const checkin: Checkin = {
@@ -237,6 +238,7 @@ export class Store {
             blockId: input.blockId || null,
             docId: input.docId || null,
             target: input.target && input.target > 0 ? input.target : 1,
+            unit: input.unit?.trim() || "次",
             frequency: input.frequency || "daily",
             interval: input.interval && input.interval > 0 ? input.interval : 1,
             startDate: input.startDate || null,

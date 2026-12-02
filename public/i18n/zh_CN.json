@@ -410,5 +410,7 @@
   "checkinAction": "打卡",
   "checkinDone": "已完成",
   "checkinUndoToday": "取消今日打卡",
-  "checkinAgain": "再打卡"
+  "checkinAgain": "再打卡",
+  "checkinUnit": "单位",
+  "checkinUnitPlaceholder": "次 / 个 / 公里 / 分钟"
 }

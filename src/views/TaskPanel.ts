@@ -340,7 +340,7 @@ export class TaskPanel {
         if (record) {
             meta.append(h("span", {
                 class: `stm-checkin-progress${done ? " is-done" : ""}`,
-                text: `${record.count}/${record.target || item.target || 1}`,
+                text: `${record.count}/${record.target || item.target || 1}${item.unit || "次"}`,
             }));
         }
         if (streak > 0) meta.append(h("span", { class: "stm-checkin-streak", text: t("checkinStreak", streak) }));

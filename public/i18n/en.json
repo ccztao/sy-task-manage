@@ -410,5 +410,7 @@
   "checkinAction": "Check in",
   "checkinDone": "Done",
   "checkinUndoToday": "Undo today",
-  "checkinAgain": "Check in again"
+  "checkinAgain": "Check in again",
+  "checkinUnit": "Unit",
+  "checkinUnitPlaceholder": "times / reps / km / min"
 }

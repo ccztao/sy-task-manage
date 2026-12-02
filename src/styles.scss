@@ -4140,18 +4140,37 @@ input.stm-project-emoji {
 }
 
 .stm-checkin-swatch {
-    width: 24px;
-    height: 24px;
+    position: relative;
+    width: 42px;
+    height: 26px;
     padding: 0;
     border: 2px solid transparent;
-    border-radius: 50%;
+    border-radius: 7px;
     background: var(--swatch);
     cursor: pointer;
 }
 
 .stm-checkin-swatch.is-active {
     border-color: $text;
-    box-shadow: 0 0 0 2px $bg inset;
+    box-shadow: 0 0 0 2px $bg;
+}
+
+.stm-checkin-swatch.is-active::after {
+    content: "✓";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.stm-checkin-custom.is-active {
+    border-color: $text;
+    background: $surface;
 }
 
 .stm-checkin-custom {
@@ -4255,23 +4274,30 @@ input.stm-project-emoji {
 }
 
 .stm-checkin-mood {
-    width: 17px;
-    height: 17px;
+    width: 18px;
+    height: 18px;
     padding: 0;
-    border: 1px solid transparent;
+    border: none;
     border-radius: 50%;
     background: transparent;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1;
     cursor: pointer;
-    opacity: 0.55;
+    opacity: 0.35;
+    filter: grayscale(0.35);
+    transition: opacity 0.12s ease, transform 0.12s ease;
 }
 
-.stm-checkin-mood:hover,
+.stm-checkin-mood:hover {
+    opacity: 0.75;
+}
+
 .stm-checkin-mood.is-active {
     opacity: 1;
-    border-color: $border;
-    background: $surface;
+    filter: none;
+    transform: scale(1.08);
+    background: transparent;
+    border: none;
 }
 
 .stm-check-status {
