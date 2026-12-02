@@ -116,7 +116,7 @@ export class CheckinCalendarView {
                 }, [
                     h("span", { class: "stm-checkin-calendar-dot" }),
                     h("span", { class: "stm-checkin-calendar-icon", html: icon(record?.success ? "check" : "clock", 9) }),
-                    h("span", { text: checkin.title }),
+                    h("span", { class: "stm-checkin-calendar-title", text: checkin.title }),
                 ]);
                 chip.style.setProperty("--checkin-color", checkin.color || "#20b084");
                 const events = record?.events?.length ? record.events : record ? [{ at: record.at, mood: record.mood }] : [];
