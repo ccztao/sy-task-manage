@@ -6,21 +6,31 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.1
+## What's new in 0.3.2
 
-- **Check-ins** — a Check-in tab with daily/weekly/monthly frequency, interval, target count, start/end dates, streaks and a 7-day history.
-- **Check-in calendar** — a separate calendar, independent of the task calendar. Right-click to mark success, failure or partial completion, edit the day's data or view statistics.
-- **Check-in document log** — when a block is bound, each check-in writes time, success/not-met and count into the document.
-- **Check-in colors, units & mood** — circular preset or custom colors, target units (times/reps/km/minutes, etc.), plus five mood levels from very unpleasant to very pleasant; moods are written to the document and included in average-mood statistics. Multiple check-ins per day are supported, and the calendar shows each mood/completion marker in sequence.
-- **Mankeep birthdays & anniversaries** — read from Mankeep and repeat yearly; choose whether they appear in calendar, kanban, table or Gantt.
-- **Block picker** — search blocks, paste IDs/references, create a heading and bind it, or create a document and bind it.
-- **UI cleanup** — settings moved to the marketplace plugin card; Check-in is a separate sidebar icon that can be hidden in Settings; progress UI unified.
+- **Check-ins in their own sidebar** — the task sidebar keeps Tasks/Projects; Check-in has a separate icon and can be shown or hidden in Settings.
+- **Round-based check-ins** — target 10 push-ups, 5 km, 30 minutes, etc. One click completes one round; "Check in again" starts another.
+- **Multiple check-ins and moods** — multiple check-ins per day, each with its own mood; the Check-in calendar shows every mood/completion marker in sequence.
+- **Check-in calendar** — separate from the task calendar; chips are filled with the habit color; right-click for success/failure/partial, edit the day or view statistics.
+- **Linked document** — right-click to open the linked document; check-ins write time, round, target and mood into the document.
+- **Colors and units** — circular color picker with a selected check; unit dropdown (times/reps/km/minutes) with custom input.
+- **Layout** — view switcher moved to the top of the task sidebar; settings remain on the marketplace plugin card.
+
+<details>
+<summary>What's new in 0.3.1</summary>
+
+- **Mankeep birthdays & anniversaries** — yearly birthdays and anniversaries with per-view visibility.
+- **Block picker** — block search, IDs/references, new heading or new document binding.
+- **Subtasks and settings** — H5/H6 parent conversion, grouped settings, marketplace settings entry.
+- **Check-in basics** — calendar, daily records, document log and colors.
+
+</details>
 
 ## Quick start
 
 1. **Install** — search for “Task Manager” in the SiYuan marketplace, install and enable it. A task icon appears in the sidebar.
 2. **Create** — use quick add in the sidebar, or click `+` for all fields; you can also use **Block menu → Plugins → Set as task** in a document.
-3. **Switch views** — use the bottom bar to open Kanban, Calendar, Gantt or Table.
+3. **Switch views** — use the top view switcher to open Kanban, Calendar, Gantt or Table.
 
 > Quick add only creates a task. Use `+` when you need a project, note or document binding.
 
