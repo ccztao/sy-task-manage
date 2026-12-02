@@ -405,5 +405,9 @@
   "settingCheckinDock": "显示「打卡」侧栏",
   "settingCheckinDockDesc": "在左侧停靠栏显示独立的打卡面板和打卡日历入口（切换后需重启思源）",
   "checkinMood": "心情",
-  "checkinAverageMood": "平均心情"
+  "checkinAverageMood": "平均心情",
+  "openAssociatedDoc": "打开关联文档",
+  "checkinAction": "打卡",
+  "checkinDone": "已完成",
+  "checkinUndoToday": "取消今日打卡"
 }

@@ -86,14 +86,13 @@ export class CheckinPanel {
         const row = h("div", { class: "stm-item stm-checkin-row", dataset: { id: item.id } });
         const record = item.records[this.today];
         const done = !!record?.success;
-        const check = h("button", {
-            class: `stm-check${done ? " is-checked" : ""}${record && !done ? " is-partial" : ""}`,
-            attrs: { "aria-label": t("toggleCheckin") },
+        const check = h("span", {
+            class: `stm-check stm-check-status${done ? " is-checked" : ""}${record && !done ? " is-partial" : ""}`,
+            attrs: { "aria-label": done ? t("checkinDone") : t("checkinMood") },
             html: icon("check", 12),
         });
         check.style.setProperty("--checkin-color", item.color || "#20b084");
-        check.addEventListener("click", ev => {
-            ev.stopPropagation();
+        const checkinNow = () => {
             const before = this.plugin.store.getCheckin(item.id);
             const updated = this.plugin.store.toggleCheckin(item.id, this.today);
             void (async () => {
@@ -101,6 +100,15 @@ export class CheckinPanel {
                 else if (before) await removeCheckinLog(this.plugin, before, this.today);
                 await this.plugin.store.flush();
             })();
+        };
+        const action = h("button", {
+            class: `stm-checkin-action${done ? " is-done" : ""}`,
+            text: done ? t("checkinDone") : t("checkinAction"),
+        });
+        action.disabled = done;
+        action.addEventListener("click", ev => {
+            ev.stopPropagation();
+            checkinNow();
         });
         const main = h("div", { class: "stm-item-main" });
         const title = h("div", { class: "stm-item-title", text: item.title });
@@ -152,20 +160,44 @@ export class CheckinPanel {
             meta.append(link);
         }
         main.append(meta);
-        const more = h("button", { class: "stm-icon-btn", html: icon("more", 16), title: t("more") });
-        more.addEventListener("click", ev => {
-            ev.stopPropagation();
-            const rect = more.getBoundingClientRect();
-            showMenu([
+        const openMenu = (pos: { x: number; y: number }) => {
+            const items = [];
+            if (item.blockId) {
+                items.push(menuItem(t("openAssociatedDoc"), "iconOpen", () => openBoundBlock(this.plugin.app, item.blockId!)));
+            }
+            items.push(
                 menuItem(t("edit"), "iconEdit", () => this.plugin.openCheckinDialog(item)),
                 menuItem(t("checkinCalendar"), "iconCalendar", () => this.plugin.openCheckinCalendar()),
                 menuItem(t("delete"), "iconTrashcan", () => {
                     this.plugin.store.deleteCheckin(item.id);
                     void this.plugin.store.flush();
-                }),
-            ], { x: rect.right, y: rect.bottom });
+                })
+            );
+            if (record) {
+                items.splice(1, 0, menuItem(t("checkinUndoToday"), "iconClose", () => {
+                    const before = this.plugin.store.getCheckin(item.id);
+                    const updated = this.plugin.store.toggleCheckin(item.id, this.today);
+                    void (async () => {
+                        if (updated && updated.records[this.today]) await syncCheckinLog(this.plugin, updated, this.today);
+                        else if (before) await removeCheckinLog(this.plugin, before, this.today);
+                        await this.plugin.store.flush();
+                    })();
+                }));
+            }
+            showMenu(items, pos);
+        };
+        const more = h("button", { class: "stm-icon-btn", html: icon("more", 16), title: t("more") });
+        more.addEventListener("click", ev => {
+            ev.stopPropagation();
+            const rect = more.getBoundingClientRect();
+            openMenu({ x: rect.right, y: rect.bottom });
         });
-        row.append(check, main, more);
+        row.addEventListener("contextmenu", ev => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openMenu({ x: ev.clientX, y: ev.clientY });
+        });
+        row.append(check, main, action, more);
         return row;
     }
 }

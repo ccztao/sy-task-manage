@@ -405,5 +405,9 @@
   "settingCheckinDock": "Show Check-in sidebar",
   "settingCheckinDockDesc": "Show a separate check-in panel and calendar entry in the left dock (restart required)",
   "checkinMood": "Mood",
-  "checkinAverageMood": "Average mood"
+  "checkinAverageMood": "Average mood",
+  "openAssociatedDoc": "Open linked document",
+  "checkinAction": "Check in",
+  "checkinDone": "Done",
+  "checkinUndoToday": "Undo today"
 }
