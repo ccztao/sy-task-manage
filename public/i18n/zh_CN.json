@@ -412,5 +412,6 @@
   "checkinUndoToday": "取消今日打卡",
   "checkinAgain": "再打卡",
   "checkinUnit": "单位",
-  "checkinUnitPlaceholder": "次 / 个 / 公里 / 分钟"
+  "checkinUnitPlaceholder": "次 / 个 / 公里 / 分钟",
+  "checkinUnitOther": "其他（自定义）"
 }

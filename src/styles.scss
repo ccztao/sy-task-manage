@@ -4020,10 +4020,10 @@ input.stm-project-emoji {
     align-items: center;
     gap: 3px;
     min-width: 0;
-    padding: 2px 4px;
+    padding: 3px 5px;
     border: none;
     border-radius: 4px;
-    background: $surface;
+    background: color-mix(in srgb, var(--checkin-color, #9aa0a6) 14%, white);
     color: $text-light;
     font-size: 10px;
     text-align: left;
@@ -4040,17 +4040,17 @@ input.stm-project-emoji {
 }
 
 .stm-checkin-calendar-chip.is-success {
-    background: rgba(32, 176, 132, 0.14);
-    color: #157a5c;
+    background: color-mix(in srgb, var(--checkin-color, $progress) 72%, white);
+    color: #fff;
 }
 
 .stm-checkin-calendar-chip.is-partial {
-    background: rgba(224, 164, 74, 0.16);
-    color: #95652a;
+    background: color-mix(in srgb, var(--checkin-color, $progress) 38%, white);
+    color: $text;
 }
 
 .stm-checkin-calendar-chip.is-missed {
-    background: rgba(239, 68, 68, 0.1);
+    background: rgba(239, 68, 68, 0.12);
     color: $error;
 }
 
@@ -4113,8 +4113,6 @@ input.stm-project-emoji {
 
 .stm-checkin-calendar-chip {
     position: relative;
-    padding-left: 6px;
-    border-left: 3px solid var(--checkin-color, $progress);
 }
 
 .stm-checkin-calendar-chip.is-success {
@@ -4127,13 +4125,7 @@ input.stm-project-emoji {
     color: $text-light;
 }
 
-.stm-checkin-calendar-dot {
-    width: 5px;
-    height: 5px;
-    flex: none;
-    border-radius: 50%;
-    background: var(--checkin-color, $progress);
-}
+
 
 .stm-checkin-row .stm-check {
     border-color: color-mix(in srgb, var(--checkin-color, $progress) 45%, $border);
@@ -4155,8 +4147,7 @@ input.stm-project-emoji {
     box-shadow: 0 0 0 2px $bg;
 }
 
-.stm-checkin-swatch.is-active::after {
-    content: "✓";
+.stm-checkin-swatch-check {
     position: absolute;
     inset: 0;
     display: flex;
@@ -4166,6 +4157,21 @@ input.stm-project-emoji {
     font-size: 15px;
     font-weight: 700;
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    opacity: 0;
+}
+
+.stm-checkin-swatch.is-active .stm-checkin-swatch-check {
+    opacity: 1;
+}
+
+.stm-checkin-unit-control {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.stm-checkin-unit-control [data-checkin-unit-custom][hidden] {
+    display: none;
 }
 
 .stm-checkin-custom.is-active {
@@ -4208,7 +4214,7 @@ input.stm-project-emoji {
 }
 
 .stm-checkin-calendar-chip.is-success .stm-checkin-calendar-icon {
-    color: var(--checkin-color, $progress);
+    color: #fff;
 }
 
 .stm-viewbar {
