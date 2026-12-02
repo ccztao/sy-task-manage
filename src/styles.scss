@@ -4115,18 +4115,6 @@ input.stm-project-emoji {
     position: relative;
 }
 
-.stm-checkin-calendar-chip.is-success {
-    background: color-mix(in srgb, var(--checkin-color, $progress) 16%, transparent);
-    color: $text;
-}
-
-.stm-checkin-calendar-chip.is-partial {
-    background: color-mix(in srgb, var(--checkin-color, $progress) 10%, transparent);
-    color: $text-light;
-}
-
-
-
 .stm-checkin-row .stm-check {
     border-color: color-mix(in srgb, var(--checkin-color, $progress) 45%, $border);
 }
