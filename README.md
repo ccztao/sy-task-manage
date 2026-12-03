@@ -6,8 +6,9 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.2
+## What's new in 0.3.3
 
+- **Support the developer** — an appreciation QR code has been added to the bottom of the README.
 - **Check-ins in their own sidebar** — the task sidebar keeps Tasks/Projects; Check-in has a separate icon and can be shown or hidden in Settings.
 - **Round-based check-ins** — target 10 push-ups, 5 km, 30 minutes, etc. One click completes one round; "Check in again" starts another.
 - **Multiple check-ins and moods** — multiple check-ins per day, each with its own mood; the Check-in calendar shows every mood/completion marker in sequence.
