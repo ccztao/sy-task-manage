@@ -165,3 +165,9 @@ Tasks, projects and settings are stored in SiYuan's plugin data directory. Use *
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Support the developer
+
+If Task Manager has been helpful, you are welcome to scan the code and buy me a coffee. Thank you for your support.
+
+![Appreciation QR code](https://gcore.jsdelivr.net/gh/ccztao/sy-task-manage@main/screenshots/appreciation.jpg)

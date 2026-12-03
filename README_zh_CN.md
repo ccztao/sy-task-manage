@@ -165,3 +165,9 @@
 ## 许可证
 
 MIT，见 [LICENSE](LICENSE)。
+
+## 支持开发者
+
+如果「事项管理」对你有帮助，欢迎扫码赞赏，感谢支持。
+
+![赞赏码](https://gcore.jsdelivr.net/gh/ccztao/sy-task-manage@main/screenshots/appreciation.jpg)
