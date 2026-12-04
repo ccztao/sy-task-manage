@@ -21,7 +21,6 @@ export class CategoryManagerDialog {
             content: `<div class="b3-dialog__content stm-dialog stm-category-manager">
   <div class="stm-category-manager-actions">
     <button class="b3-button b3-button--text" data-act="add">${icon("plus", 12)} ${t("addCategory")}</button>
-    <button class="b3-button b3-button--outline" data-act="reset">${t("resetCategories")}</button>
   </div>
   <div class="stm-category-manager-hint">${t("categoryOrderHint")}</div>
   <div class="stm-category-manager-list"></div>
@@ -39,13 +38,6 @@ export class CategoryManagerDialog {
         this.listEl = el.querySelector(".stm-category-manager-list");
         el.querySelector('[data-act="close"]')?.addEventListener("click", () => this.dialog?.destroy());
         el.querySelector('[data-act="add"]')?.addEventListener("click", () => this.openEditor());
-        el.querySelector('[data-act="reset"]')?.addEventListener("click", () => {
-            confirm(t("resetCategories"), t("resetCategoriesConfirm"), () => {
-                this.plugin.store.resetCategories();
-                void this.plugin.store.flush();
-                this.render();
-            });
-        });
         this.render();
     }
 
