@@ -97,6 +97,15 @@ export interface Checkin {
     updatedAt: number;
 }
 
+export interface CategoryMeta {
+    name: string;
+    color: string;
+    emoji: string;
+    sort: number;
+}
+
+export type ProjectManualStatus = "auto" | "active" | "paused" | "done";
+
 export interface Project {
     id: string;
     name: string;
@@ -104,6 +113,8 @@ export interface Project {
     note: string;
     /** 项目分类，空字符串表示未分类 */
     category: string;
+    /** 手动状态；auto 按开始/结束日期自动判断 */
+    status: ProjectManualStatus;
     /** 项目图标（emoji），空字符串使用默认图标 */
     emoji: string;
     /** 关联的文档 ID，用于在该文档下创建事项时自动归入本项目 */
@@ -141,6 +152,8 @@ export interface Settings {
     privacyMode: boolean;
     weekStart: 0 | 1;
     confirmDelete: boolean;
+    /** 项目分类的展示信息与排序；项目仍通过分类名关联 */
+    categories: CategoryMeta[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -164,6 +177,7 @@ export const DEFAULT_SETTINGS: Settings = {
     privacyMode: false,
     weekStart: 1,
     confirmDelete: true,
+    categories: [],
 };
 
 export interface TaskItem {

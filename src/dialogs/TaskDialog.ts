@@ -77,6 +77,11 @@ export class TaskDialog {
             interval: task?.repeat?.interval || 1,
             until: task?.repeat?.until || "",
         };
+        const projectCategories = [...new Set([
+            ...this.plugin.store.getCategories().map(c => c.name),
+            ...this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean),
+        ])];
+        const defaultCategory = defaults.projectId ? (this.plugin.store.getProject(defaults.projectId)?.category || "") : "";
         const content = `
 <div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("taskTitlePlaceholder")}" value="${escapeHtml(defaults.title)}" spellcheck="false">
@@ -115,6 +120,13 @@ export class TaskDialog {
   <div class="stm-form-section">
     <div class="stm-form-section-title">${t("detailsSection")}</div>
     <div class="stm-form-grid">
+      <label class="stm-field">
+        <span>${t("projectCategory")}</span>
+        <select class="b3-select stm-task-category" data-field="category">
+          <option value="" ${!defaultCategory ? "selected" : ""}>${t("allCategories")}</option>
+          ${projectCategories.map(c => `<option value="${escapeHtml(c)}" ${c === defaultCategory ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+        </select>
+      </label>
       <label class="stm-field">
         <span>${t("project")}</span>
         <div class="stm-project-combo">
@@ -229,13 +241,38 @@ export class TaskDialog {
         }
         const projectDisplay = this.q<HTMLInputElement>(".stm-project-display");
         const projectHidden = this.q<HTMLInputElement>('[data-field="project"]');
+        const categorySelect = this.q<HTMLSelectElement>('[data-field="category"]');
         if (projectDisplay && projectHidden) {
-            this.projectPickerCleanups.push(attachProjectPicker(
-                projectDisplay,
-                projectHidden,
-                () => groupProjects(this.plugin.store.projects),
-                t
-            ));
+            const filteredGroups = () => {
+                const groups = groupProjects(this.plugin.store.projects);
+                const category = categorySelect?.value || "";
+                return category ? groups.filter(group => (group.category || "") === category) : groups;
+            };
+            this.projectPickerCleanups.push(attachProjectPicker(projectDisplay, projectHidden, filteredGroups, t));
+            if (categorySelect) {
+                const syncProjectForCategory = () => {
+                    const category = categorySelect.value;
+                    if (!category) return;
+                    const current = projectHidden.value ? this.plugin.store.getProject(projectHidden.value) : null;
+                    if (current && (current.category || "") === category) return;
+                    const candidates = groupProjects(this.plugin.store.projects)
+                        .filter(group => (group.category || "") === category)
+                        .flatMap(group => group.projects);
+                    projectHidden.value = candidates.length === 1 ? candidates[0].id : "";
+                    projectHidden.dispatchEvent(new Event("change", { bubbles: true }));
+                    if (candidates.length > 1) projectDisplay.click();
+                };
+                categorySelect.addEventListener("change", syncProjectForCategory);
+                const syncCategoryFromProject = () => {
+                    const project = projectHidden.value ? this.plugin.store.getProject(projectHidden.value) : null;
+                    if (!project) return;
+                    const category = project.category || "";
+                    if (categorySelect.value !== category && [...categorySelect.options].some(option => option.value === category)) {
+                        categorySelect.value = category;
+                    }
+                };
+                projectHidden.addEventListener("change", syncCategoryFromProject);
+            }
         }
         const titleInput = this.el.querySelector<HTMLInputElement>(".stm-dialog-title");
         if (titleInput) {

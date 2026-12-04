@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from "./types";
 import { Persistence, type StorageHost } from "./storage";
 import { toDateStr } from "./domain/date";
 import { toggleDone } from "./domain/tasks";
+import { categoryColor } from "./domain/projects";
 
 const TASKS_FILE = "tasks.json";
 const PROJECTS_FILE = "projects.json";
@@ -74,6 +75,7 @@ function normalizeProjects(raw: any): Project[] {
             color: p.color || "#3b82f6",
             note: p.note || "",
             category: typeof p.category === "string" ? p.category : "",
+            status: ["auto", "active", "paused", "done"].includes(p.status) ? p.status : "auto",
             emoji: typeof p.emoji === "string" ? p.emoji : "",
             docId: p.docId || null,
             startDate: p.startDate || null,
@@ -154,6 +156,17 @@ function normalizeSettings(raw: any): Settings {
         weekStart: raw.weekStart === 0 ? 0 : 1,
         dateHeadingLevel: [1, 2, 3, 4, 5, 6].includes(raw.dateHeadingLevel) ? raw.dateHeadingLevel : 3,
         checkinEnabled: raw.checkinEnabled !== false,
+        categories: Array.isArray(raw.categories)
+            ? raw.categories
+                .filter((c: any) => c && typeof c.name === "string" && c.name.trim())
+                .map((c: any, i: number) => ({
+                    name: c.name.trim(),
+                    color: typeof c.color === "string" && c.color ? c.color : "#94a3b8",
+                    emoji: typeof c.emoji === "string" ? c.emoji : "🏷️",
+                    sort: typeof c.sort === "number" ? c.sort : i + 1,
+                }))
+            : [],
+
         autoTaskFromList: raw.autoTaskFromList !== false,
         autoTaskHeadingLevel: ["h5", "h6", "both"].includes(raw.autoTaskHeadingLevel)
             ? raw.autoTaskHeadingLevel
@@ -374,6 +387,7 @@ export class Store {
         color: string;
         note?: string;
         category?: string;
+        status?: import("./types").ProjectManualStatus;
         emoji?: string;
         docId?: string | null;
         startDate?: string | null;
@@ -387,6 +401,7 @@ export class Store {
             color: input.color || "#3b82f6",
             note: input.note || "",
             category: input.category || "",
+            status: input.status || "auto",
             emoji: input.emoji || "",
             docId: input.docId || null,
             startDate: input.startDate || null,
@@ -396,6 +411,7 @@ export class Store {
             createdAt: now,
             updatedAt: now,
         };
+        this.ensureCategory(project.category);
         this.projects.push(project);
         this.markDirty("projects");
         this.emit();
@@ -406,6 +422,7 @@ export class Store {
         const idx = this.projects.findIndex(p => p.id === id);
         if (idx < 0) return undefined;
         const next = { ...this.projects[idx], ...patch, id, updatedAt: Date.now() };
+        if (next.category) this.ensureCategory(next.category);
         this.projects[idx] = next;
         this.markDirty("projects");
         this.emit();
@@ -420,6 +437,106 @@ export class Store {
         this.markDirty("projects");
         this.markDirty("tasks");
         this.emit();
+    }
+
+    /** 分类元数据：设置中的分类 + 项目里已使用但还没登记的分类 */
+    getCategories(): import("./types").CategoryMeta[] {
+        const map = new Map<string, import("./types").CategoryMeta>();
+        for (const c of this.settings.categories || []) {
+            if (!c?.name) continue;
+            map.set(c.name, { ...c });
+        }
+        for (const project of this.projects) {
+            const name = (project.category || "").trim();
+            if (!name || map.has(name)) continue;
+            map.set(name, { name, color: categoryColor(name), emoji: "🏷️", sort: map.size + 1 });
+        }
+        return [...map.values()].sort((a, b) => (a.sort || 0) - (b.sort || 0) || a.name.localeCompare(b.name, "zh-Hans-CN"));
+    }
+
+    getCategory(name: string): import("./types").CategoryMeta | null {
+        return this.getCategories().find(c => c.name === name) || null;
+    }
+
+    private ensureCategory(name: string): void {
+        const key = name.trim();
+        if (!key) return;
+        const categories = [...(this.settings.categories || [])];
+        if (categories.some(c => c.name === key)) return;
+        categories.push({ name: key, color: categoryColor(key), emoji: "🏷️", sort: categories.length + 1 });
+        this.settings = { ...this.settings, categories };
+        this.markDirty("settings");
+    }
+
+    saveCategory(name: string, patch: { color?: string; emoji?: string }, original?: string): void {
+        const nextName = name.trim();
+        if (!nextName) return;
+        const oldName = (original || nextName).trim();
+        const categories = this.getCategories().map(c => ({ ...c }));
+        const idx = categories.findIndex(c => c.name === oldName);
+        if (idx >= 0) {
+            categories[idx] = {
+                ...categories[idx],
+                name: nextName,
+                color: patch.color || categories[idx].color,
+                emoji: patch.emoji ?? categories[idx].emoji,
+            };
+        } else {
+            categories.push({ name: nextName, color: patch.color || categoryColor(nextName), emoji: patch.emoji || "🏷️", sort: categories.length + 1 });
+        }
+        if (oldName && oldName !== nextName) {
+            for (const project of this.projects) {
+                if ((project.category || "") === oldName) project.category = nextName;
+            }
+            this.markDirty("projects");
+        }
+        this.settings = { ...this.settings, categories: categories.map((c, i) => ({ ...c, sort: i + 1 })) };
+        this.markDirty("settings");
+        this.emit();
+    }
+
+    deleteCategory(name: string): void {
+        const key = name.trim();
+        if (!key) return;
+        this.settings = {
+            ...this.settings,
+            categories: (this.settings.categories || []).filter(c => c.name !== key).map((c, i) => ({ ...c, sort: i + 1 })),
+        };
+        for (const project of this.projects) {
+            if ((project.category || "") === key) project.category = "";
+        }
+        this.markDirty("settings");
+        this.markDirty("projects");
+        this.emit();
+    }
+
+    moveCategory(name: string, delta: number): void {
+        const list = this.getCategories();
+        const index = list.findIndex(c => c.name === name);
+        if (index < 0) return;
+        const target = Math.max(0, Math.min(list.length - 1, index + delta));
+        if (target === index) return;
+        const [item] = list.splice(index, 1);
+        list.splice(target, 0, item);
+        this.settings = { ...this.settings, categories: list.map((c, i) => ({ ...c, sort: i + 1 })) };
+        this.markDirty("settings");
+        this.emit();
+    }
+
+    resetCategories(): void {
+        const defaults = [
+            { name: "工作", emoji: "🎯", color: "#ef4444" },
+            { name: "学习", emoji: "📚", color: "#14b8a6" },
+            { name: "锻炼", emoji: "🏃", color: "#8b5cf6" },
+            { name: "生活", emoji: "🛒", color: "#ec4899" },
+        ];
+        this.settings = { ...this.settings, categories: defaults.map((c, i) => ({ ...c, sort: i + 1 })) };
+        this.markDirty("settings");
+        this.emit();
+    }
+
+    categoryColor(name: string): string {
+        return this.getCategory(name)?.color || categoryColor(name);
     }
 
     updateSettings(patch: Partial<Settings>): void {

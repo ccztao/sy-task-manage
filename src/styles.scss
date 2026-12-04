@@ -4342,3 +4342,301 @@ input.stm-project-emoji {
     font-size: 11px;
     line-height: 1.15;
 }
+
+.stm-project-edit {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-left: auto;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text-light;
+    cursor: pointer;
+    opacity: 0.45;
+    transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+.stm-project-card:hover .stm-project-edit {
+    opacity: 1;
+}
+
+.stm-project-edit:hover {
+    background: $hover;
+    color: $primary;
+}
+
+.stm-status-paused {
+    background: rgba(224, 138, 69, 0.14);
+    color: #b36b2c;
+}
+
+.stm-status-done {
+    background: rgba(59, 130, 246, 0.12);
+    color: #2563eb;
+}
+
+.stm-group-settings {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text-light;
+    cursor: pointer;
+    opacity: 0.55;
+}
+
+.stm-group-settings:hover {
+    background: $hover;
+    color: $primary;
+    opacity: 1;
+}
+
+.stm-project-settings-hint {
+    margin-bottom: 8px;
+    color: $text-light;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.stm-project-settings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stm-project-settings-row {
+    padding: 10px;
+    border: 1px solid $border;
+    border-radius: 8px;
+    background: $surface;
+}
+
+.stm-project-settings-name {
+    margin-bottom: 7px;
+    color: $text;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.stm-project-settings-row .stm-field {
+    margin-top: 6px;
+}
+
+.stm-project-settings-row .stm-field > span {
+    min-width: 64px;
+    font-size: 11px;
+}
+
+.stm-project-settings-row .stm-field {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+}
+
+.stm-project-settings-row .stm-field input[hidden] {
+    display: none;
+}
+
+.stm-category-manager-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 9px;
+}
+
+.stm-category-manager-actions .b3-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.stm-category-manager-hint {
+    margin-bottom: 10px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: $surface;
+    color: $text-light;
+    font-size: 11px;
+}
+
+.stm-category-manager-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 58vh;
+    overflow: auto;
+}
+
+.stm-category-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 9px;
+    border: 1px solid $border;
+    border-radius: 9px;
+    background: $bg;
+}
+
+.stm-category-row-grip {
+    color: $text-light;
+    font-size: 10px;
+    letter-spacing: -2px;
+    cursor: default;
+}
+
+.stm-category-row-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--category-color);
+    font-size: 17px;
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--category-color) 28%, transparent);
+}
+
+.stm-category-row-dot {
+    width: 9px;
+    height: 9px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--category-color);
+    box-shadow: 0 0 0 2px $bg;
+}
+
+.stm-category-row-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: $text;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.stm-category-row-btn,
+.stm-category-row-move {
+    flex: none;
+    width: 25px;
+    height: 25px;
+    padding: 0;
+    border: 1px solid $border;
+    border-radius: 6px;
+    background: $bg;
+    color: $text-light;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.stm-category-row-btn:hover,
+.stm-category-row-move:hover:not(:disabled) {
+    border-color: $primary;
+    color: $primary;
+}
+
+.stm-category-row-move:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.stm-category-emojis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.stm-category-emoji {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid $border;
+    border-radius: 7px;
+    background: $surface;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.stm-category-emoji.is-active {
+    border-color: $primary;
+    box-shadow: 0 0 0 2px rgba(124, 92, 243, 0.14);
+}
+
+.stm-category-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.stm-category-color {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background: var(--category-color);
+    cursor: pointer;
+}
+
+.stm-category-color.is-active {
+    border-color: $text;
+    box-shadow: 0 0 0 2px $bg inset;
+}
+
+/* 分类管理：图标使用中性圆形徽标，操作按钮使用无边框居中图标 */
+.stm-category-row-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid color-mix(in srgb, var(--category-color) 24%, $border);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--category-color) 12%, $bg);
+    box-shadow: none;
+    font-size: 16px;
+    line-height: 1;
+    text-align: center;
+    overflow: hidden;
+}
+
+.stm-category-row-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: $text-light;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.stm-category-row-btn svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+}
+
+.stm-category-row-btn:hover {
+    background: $hover;
+    color: $primary;
+}
+
+.stm-category-row-move {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    line-height: 1;
+}

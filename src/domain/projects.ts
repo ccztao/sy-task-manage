@@ -1,7 +1,7 @@
 import type { Project } from "../types";
 import { diffDays, todayStr } from "./date";
 
-export type ProjectStatus = "none" | "upcoming" | "active" | "ended";
+export type ProjectStatus = "none" | "upcoming" | "active" | "paused" | "done" | "ended";
 
 export interface ProjectGroup {
     category: string;
@@ -32,6 +32,9 @@ export function groupProjects(projects: Project[]): ProjectGroup[] {
 }
 
 export function projectStatus(project: Project, today: string = todayStr()): ProjectStatus {
+    if (project.status === "paused") return "paused";
+    if (project.status === "done") return "done";
+    if (project.status === "active") return "active";
     if (!project.startDate && !project.endDate) return "none";
     if (project.startDate && today < project.startDate) return "upcoming";
     if (project.endDate && today > project.endDate) return "ended";

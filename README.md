@@ -6,8 +6,11 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.3
+## What's new in 0.3.4
 
+- **Category management** — open it from the category header to add, rename, recolor, delete and reorder categories. The reset action has been removed.
+- **Project category and status** — category is a dropdown with custom input; project status can be set to active, paused or done.
+- **Filter new tasks by category** — choose a category first, then a project in that category.
 - **Support the developer** — an appreciation QR code has been added to the bottom of the README.
 - **Check-ins in their own sidebar** — the task sidebar keeps Tasks/Projects; Check-in has a separate icon and can be shown or hidden in Settings.
 - **Round-based check-ins** — target 10 push-ups, 5 km, 30 minutes, etc. One click completes one round; "Check in again" starts another.

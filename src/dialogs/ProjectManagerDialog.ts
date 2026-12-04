@@ -10,6 +10,8 @@ const STATUS_KEY: Record<ProjectStatus, string> = {
     none: "projectStatusActive",
     upcoming: "projectStatusUpcoming",
     active: "projectStatusActive",
+    paused: "projectStatusPaused",
+    done: "projectStatusDone",
     ended: "projectStatusEnded",
 };
 
