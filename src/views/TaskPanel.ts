@@ -12,6 +12,7 @@ import { showMenu, menuItem } from "../ui/menu";
 import { openBoundBlock } from "../api";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
 import { syncCheckinLog, removeCheckinLog } from "../integration/checkinLog";
+import { ProjectSettingsDialog } from "../dialogs/ProjectSettingsDialog";
 
 type PanelView = "tasks" | "projects" | "checkins";
 
