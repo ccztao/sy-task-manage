@@ -4588,3 +4588,55 @@ input.stm-project-emoji {
     border-color: $text;
     box-shadow: 0 0 0 2px $bg inset;
 }
+
+/* 分类管理：图标使用中性圆形徽标，操作按钮使用无边框居中图标 */
+.stm-category-row-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid color-mix(in srgb, var(--category-color) 24%, $border);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--category-color) 12%, $bg);
+    box-shadow: none;
+    font-size: 16px;
+    line-height: 1;
+    text-align: center;
+    overflow: hidden;
+}
+
+.stm-category-row-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: $text-light;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.stm-category-row-btn svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+}
+
+.stm-category-row-btn:hover {
+    background: $hover;
+    color: $primary;
+}
+
+.stm-category-row-move {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    line-height: 1;
+}
