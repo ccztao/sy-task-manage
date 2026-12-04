@@ -389,10 +389,21 @@ export class TaskPanel {
         }
         for (const group of groups) {
             const section = h("div", { class: "stm-group" });
+            const settingsBtn = h("button", {
+                class: "stm-group-settings",
+                title: t("projectSettings"),
+                html: icon("settings", 13),
+            });
+            settingsBtn.addEventListener("click", ev => {
+                ev.stopPropagation();
+                new ProjectSettingsDialog(this.plugin, group.category).open();
+            });
             const head = h("div", { class: "stm-group-head" }, [
                 h("span", { class: "stm-category-dot", style: { background: categoryColor(group.category) } }),
                 h("span", { class: "stm-group-label", text: group.category || t("uncategorized") }),
                 h("span", { class: "stm-group-count", text: String(group.projects.length) }),
+                h("div", { class: "fn__flex-1" }),
+                settingsBtn,
             ]);
             section.append(head);
             const body = h("div", { class: "stm-group-items" });
@@ -433,20 +444,10 @@ export class TaskPanel {
         const statusPill = statusKey
             ? h("span", { class: `stm-project-status stm-status-${status}`, text: t(statusKey) })
             : null;
-        const editBtn = h("button", {
-            class: "stm-project-edit",
-            title: t("editProject"),
-            html: icon("edit", 13),
-        });
-        editBtn.addEventListener("click", ev => {
-            ev.stopPropagation();
-            this.plugin.openProjectDialog(project);
-        });
         const top = h("div", { class: "stm-project-card-top" }, [
             h("span", { class: "stm-project-emoji", text: emoji }),
             h("span", { class: "stm-project-card-name", text: project.name }),
             statusPill,
-            editBtn,
         ]);
 
         const badges = h("div", { class: "stm-project-badges" });

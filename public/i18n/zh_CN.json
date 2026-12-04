@@ -419,5 +419,7 @@
   "projectStatus": "项目状态",
   "projectStatusAuto": "自动（按日期）",
   "projectStatusPaused": "已暂停",
-  "projectStatusDone": "已完成"
+  "projectStatusDone": "已完成",
+  "projectSettings": "项目设置",
+  "projectSettingsHint": "修改该分类下项目的分类和状态；分类改动后项目会移动到对应分组。"
 }

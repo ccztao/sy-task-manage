@@ -4376,3 +4376,69 @@ input.stm-project-emoji {
     background: rgba(59, 130, 246, 0.12);
     color: #2563eb;
 }
+
+.stm-group-settings {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text-light;
+    cursor: pointer;
+    opacity: 0.55;
+}
+
+.stm-group-settings:hover {
+    background: $hover;
+    color: $primary;
+    opacity: 1;
+}
+
+.stm-project-settings-hint {
+    margin-bottom: 8px;
+    color: $text-light;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.stm-project-settings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stm-project-settings-row {
+    padding: 10px;
+    border: 1px solid $border;
+    border-radius: 8px;
+    background: $surface;
+}
+
+.stm-project-settings-name {
+    margin-bottom: 7px;
+    color: $text;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.stm-project-settings-row .stm-field {
+    margin-top: 6px;
+}
+
+.stm-project-settings-row .stm-field > span {
+    min-width: 64px;
+    font-size: 11px;
+}
+
+.stm-project-settings-row .stm-field {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+}
+
+.stm-project-settings-row .stm-field input[hidden] {
+    display: none;
+}

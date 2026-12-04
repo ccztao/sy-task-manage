@@ -419,5 +419,7 @@
   "projectStatus": "Project status",
   "projectStatusAuto": "Auto (by dates)",
   "projectStatusPaused": "Paused",
-  "projectStatusDone": "Done"
+  "projectStatusDone": "Done",
+  "projectSettings": "Project settings",
+  "projectSettingsHint": "Edit the category and status of projects in this group. Changing a category moves the project to that group."
 }
