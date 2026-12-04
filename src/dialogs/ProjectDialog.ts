@@ -29,8 +29,9 @@ export class ProjectDialog {
         const t = this.plugin.t;
         const project = this.project;
         const color = project?.color || PROJECT_COLORS[0];
-        const listId = `stm-project-categories-${Date.now()}`;
         const categories = [...new Set(this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean))];
+        const currentCategory = (project?.category || "").trim();
+        const customCategory = !!currentCategory && !categories.includes(currentCategory);
         const content = `
 <div class="b3-dialog__content stm-dialog">
   <label class="stm-field stm-field-full">
@@ -59,8 +60,12 @@ export class ProjectDialog {
   <div class="stm-form-grid">
     <label class="stm-field">
       <span>${t("projectCategory")}</span>
-      <input class="b3-text-field stm-project-category" list="${listId}" value="${escapeHtml(project?.category || "")}" placeholder="${t("projectCategoryPlaceholder")}">
-      <datalist id="${listId}">${categories.map(c => `<option value="${escapeHtml(c)}"></option>`).join("")}</datalist>
+      <select class="b3-select stm-project-category-select">
+        <option value="" ${!currentCategory ? "selected" : ""}>${t("uncategorized")}</option>
+        ${categories.map(c => `<option value="${escapeHtml(c)}" ${c === currentCategory ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+        <option value="__custom__" ${customCategory ? "selected" : ""}>${t("projectCustomCategory")}</option>
+      </select>
+      <input class="b3-text-field stm-project-category" value="${customCategory ? escapeHtml(currentCategory) : ""}" placeholder="${t("projectCategoryPlaceholder")}" ${customCategory ? "" : "hidden"}>
     </label>
     <label class="stm-field">
       <span>${t("projectStartDate")}</span>
@@ -178,6 +183,16 @@ export class ProjectDialog {
             if (docInput) docInput.value = "";
             await refreshDocName();
         });
+        const categorySelect = this.el.querySelector<HTMLSelectElement>(".stm-project-category-select");
+        const categoryInput = this.el.querySelector<HTMLInputElement>(".stm-project-category");
+        const syncCategoryInput = () => {
+            if (!categorySelect || !categoryInput) return;
+            const custom = categorySelect.value === "__custom__";
+            categoryInput.hidden = !custom;
+            if (custom && !categoryInput.value) categoryInput.focus();
+        };
+        categorySelect?.addEventListener("change", syncCategoryInput);
+        syncCategoryInput();
         const nameInput = this.el.querySelector<HTMLInputElement>(".stm-project-name");
         nameInput?.focus();
         this.dialog.bindInput(nameInput!, () => this.save(selected));
@@ -186,7 +201,10 @@ export class ProjectDialog {
     private save(color: string): void {
         const t = this.plugin.t;
         const name = (this.el?.querySelector<HTMLInputElement>(".stm-project-name")?.value || "").trim();
-        const category = (this.el?.querySelector<HTMLInputElement>(".stm-project-category")?.value || "").trim();
+        const categorySelect = this.el?.querySelector<HTMLSelectElement>(".stm-project-category-select");
+        const category = categorySelect?.value === "__custom__"
+            ? (this.el?.querySelector<HTMLInputElement>(".stm-project-category")?.value || "").trim()
+            : (categorySelect?.value || "").trim();
         const startDate = this.el?.querySelector<HTMLInputElement>('[data-field="start"]')?.value || null;
         const endDate = this.el?.querySelector<HTMLInputElement>('[data-field="end"]')?.value || null;
         const note = this.el?.querySelector<HTMLTextAreaElement>("textarea")?.value || "";

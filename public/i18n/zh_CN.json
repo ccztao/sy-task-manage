@@ -413,5 +413,7 @@
   "checkinAgain": "再打卡",
   "checkinUnit": "单位",
   "checkinUnitPlaceholder": "次 / 个 / 公里 / 分钟",
-  "checkinUnitOther": "其他（自定义）"
+  "checkinUnitOther": "其他（自定义）",
+  "allCategories": "全部分类",
+  "projectCustomCategory": "自定义分类…"
 }

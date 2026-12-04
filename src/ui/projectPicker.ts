@@ -125,6 +125,8 @@ export function attachProjectPicker(
         if (event.key === "Escape") close();
     };
 
+    const onHiddenChange = () => syncDisplay();
+    hidden.addEventListener("change", onHiddenChange);
     display.addEventListener("click", open);
     display.addEventListener("keydown", event => {
         if (event.key === "Enter" || event.key === " ") {
@@ -138,6 +140,7 @@ export function attachProjectPicker(
     return () => {
         close();
         display.removeEventListener("click", open);
+        hidden.removeEventListener("change", onHiddenChange);
         document.removeEventListener("mousedown", onDocumentDown, true);
         document.removeEventListener("keydown", onKeyDown, true);
     };

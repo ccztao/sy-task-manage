@@ -413,5 +413,7 @@
   "checkinAgain": "Check in again",
   "checkinUnit": "Unit",
   "checkinUnitPlaceholder": "times / reps / km / min",
-  "checkinUnitOther": "Other (custom)"
+  "checkinUnitOther": "Other (custom)",
+  "allCategories": "All categories",
+  "projectCustomCategory": "Custom category…"
 }
