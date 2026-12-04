@@ -29,7 +29,10 @@ export class ProjectDialog {
         const t = this.plugin.t;
         const project = this.project;
         const color = project?.color || PROJECT_COLORS[0];
-        const categories = [...new Set(this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean))];
+        const categories = [...new Set([
+            ...this.plugin.store.getCategories().map(c => c.name),
+            ...this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean),
+        ])];
         const currentCategory = (project?.category || "").trim();
         const customCategory = !!currentCategory && !categories.includes(currentCategory);
         const content = `

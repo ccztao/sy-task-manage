@@ -77,7 +77,10 @@ export class TaskDialog {
             interval: task?.repeat?.interval || 1,
             until: task?.repeat?.until || "",
         };
-        const projectCategories = [...new Set(this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean))];
+        const projectCategories = [...new Set([
+            ...this.plugin.store.getCategories().map(c => c.name),
+            ...this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean),
+        ])];
         const defaultCategory = defaults.projectId ? (this.plugin.store.getProject(defaults.projectId)?.category || "") : "";
         const content = `
 <div class="b3-dialog__content stm-dialog">

@@ -97,6 +97,13 @@ export interface Checkin {
     updatedAt: number;
 }
 
+export interface CategoryMeta {
+    name: string;
+    color: string;
+    emoji: string;
+    sort: number;
+}
+
 export type ProjectManualStatus = "auto" | "active" | "paused" | "done";
 
 export interface Project {
@@ -145,6 +152,8 @@ export interface Settings {
     privacyMode: boolean;
     weekStart: 0 | 1;
     confirmDelete: boolean;
+    /** 项目分类的展示信息与排序；项目仍通过分类名关联 */
+    categories: CategoryMeta[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -168,6 +177,7 @@ export const DEFAULT_SETTINGS: Settings = {
     privacyMode: false,
     weekStart: 1,
     confirmDelete: true,
+    categories: [],
 };
 
 export interface TaskItem {

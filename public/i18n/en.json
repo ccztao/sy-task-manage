@@ -421,5 +421,20 @@
   "projectStatusPaused": "Paused",
   "projectStatusDone": "Done",
   "projectSettings": "Project settings",
-  "projectSettingsHint": "Edit the category and status of projects in this group. Changing a category moves the project to that group."
+  "projectSettingsHint": "Edit the category and status of projects in this group. Changing a category moves the project to that group.",
+  "manageCategories": "Manage categories",
+  "addCategory": "Add category",
+  "resetCategories": "Reset defaults",
+  "categoryOrderHint": "Use the up/down arrows to reorder categories",
+  "noCategories": "No categories yet",
+  "categoryName": "Category name",
+  "categoryNamePlaceholder": "e.g. Work / Study / Life",
+  "categoryEmoji": "Category icon",
+  "categoryColor": "Category color",
+  "editCategory": "Edit category",
+  "deleteCategory": "Delete category",
+  "deleteCategoryConfirm": "{0} project(s) use this category. Deleting it will make them uncategorized. Continue?",
+  "resetCategoriesConfirm": "Reset to default categories? Existing projects keep their categories.",
+  "moveUp": "Move up",
+  "moveDown": "Move down"
 }

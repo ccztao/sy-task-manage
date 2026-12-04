@@ -12,7 +12,7 @@ import { showMenu, menuItem } from "../ui/menu";
 import { openBoundBlock } from "../api";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
 import { syncCheckinLog, removeCheckinLog } from "../integration/checkinLog";
-import { ProjectSettingsDialog } from "../dialogs/ProjectSettingsDialog";
+import { CategoryManagerDialog } from "../dialogs/CategoryManagerDialog";
 
 type PanelView = "tasks" | "projects" | "checkins";
 
@@ -384,6 +384,8 @@ export class TaskPanel {
         const store = this.plugin.store;
         this.listEl.innerHTML = "";
         const groups = groupProjects(store.projects);
+        const categoryOrder = new Map(store.getCategories().map((c, i) => [c.name, i]));
+        groups.sort((a, b) => (categoryOrder.get(a.category) ?? 9999) - (categoryOrder.get(b.category) ?? 9999));
         if (!groups.length) {
             this.renderProjectsEmpty();
             return;
@@ -392,15 +394,15 @@ export class TaskPanel {
             const section = h("div", { class: "stm-group" });
             const settingsBtn = h("button", {
                 class: "stm-group-settings",
-                title: t("projectSettings"),
+                title: t("manageCategories"),
                 html: icon("settings", 13),
             });
             settingsBtn.addEventListener("click", ev => {
                 ev.stopPropagation();
-                new ProjectSettingsDialog(this.plugin, group.category).open();
+                new CategoryManagerDialog(this.plugin).open();
             });
             const head = h("div", { class: "stm-group-head" }, [
-                h("span", { class: "stm-category-dot", style: { background: categoryColor(group.category) } }),
+                h("span", { class: "stm-category-dot", style: { background: store.categoryColor(group.category) } }),
                 h("span", { class: "stm-group-label", text: group.category || t("uncategorized") }),
                 h("span", { class: "stm-group-count", text: String(group.projects.length) }),
                 h("div", { class: "fn__flex-1" }),
@@ -459,7 +461,7 @@ export class TaskPanel {
         }
         if (project.category) {
             const pill = h("span", { class: "stm-category-pill", text: project.category });
-            pill.style.setProperty("--stm-category-color", categoryColor(project.category));
+            pill.style.setProperty("--stm-category-color", store.categoryColor(project.category));
             badges.append(pill);
         }
         if (range) {
