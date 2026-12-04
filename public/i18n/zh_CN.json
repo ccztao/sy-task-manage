@@ -415,5 +415,9 @@
   "checkinUnitPlaceholder": "次 / 个 / 公里 / 分钟",
   "checkinUnitOther": "其他（自定义）",
   "allCategories": "全部分类",
-  "projectCustomCategory": "自定义分类…"
+  "projectCustomCategory": "自定义分类…",
+  "projectStatus": "项目状态",
+  "projectStatusAuto": "自动（按日期）",
+  "projectStatusPaused": "已暂停",
+  "projectStatusDone": "已完成"
 }

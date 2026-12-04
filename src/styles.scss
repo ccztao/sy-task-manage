@@ -4342,3 +4342,37 @@ input.stm-project-emoji {
     font-size: 11px;
     line-height: 1.15;
 }
+
+.stm-project-edit {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-left: auto;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text-light;
+    cursor: pointer;
+    opacity: 0.45;
+    transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+.stm-project-card:hover .stm-project-edit {
+    opacity: 1;
+}
+
+.stm-project-edit:hover {
+    background: $hover;
+    color: $primary;
+}
+
+.stm-status-paused {
+    background: rgba(224, 138, 69, 0.14);
+    color: #b36b2c;
+}
+
+.stm-status-done {
+    background: rgba(59, 130, 246, 0.12);
+    color: #2563eb;
+}

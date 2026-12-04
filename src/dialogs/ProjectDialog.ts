@@ -68,6 +68,15 @@ export class ProjectDialog {
       <input class="b3-text-field stm-project-category" value="${customCategory ? escapeHtml(currentCategory) : ""}" placeholder="${t("projectCategoryPlaceholder")}" ${customCategory ? "" : "hidden"}>
     </label>
     <label class="stm-field">
+      <span>${t("projectStatus")}</span>
+      <select class="b3-select stm-project-status-select" data-field="status">
+        <option value="auto" ${(!project?.status || project.status === "auto") ? "selected" : ""}>${t("projectStatusAuto")}</option>
+        <option value="active" ${project?.status === "active" ? "selected" : ""}>${t("projectStatusActive")}</option>
+        <option value="paused" ${project?.status === "paused" ? "selected" : ""}>${t("projectStatusPaused")}</option>
+        <option value="done" ${project?.status === "done" ? "selected" : ""}>${t("projectStatusDone")}</option>
+      </select>
+    </label>
+    <label class="stm-field">
       <span>${t("projectStartDate")}</span>
       <input class="b3-text-field" type="date" data-field="start" value="${project?.startDate || ""}">
     </label>
@@ -205,6 +214,7 @@ export class ProjectDialog {
         const category = categorySelect?.value === "__custom__"
             ? (this.el?.querySelector<HTMLInputElement>(".stm-project-category")?.value || "").trim()
             : (categorySelect?.value || "").trim();
+        const status = (this.el?.querySelector<HTMLSelectElement>('[data-field="status"]')?.value || "auto") as import("../types").ProjectManualStatus;
         const startDate = this.el?.querySelector<HTMLInputElement>('[data-field="start"]')?.value || null;
         const endDate = this.el?.querySelector<HTMLInputElement>('[data-field="end"]')?.value || null;
         const note = this.el?.querySelector<HTMLTextAreaElement>("textarea")?.value || "";
@@ -219,9 +229,9 @@ export class ProjectDialog {
             return;
         }
         if (this.project) {
-            this.plugin.store.updateProject(this.project.id, { name, color, note, category, emoji, docId, startDate, endDate });
+            this.plugin.store.updateProject(this.project.id, { name, color, note, category, status, emoji, docId, startDate, endDate });
         } else {
-            this.plugin.store.createProject({ name, color, note, category, emoji, docId, startDate, endDate });
+            this.plugin.store.createProject({ name, color, note, category, status, emoji, docId, startDate, endDate });
         }
         this.dialog?.destroy();
     }

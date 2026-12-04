@@ -415,5 +415,9 @@
   "checkinUnitPlaceholder": "times / reps / km / min",
   "checkinUnitOther": "Other (custom)",
   "allCategories": "All categories",
-  "projectCustomCategory": "Custom category…"
+  "projectCustomCategory": "Custom category…",
+  "projectStatus": "Project status",
+  "projectStatusAuto": "Auto (by dates)",
+  "projectStatusPaused": "Paused",
+  "projectStatusDone": "Done"
 }

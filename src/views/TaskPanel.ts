@@ -415,7 +415,11 @@ export class TaskPanel {
                 ? "projectStatusUpcoming"
                 : status === "ended"
                   ? "projectStatusEnded"
-                  : "projectStatusActive";
+                  : status === "paused"
+                    ? "projectStatusPaused"
+                    : status === "done"
+                      ? "projectStatusDone"
+                      : "projectStatusActive";
         const started = projectStartedDays(project, this.today);
         const range = projectDateRange(project);
         const emoji = (project.emoji || "📁").trim() || "📁";
@@ -429,10 +433,20 @@ export class TaskPanel {
         const statusPill = statusKey
             ? h("span", { class: `stm-project-status stm-status-${status}`, text: t(statusKey) })
             : null;
+        const editBtn = h("button", {
+            class: "stm-project-edit",
+            title: t("editProject"),
+            html: icon("edit", 13),
+        });
+        editBtn.addEventListener("click", ev => {
+            ev.stopPropagation();
+            this.plugin.openProjectDialog(project);
+        });
         const top = h("div", { class: "stm-project-card-top" }, [
             h("span", { class: "stm-project-emoji", text: emoji }),
             h("span", { class: "stm-project-card-name", text: project.name }),
             statusPill,
+            editBtn,
         ]);
 
         const badges = h("div", { class: "stm-project-badges" });

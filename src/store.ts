@@ -74,6 +74,7 @@ function normalizeProjects(raw: any): Project[] {
             color: p.color || "#3b82f6",
             note: p.note || "",
             category: typeof p.category === "string" ? p.category : "",
+            status: ["auto", "active", "paused", "done"].includes(p.status) ? p.status : "auto",
             emoji: typeof p.emoji === "string" ? p.emoji : "",
             docId: p.docId || null,
             startDate: p.startDate || null,
@@ -374,6 +375,7 @@ export class Store {
         color: string;
         note?: string;
         category?: string;
+        status?: import("./types").ProjectManualStatus;
         emoji?: string;
         docId?: string | null;
         startDate?: string | null;
@@ -387,6 +389,7 @@ export class Store {
             color: input.color || "#3b82f6",
             note: input.note || "",
             category: input.category || "",
+            status: input.status || "auto",
             emoji: input.emoji || "",
             docId: input.docId || null,
             startDate: input.startDate || null,

@@ -97,6 +97,8 @@ export interface Checkin {
     updatedAt: number;
 }
 
+export type ProjectManualStatus = "auto" | "active" | "paused" | "done";
+
 export interface Project {
     id: string;
     name: string;
@@ -104,6 +106,8 @@ export interface Project {
     note: string;
     /** 项目分类，空字符串表示未分类 */
     category: string;
+    /** 手动状态；auto 按开始/结束日期自动判断 */
+    status: ProjectManualStatus;
     /** 项目图标（emoji），空字符串使用默认图标 */
     emoji: string;
     /** 关联的文档 ID，用于在该文档下创建事项时自动归入本项目 */
