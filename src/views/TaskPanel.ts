@@ -21,6 +21,7 @@ export class TaskPanel {
     private root: HTMLElement;
     private listEl!: HTMLElement;
     private filtersEl!: HTMLElement;
+    private moreFilter!: HTMLButtonElement;
     private searchWrap!: HTMLElement;
     private searchInput!: HTMLInputElement;
     private quickWrap!: HTMLElement;
@@ -99,17 +100,14 @@ export class TaskPanel {
         ]);
 
         this.filtersEl = h("div", { class: "stm-filters" });
-        const filters: Array<{ key: Filter; label: string }> = [
-            { key: "inbox", label: t("filterInbox") },
+        const primaryFilters: Array<{ key: Filter; label: string }> = [
             { key: "today", label: t("filterToday") },
+            { key: "inbox", label: t("filterInbox") },
             { key: "upcoming", label: t("filterPlanned") },
-            { key: "anytime", label: t("filterAnytime") },
-            { key: "someday", label: t("filterSomeday") },
-            { key: "logbook", label: t("filterLogbook") },
         ];
-        for (const f of filters) {
+        for (const f of primaryFilters) {
             const btn = h("button", { class: "stm-filter", dataset: { filter: f.key } }, [
-                h("span", { text: f.label }),
+                h("span", { class: "stm-filter-label", text: f.label }),
                 h("span", { class: "stm-filter-count" }),
             ]);
             btn.addEventListener("click", () => {
@@ -118,6 +116,25 @@ export class TaskPanel {
             });
             this.filtersEl.append(btn);
         }
+        this.moreFilter = h("button", { class: "stm-filter stm-filter-more", title: t("filterMore") }, [
+            h("span", { class: "stm-filter-label", text: t("filterMore") }),
+            h("span", { class: "stm-filter-count" }),
+        ]);
+        this.moreFilter.addEventListener("click", () => {
+            const rect = this.moreFilter.getBoundingClientRect();
+            const t2 = this.plugin.t;
+            const all = this.plugin.store.tasks.filter(x => !x.parentId);
+            const more: Array<{ key: Filter; label: string }> = [
+                { key: "anytime", label: t2("filterAnytime") },
+                { key: "someday", label: t2("filterSomeday") },
+                { key: "logbook", label: t2("filterLogbook") },
+            ];
+            showMenu(more.map(item => menuItem(`${item.label}  ${countFor(all, item.key, this.today)}`, "iconList", () => {
+                this.filter = item.key;
+                this.render();
+            })), { x: rect.left, y: rect.bottom + 4 });
+        });
+        this.filtersEl.append(this.moreFilter);
 
         this.searchWrap = h("div", { class: "stm-search" }, [
             h("span", { class: "stm-search-icon", html: icon("search", 14) }),
@@ -217,13 +234,30 @@ export class TaskPanel {
         const store = this.plugin.store;
         const all = store.tasks.filter(x => !x.parentId);
 
-        for (const btn of Array.from(this.filtersEl.querySelectorAll<HTMLElement>(".stm-filter"))) {
+        const primaryFilters: Filter[] = ["today", "inbox", "upcoming"];
+        const moreFilters: Filter[] = ["anytime", "someday", "logbook"];
+        for (const btn of Array.from(this.filtersEl.querySelectorAll<HTMLElement>(".stm-filter[data-filter]"))) {
             const key = btn.dataset.filter as Filter;
             btn.classList.toggle("is-active", key === this.filter);
             const countEl = btn.querySelector(".stm-filter-count");
             const count = countFor(all, key, this.today);
             if (countEl) countEl.textContent = count > 0 ? String(count) : "";
         }
+        const secondary = moreFilters.includes(this.filter);
+        const secondaryLabel: Record<string, string> = {
+            anytime: t("filterAnytime"),
+            someday: t("filterSomeday"),
+            logbook: t("filterLogbook"),
+        };
+        this.moreFilter.classList.toggle("is-active", secondary);
+        const moreLabel = this.moreFilter.querySelector<HTMLElement>(".stm-filter-label");
+        const moreCount = this.moreFilter.querySelector<HTMLElement>(".stm-filter-count");
+        if (moreLabel) moreLabel.textContent = secondary ? secondaryLabel[this.filter] || t("filterMore") : t("filterMore");
+        if (moreCount) {
+            const count = secondary ? countFor(all, this.filter, this.today) : 0;
+            moreCount.textContent = count > 0 ? String(count) : "";
+        }
+        void primaryFilters;
 
         this.listEl.innerHTML = "";
         const match = (item: TaskItem) => !this.query || item.task.title.toLowerCase().includes(this.query);

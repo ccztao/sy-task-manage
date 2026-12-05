@@ -451,5 +451,6 @@
   "somedayHint": "Not scheduled yet",
   "quickEdit": "Quick edit",
   "moveToSomeday": "Move to Someday",
-  "moveOutSomeday": "Remove from Someday"
+  "moveOutSomeday": "Remove from Someday",
+  "filterMore": "More"
 }

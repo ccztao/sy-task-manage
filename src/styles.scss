@@ -4801,3 +4801,31 @@ input.stm-project-emoji {
     min-width: 30px;
     margin: 0;
 }
+
+/* 智能列表：常用三项 + 更多，减少首屏信息密度 */
+.stm-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    overflow: visible;
+}
+
+.stm-filter {
+    justify-content: center;
+    min-width: 0;
+    padding: 5px 3px;
+}
+
+.stm-filter-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-filter-more .stm-filter-label {
+    color: $text-light;
+}
+
+.stm-filter-more.is-active .stm-filter-label {
+    color: $primary;
+}
