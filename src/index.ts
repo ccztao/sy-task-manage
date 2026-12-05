@@ -20,6 +20,7 @@ import { QuickAddDialog } from "./dialogs/QuickAddDialog";
 import { ReminderService } from "./services/reminderService";
 import { PomodoroService } from "./services/pomodoroService";
 import { STM_SYMBOL } from "./ui/icons";
+import { installSelectPopover } from "./ui/selectPopover";
 import { dialogWidth } from "./ui/dom";
 import { registerMenus } from "./integration/menus";
 import { resolveDateForBlock as resolveBlockDate } from "./integration/blockDate";
@@ -56,6 +57,7 @@ export default class STMPlugin extends Plugin {
     private reminder: ReminderService | null = null;
     private documentMentionCleanup: (() => void) | null = null;
     private menuCleanups: Array<() => void> = [];
+    private selectPopoverCleanup: (() => void) | null = null;
     private tabViews = new Map<any, { destroy(): void; resize?(): void }>();
     private onWsMain = (event: any): void => {
         const msg = event?.detail || event;
@@ -118,6 +120,7 @@ export default class STMPlugin extends Plugin {
         this.registerTabs();
         this.registerCommands();
         this.menuCleanups = registerMenus(this);
+        this.selectPopoverCleanup = installSelectPopover();
 
         this.reminder = new ReminderService({ store: this.store, t: this.t, app: this.app });
         this.reminder.start();
@@ -144,6 +147,8 @@ export default class STMPlugin extends Plugin {
     }
 
     async onunload(): Promise<void> {
+        this.selectPopoverCleanup?.();
+        this.selectPopoverCleanup = null;
         this.reminder?.stop();
         this.reminder = null;
         this.documentMentionCleanup?.();
