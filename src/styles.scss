@@ -4761,3 +4761,35 @@ input.stm-project-emoji {
         overflow-x: auto;
     }
 }
+
+/* 六个智能列表：三列两行，避免换行时参差不齐 */
+.stm-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 5px;
+    overflow: visible;
+}
+
+.stm-filter {
+    width: 100%;
+    justify-content: center;
+    padding: 5px 4px;
+}
+
+.stm-field .stm-inline-check {
+    flex-direction: row;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 9px;
+    border-radius: 9px;
+    background: $surface;
+    white-space: nowrap;
+}
+
+.stm-field .stm-inline-check input[type="checkbox"].b3-switch {
+    flex: none;
+    width: 30px;
+    height: 17px;
+    min-width: 30px;
+    margin: 0;
+}
