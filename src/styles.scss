@@ -4829,3 +4829,11 @@ input.stm-project-emoji {
 .stm-filter-more.is-active .stm-filter-label {
     color: $primary;
 }
+
+.stm-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 52px;
+}
+
+.stm-filter-more {
+    padding-inline: 2px;
+}
