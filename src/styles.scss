@@ -4748,3 +4748,16 @@ input.stm-project-emoji {
     padding: 0 9px;
     font-size: 11px;
 }
+
+.stm-filters {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    overflow: visible;
+}
+
+@media (max-width: 700px) {
+    .stm-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+}
