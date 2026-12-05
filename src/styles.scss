@@ -4914,3 +4914,28 @@ input.stm-project-emoji {
     color: $text-light;
     font-size: 10px;
 }
+
+/* 某天：只保留开关和说明，不再用整行灰色胶囊包住 */
+.stm-inline-check,
+.stm-field .stm-inline-check {
+    background: transparent !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    min-height: 30px;
+    white-space: nowrap;
+}
+
+.stm-inline-check > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.stm-inline-check input[type="checkbox"].b3-switch,
+.stm-field .stm-inline-check input[type="checkbox"].b3-switch {
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    height: 17px !important;
+    min-width: 30px !important;
+    max-width: 30px !important;
+    margin: 0 !important;
+}
