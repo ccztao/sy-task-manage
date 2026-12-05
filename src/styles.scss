@@ -4837,3 +4837,25 @@ input.stm-project-emoji {
 .stm-filter-more {
     padding-inline: 2px;
 }
+
+.stm-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 46px;
+    gap: 2px 3px;
+    padding: 2px 8px 8px;
+}
+
+.stm-filter {
+    gap: 2px;
+    padding: 5px 2px;
+    font-size: 11px;
+}
+
+.stm-filter-label {
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.stm-filter-count {
+    min-width: 6px;
+    font-size: 9.5px;
+}
