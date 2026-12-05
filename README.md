@@ -6,27 +6,24 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.4
+## What's new in 0.3.5
 
-- **Category management** — open it from the category header to add, rename, recolor, delete and reorder categories. The reset action has been removed.
-- **Project category and status** — category is a dropdown with custom input; project status can be set to active, paused or done.
-- **Filter new tasks by category** — choose a category first, then a project in that category.
-- **Support the developer** — an appreciation QR code has been added to the bottom of the README.
-- **Check-ins in their own sidebar** — the task sidebar keeps Tasks/Projects; Check-in has a separate icon and can be shown or hidden in Settings.
-- **Round-based check-ins** — target 10 push-ups, 5 km, 30 minutes, etc. One click completes one round; "Check in again" starts another.
-- **Multiple check-ins and moods** — multiple check-ins per day, each with its own mood; the Check-in calendar shows every mood/completion marker in sequence.
-- **Check-in calendar** — separate from the task calendar; chips are filled with the habit color; right-click for success/failure/partial, edit the day or view statistics.
-- **Linked document** — right-click to open the linked document; check-ins write time, round, target and mood into the document.
-- **Colors and units** — circular color picker with a selected check; unit dropdown (times/reps/km/minutes) with custom input.
-- **Layout** — view switcher moved to the top of the task sidebar; settings remain on the marketplace plugin card.
+- **GTD smart lists** — Today, Inbox and Upcoming on the first row; Anytime, Someday and Logbook under **More**, each with counts.
+- **Inline task quick edit** — hover a task row and click the edit icon to change title, status, priority, date, project and Someday without opening the full dialog.
+- **Someday** — a new state for tasks you are not scheduling yet; available in create/edit, the context menu and quick edit.
+- **Layout cleanup** — primary three smart lists plus More reduce first-screen clutter; Statistics moved after Tasks/Projects; More is now a lightweight text menu.
+- **Unified dropdowns** — every dropdown now uses the project-picker style popover with groups, highlighting, checkmarks and keyboard support instead of native select overlays.
 
 <details>
-<summary>What's new in 0.3.1</summary>
+<summary>0.3.4 and earlier</summary>
 
-- **Mankeep birthdays & anniversaries** — yearly birthdays and anniversaries with per-view visibility.
-- **Block picker** — block search, IDs/references, new heading or new document binding.
-- **Subtasks and settings** — H5/H6 parent conversion, grouped settings, marketplace settings entry.
-- **Check-in basics** — calendar, daily records, document log and colors.
+- **Category management** — add, rename, recolor, delete and reorder categories from the category header.
+- **Project category and status** — category dropdown with custom input; project status can be active, paused or done.
+- **Filter new tasks by category** — choose a category, then a project in it.
+- **Check-ins in their own sidebar** — round-based, multiple check-ins, moods, colors, units and a separate calendar.
+- **Mankeep birthdays & anniversaries** — yearly with per-view visibility.
+- **Block picker** — block search, references, new heading or document binding.
+- **Support the developer** — appreciation QR code at the bottom.
 
 </details>
 
@@ -37,6 +34,19 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 3. **Switch views** — use the top view switcher to open Kanban, Calendar, Gantt or Table.
 
 > Quick add only creates a task. Use `+` when you need a project, note or document binding.
+
+## Smart lists
+
+The sidebar is organized by frequency of use:
+
+- **Today** — due today and overdue
+- **Inbox** — tasks without a project
+- **Upcoming** — scheduled in the next 30 days
+- **Anytime** — no date, available whenever
+- **Someday** — intentionally not scheduled yet
+- **Logbook** — completed tasks
+
+Today, Inbox and Upcoming stay visible; Anytime, Someday and Logbook live under **More** to keep the first screen calm. Every list shows a count.
 
 ## The document is the source
 
@@ -64,6 +74,8 @@ Tasks are bound to document blocks. Document, calendar, kanban, table and Gantt 
 ### Core
 
 - **Tasks and projects** — create, edit, complete, abandon and search tasks; group projects by category.
+- **GTD smart lists** — Today, Inbox, Upcoming, Anytime, Someday and Logbook.
+- **Inline quick edit** — change title, status, priority, date, project and Someday directly from a task row.
 - **Document integration** — bind any block as a task; title edits, block moves and deletes update every view; creating from calendar/kanban writes into the project document.
 - **Subtasks** — add subtasks with progress; when the parent is bound, they become a task list under the parent block and stay in sync with document checkboxes.
 - **Quick add** — type a title and press Enter; natural dates such as “tomorrow 10:00” are supported.
@@ -115,9 +127,21 @@ Then enable the plugin in *Settings → Marketplace → Downloaded*.
 - **Full create** — click `+` to set project, date, time, reminder and note; you can also bind a block ID, paste a block reference or create a document and bind it
 - **From a document** — use **Block menu → Plugins → Set as task** to bind the task to that block
 
+### Quick edit
+
+Hover a task row and click the pencil icon to open the inline editor:
+
+- Change title
+- Switch status, priority and project
+- Change the start date
+- Toggle **Someday**
+- Open **Edit task** for notes, subtasks and other full fields
+
+Changing the date of a bound task also moves its block in the document.
+
 ### Bind a document block
 
-Click a task title to jump to its block; click elsewhere in the row to edit. Task title and date stay in sync with the block.
+Click a task title to jump to its block; click elsewhere in the row for the full editor; hover and click the pencil for quick edit. Task title and date stay in sync with the block.
 
 ### Switch views
 

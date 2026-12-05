@@ -4640,3 +4640,365 @@ input.stm-project-emoji {
     padding: 0;
     line-height: 1;
 }
+
+.stm-inline-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    color: $text-light;
+    font-size: 11px;
+}
+
+.stm-filters {
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.stm-filters::-webkit-scrollbar {
+    display: none;
+}
+
+.stm-row-quick {
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+
+.stm-item:hover .stm-row-quick {
+    opacity: 0.75;
+}
+
+.stm-mobile .stm-row-quick {
+    opacity: 0.65;
+}
+
+.stm-quickbar {
+    position: fixed;
+    z-index: 1000;
+    width: 310px;
+    padding: 10px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: $bg;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.stm-quickbar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+    color: $text-light;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.stm-quickbar-close {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text-light;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.stm-quickbar-close:hover {
+    background: $hover;
+    color: $text;
+}
+
+.stm-quickbar-title {
+    width: 100%;
+    height: 30px;
+    margin-bottom: 7px;
+}
+
+.stm-quickbar-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 5px;
+}
+
+.stm-quickbar-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: $text-light;
+    font-size: 10px;
+}
+
+.stm-quickbar-grid .b3-select,
+.stm-quickbar-grid .b3-text-field {
+    height: 28px;
+}
+
+.stm-quickbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.stm-quickbar-actions .b3-button {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 11px;
+}
+
+.stm-filters {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    overflow: visible;
+}
+
+@media (max-width: 700px) {
+    .stm-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+}
+
+/* 六个智能列表：三列两行，避免换行时参差不齐 */
+.stm-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 5px;
+    overflow: visible;
+}
+
+.stm-filter {
+    width: 100%;
+    justify-content: center;
+    padding: 5px 4px;
+}
+
+.stm-field .stm-inline-check {
+    flex-direction: row;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 9px;
+    border-radius: 9px;
+    background: $surface;
+    white-space: nowrap;
+}
+
+.stm-field .stm-inline-check input[type="checkbox"].b3-switch {
+    flex: none;
+    width: 30px;
+    height: 17px;
+    min-width: 30px;
+    margin: 0;
+}
+
+.stm-inline-check input[type="checkbox"].b3-switch {
+    flex: none;
+    width: 30px;
+    height: 17px;
+    min-width: 30px;
+    margin: 0;
+}
+
+/* 智能列表：常用三项 + 更多，减少首屏信息密度 */
+.stm-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    overflow: visible;
+}
+
+.stm-filter {
+    justify-content: center;
+    min-width: 0;
+    padding: 5px 3px;
+}
+
+.stm-filter-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-filter-more .stm-filter-label {
+    color: $text-light;
+}
+
+.stm-filter-more.is-active .stm-filter-label {
+    color: $primary;
+}
+
+.stm-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 52px;
+}
+
+.stm-filter-more {
+    padding-inline: 2px;
+}
+
+.stm-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 46px;
+    gap: 2px 3px;
+    padding: 2px 8px 8px;
+}
+
+.stm-filter {
+    gap: 2px;
+    padding: 5px 2px;
+    font-size: 11px;
+}
+
+.stm-filter-label {
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.stm-filter-count {
+    min-width: 6px;
+    font-size: 9.5px;
+}
+
+.stm-filter-more {
+    background: transparent !important;
+    padding-inline: 3px;
+}
+
+.stm-filter-more:hover {
+    background: transparent !important;
+    color: $primary;
+}
+
+.stm-filter-chevron {
+    margin-left: -1px;
+    font-size: 12px;
+    line-height: 1;
+    opacity: 0.7;
+}
+
+.stm-filter-menu {
+    position: fixed;
+    z-index: 1000;
+    min-width: 132px;
+    padding: 5px;
+    border: 1px solid $border;
+    border-radius: 8px;
+    background: $bg;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+}
+
+.stm-filter-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 28px;
+    padding: 3px 8px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stm-filter-menu-item:hover,
+.stm-filter-menu-item.is-active {
+    background: $hover;
+    color: $primary;
+}
+
+.stm-filter-menu-count {
+    color: $text-light;
+    font-size: 10px;
+}
+
+/* 某天：只保留开关和说明，不再用整行灰色胶囊包住 */
+.stm-inline-check,
+.stm-field .stm-inline-check {
+    background: transparent !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    min-height: 30px;
+    white-space: nowrap;
+}
+
+.stm-inline-check > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.stm-inline-check input[type="checkbox"].b3-switch,
+.stm-field .stm-inline-check input[type="checkbox"].b3-switch {
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    height: 17px !important;
+    min-width: 30px !important;
+    max-width: 30px !important;
+    margin: 0 !important;
+}
+
+.stm-select-popup {
+    position: fixed;
+    z-index: 1001;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 5px;
+    border: 1px solid $border;
+    border-radius: 9px;
+    background: $bg;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.stm-select-popup-group {
+    padding: 4px 8px 3px;
+    color: $text-light;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.stm-select-popup-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: $text;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stm-select-popup-item:hover {
+    background: $hover;
+}
+
+.stm-select-popup-item.is-active {
+    background: $primary-soft;
+    color: $primary;
+}
+
+.stm-select-popup-item.is-disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.stm-select-popup-check {
+    width: 13px;
+    flex: none;
+    color: $primary;
+    font-size: 11px;
+}
+
+.stm-select-popup-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

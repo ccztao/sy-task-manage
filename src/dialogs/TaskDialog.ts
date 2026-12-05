@@ -76,6 +76,7 @@ export class TaskDialog {
             freq: task?.repeat?.freq || "none",
             interval: task?.repeat?.interval || 1,
             until: task?.repeat?.until || "",
+            someday: !!task?.someday,
         };
         const projectCategories = [...new Set([
             ...this.plugin.store.getCategories().map(c => c.name),
@@ -147,6 +148,13 @@ export class TaskDialog {
           <option value="doing" ${defaults.status === "doing" ? "selected" : ""}>${t("status_doing")}</option>
           <option value="done" ${defaults.status === "done" ? "selected" : ""}>${t("status_done")}</option>
           <option value="abandoned" ${defaults.status === "abandoned" ? "selected" : ""}>${t("status_abandoned")}</option>
+        </select>
+      </label>
+      <label class="stm-field">
+        <span>${t("someday")}</span>
+        <select class="b3-select" data-field="someday">
+          <option value="false" ${!defaults.someday ? "selected" : ""}>${t("somedayNo")}</option>
+          <option value="true" ${defaults.someday ? "selected" : ""}>${t("somedayYes")}</option>
         </select>
       </label>
       <label class="stm-field">
@@ -630,6 +638,7 @@ export class TaskDialog {
         const projectId = this.q<HTMLSelectElement>('[data-field="project"]')?.value || null;
         const priority = (this.q<HTMLSelectElement>('[data-field="priority"]')?.value || "none") as Priority;
         const status = (this.q<HTMLSelectElement>('[data-field="status"]')?.value || "todo") as TaskStatus;
+        const someday = this.q<HTMLSelectElement>('[data-field="someday"]')?.value === "true";
         const note = this.q<HTMLTextAreaElement>('[data-field="note"]')?.value || "";
         const freq = this.q<HTMLSelectElement>('[data-field="freq"]')?.value || "none";
         const interval = Math.max(1, Number(this.q<HTMLInputElement>('[data-field="interval"]')?.value || 1));
@@ -663,6 +672,7 @@ export class TaskDialog {
                 endTime,
                 reminderOffset,
                 repeat,
+                someday,
             };
             if (effectiveStatus === "done" && !this.task.completedAt && !this.task.repeat) {
                 patch.completedAt = Date.now();
@@ -710,6 +720,7 @@ export class TaskDialog {
                 blockId: chosenBlock,
                 docId: this.options.docId || null,
                 repeat,
+                someday,
             });
             const pending = [...this.pendingSubtasks];
             const setupParent = async () => {
