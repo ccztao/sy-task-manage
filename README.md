@@ -12,6 +12,7 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 - **Inline task quick edit** — hover a task row and click the edit icon to change title, status, priority, date, project and Someday without opening the full dialog.
 - **Someday** — a new state for tasks you are not scheduling yet; available in create/edit, the context menu and quick edit.
 - **Layout cleanup** — primary three smart lists plus More reduce first-screen clutter; Statistics moved after Tasks/Projects; More is now a lightweight text menu.
+- **Unified dropdowns** — every dropdown now uses the project-picker style popover with groups, highlighting, checkmarks and keyboard support instead of native select overlays.
 
 <details>
 <summary>0.3.4 and earlier</summary>
