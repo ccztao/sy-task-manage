@@ -452,5 +452,7 @@
   "quickEdit": "Quick edit",
   "moveToSomeday": "Move to Someday",
   "moveOutSomeday": "Remove from Someday",
-  "filterMore": "More"
+  "filterMore": "More",
+  "somedayNo": "No",
+  "somedayYes": "Yes, not scheduled"
 }

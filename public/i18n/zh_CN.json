@@ -452,5 +452,7 @@
   "quickEdit": "快速编辑",
   "moveToSomeday": "移到某天",
   "moveOutSomeday": "移出某天",
-  "filterMore": "更多"
+  "filterMore": "更多",
+  "somedayNo": "否",
+  "somedayYes": "是，暂时不安排"
 }

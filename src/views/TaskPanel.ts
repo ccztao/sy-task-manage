@@ -735,8 +735,8 @@ export class TaskPanel {
     <label><span>${t("priority")}</span><select class="b3-select" data-quick="priority">${["none", "low", "medium", "high"].map(priority => `<option value="${priority}" ${task.priority === priority ? "selected" : ""}>${t("priority_" + priority)}</option>`).join("")}</select></label>
     <label><span>${t("startDate")}</span><input class="b3-text-field" type="date" data-quick="date" value="${task.startDate || ""}"></label>
     <label><span>${t("project")}</span><select class="b3-select" data-quick="project"><option value="">${t("noProject")}</option>${projectOptions}</select></label>
+    <label><span>${t("someday")}</span><select class="b3-select" data-quick="someday"><option value="false" ${!task.someday ? "selected" : ""}>${t("somedayNo")}</option><option value="true" ${task.someday ? "selected" : ""}>${t("somedayYes")}</option></select></label>
   </div>
-  <label class="stm-inline-check"><input type="checkbox" class="b3-switch" data-quick="someday" ${task.someday ? "checked" : ""}><span>${t("someday")} · ${t("somedayHint")}</span></label>
   <div class="stm-quickbar-actions"><button class="b3-button b3-button--cancel" data-act="detail">${t("editTask")}</button><div class="fn__flex-1"></div><button class="b3-button b3-button--text" data-act="save">${t("save")}</button></div>`;
         document.body.append(popover);
         this.quickEditor = popover;
@@ -759,7 +759,7 @@ export class TaskPanel {
             const priority = (popover.querySelector<HTMLSelectElement>('[data-quick="priority"]')?.value || task.priority) as Task["priority"];
             const projectId = popover.querySelector<HTMLSelectElement>('[data-quick="project"]')?.value || null;
             const date = popover.querySelector<HTMLInputElement>('[data-quick="date"]')?.value || null;
-            const someday = !!popover.querySelector<HTMLInputElement>('[data-quick="someday"]')?.checked;
+            const someday = popover.querySelector<HTMLSelectElement>('[data-quick="someday"]')?.value === "true";
             const patch: Partial<Task> = { title, status, priority, projectId, startDate: date, someday };
             if (status === "done" && !task.completedAt) patch.completedAt = Date.now();
             else if (status !== "done" && task.completedAt) patch.completedAt = null;

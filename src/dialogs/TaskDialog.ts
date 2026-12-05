@@ -152,7 +152,10 @@ export class TaskDialog {
       </label>
       <label class="stm-field">
         <span>${t("someday")}</span>
-        <label class="stm-inline-check"><input type="checkbox" class="b3-switch" data-field="someday" ${defaults.someday ? "checked" : ""}><span>${t("somedayHint")}</span></label>
+        <select class="b3-select" data-field="someday">
+          <option value="false" ${!defaults.someday ? "selected" : ""}>${t("somedayNo")}</option>
+          <option value="true" ${defaults.someday ? "selected" : ""}>${t("somedayYes")}</option>
+        </select>
       </label>
       <label class="stm-field">
         <span>${t("repeat")}</span>
@@ -635,7 +638,7 @@ export class TaskDialog {
         const projectId = this.q<HTMLSelectElement>('[data-field="project"]')?.value || null;
         const priority = (this.q<HTMLSelectElement>('[data-field="priority"]')?.value || "none") as Priority;
         const status = (this.q<HTMLSelectElement>('[data-field="status"]')?.value || "todo") as TaskStatus;
-        const someday = !!this.q<HTMLInputElement>('[data-field="someday"]')?.checked;
+        const someday = this.q<HTMLSelectElement>('[data-field="someday"]')?.value === "true";
         const note = this.q<HTMLTextAreaElement>('[data-field="note"]')?.value || "";
         const freq = this.q<HTMLSelectElement>('[data-field="freq"]')?.value || "none";
         const interval = Math.max(1, Number(this.q<HTMLInputElement>('[data-field="interval"]')?.value || 1));
