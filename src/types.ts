@@ -51,6 +51,8 @@ export interface Task {
     pomodoroHistory: Record<string, number>;
     /** 重复事项按“ occurrences 日期 ”记录完成状态 */
     instances: Record<string, TaskInstance>;
+    /** GTD「某天」：暂时不安排，不出现在随时列表 */
+    someday: boolean;
     /** 已发送提醒记录：key -> 时间戳 */
     notified: Record<string, number>;
     createdAt: number;

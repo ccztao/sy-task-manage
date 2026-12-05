@@ -4640,3 +4640,111 @@ input.stm-project-emoji {
     padding: 0;
     line-height: 1;
 }
+
+.stm-inline-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    color: $text-light;
+    font-size: 11px;
+}
+
+.stm-filters {
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.stm-filters::-webkit-scrollbar {
+    display: none;
+}
+
+.stm-row-quick {
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+
+.stm-item:hover .stm-row-quick {
+    opacity: 0.75;
+}
+
+.stm-mobile .stm-row-quick {
+    opacity: 0.65;
+}
+
+.stm-quickbar {
+    position: fixed;
+    z-index: 1000;
+    width: 310px;
+    padding: 10px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: $bg;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.stm-quickbar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+    color: $text-light;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.stm-quickbar-close {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text-light;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.stm-quickbar-close:hover {
+    background: $hover;
+    color: $text;
+}
+
+.stm-quickbar-title {
+    width: 100%;
+    height: 30px;
+    margin-bottom: 7px;
+}
+
+.stm-quickbar-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 5px;
+}
+
+.stm-quickbar-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: $text-light;
+    font-size: 10px;
+}
+
+.stm-quickbar-grid .b3-select,
+.stm-quickbar-grid .b3-text-field {
+    height: 28px;
+}
+
+.stm-quickbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.stm-quickbar-actions .b3-button {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 11px;
+}

@@ -2,15 +2,16 @@ import { confirm, showMessage } from "siyuan";
 import type STMPlugin from "../index";
 import type { Checkin, Project, Task, TaskItem } from "../types";
 import type { Filter } from "../domain/tasks";
-import { collectAll, collectCompleted, collectToday, collectUpcoming, countFor, groupItems } from "../domain/tasks";
+import { collectAll, collectAnytime, collectCompleted, collectInbox, collectSomeday, collectToday, collectUpcoming, countFor, groupItems } from "../domain/tasks";
 import { formatDateHuman, formatRelativeTime, logicalToday } from "../domain/date";
 import { parseQuickAdd } from "../domain/quickAdd";
 import { categoryColor, groupProjects, projectDateRange, projectStartedDays, projectStatus } from "../domain/projects";
-import { h } from "../ui/dom";
+import { escapeHtml, h } from "../ui/dom";
 import { icon } from "../ui/icons";
 import { showMenu, menuItem } from "../ui/menu";
 import { openBoundBlock } from "../api";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
+import { moveBlockUnderDate } from "../integration/dateHeadings";
 import { syncCheckinLog, removeCheckinLog } from "../integration/checkinLog";
 import { CategoryManagerDialog } from "../dialogs/CategoryManagerDialog";
 
@@ -32,6 +33,8 @@ export class TaskPanel {
     private today = "";
     private unsub: (() => void) | null = null;
     private timer: number | null = null;
+    private quickEditor: HTMLElement | null = null;
+    private quickEditorCleanup: (() => void) | null = null;
 
     constructor(private el: HTMLElement, private plugin: STMPlugin) {
         this.root = el;
@@ -97,10 +100,12 @@ export class TaskPanel {
 
         this.filtersEl = h("div", { class: "stm-filters" });
         const filters: Array<{ key: Filter; label: string }> = [
+            { key: "inbox", label: t("filterInbox") },
             { key: "today", label: t("filterToday") },
-            { key: "upcoming", label: t("filterUpcoming") },
-            { key: "all", label: t("filterAll") },
-            { key: "done", label: t("filterDone") },
+            { key: "upcoming", label: t("filterPlanned") },
+            { key: "anytime", label: t("filterAnytime") },
+            { key: "someday", label: t("filterSomeday") },
+            { key: "logbook", label: t("filterLogbook") },
         ];
         for (const f of filters) {
             const btn = h("button", { class: "stm-filter", dataset: { filter: f.key } }, [
@@ -182,7 +187,7 @@ export class TaskPanel {
         });
         void this.plugin.store.flush();
         this.quickInput.value = "";
-        this.filter = "all";
+        this.filter = parsed.date && parsed.date <= this.today ? "today" : parsed.date ? "upcoming" : "inbox";
         showMessage(this.plugin.t("quickAddCreated", task.title), 2500, "info");
         this.render();
     }
@@ -223,16 +228,16 @@ export class TaskPanel {
         this.listEl.innerHTML = "";
         const match = (item: TaskItem) => !this.query || item.task.title.toLowerCase().includes(this.query);
 
-        if (this.filter === "done") {
-            const items = collectCompleted(all, this.today).filter(i => match({ task: i.task } as TaskItem));
+        if (this.filter === "logbook" || this.filter === "done") {
+            const items = collectCompleted(all, this.today, 3650).filter(i => match({ task: i.task } as TaskItem));
             if (!items.length) {
-                this.renderEmpty(t("emptyDone"));
+                this.renderEmpty(t("emptyLogbook"));
                 return;
             }
             const section = h("div", { class: "stm-group stm-done-group" });
             section.append(
                 h("div", { class: "stm-group-head" }, [
-                    h("span", { class: "stm-group-label stm-done-label", text: t("completedBadge") }),
+                    h("span", { class: "stm-group-label stm-done-label", text: t("filterLogbook") }),
                     h("span", { class: "stm-group-count", text: String(items.length) }),
                 ])
             );
@@ -246,8 +251,11 @@ export class TaskPanel {
         }
 
         let items: TaskItem[];
-        if (this.filter === "today") items = collectToday(all, this.today, store.settings.showCompleted);
-        else if (this.filter === "upcoming") items = collectUpcoming(all, this.today);
+        if (this.filter === "inbox") items = collectInbox(all, this.today);
+        else if (this.filter === "today") items = collectToday(all, this.today, store.settings.showCompleted);
+        else if (this.filter === "upcoming") items = collectUpcoming(all, this.today, 30);
+        else if (this.filter === "anytime") items = collectAnytime(all, this.today);
+        else if (this.filter === "someday") items = collectSomeday(all, this.today);
         else items = collectAll(all, this.today);
 
         items = items.filter(match);
@@ -257,7 +265,7 @@ export class TaskPanel {
 
         const groups = groupItems(items, this.today);
         if (!groups.length) {
-            this.renderEmpty(this.query ? t("emptySearch") : t("emptyToday"));
+            this.renderEmpty(this.query ? t("emptySearch") : this.emptyForFilter());
             return;
         }
 
@@ -271,6 +279,17 @@ export class TaskPanel {
             for (const item of group.items) body.append(this.renderRow(item));
             section.append(head, body);
             this.listEl.append(section);
+        }
+    }
+
+    private emptyForFilter(): string {
+        const t = this.plugin.t;
+        switch (this.filter) {
+            case "inbox": return t("emptyInbox");
+            case "upcoming": return t("emptyPlanned");
+            case "anytime": return t("emptyAnytime");
+            case "someday": return t("emptySomeday");
+            default: return t("emptyToday");
         }
     }
 
@@ -594,6 +613,12 @@ export class TaskPanel {
             meta.length ? h("div", { class: "stm-item-meta" }, meta) : null,
         ]);
 
+        const quickBtn = h("button", { class: "stm-icon-btn stm-row-quick", html: icon("edit", 13), title: t("quickEdit") });
+        quickBtn.addEventListener("click", ev => {
+            ev.stopPropagation();
+            this.openQuickEditor(task, item, quickBtn);
+        });
+
         const timerBtn = h("button", { class: "stm-icon-btn stm-row-timer", html: icon("clock", 14), title: t("pomodoroStart") });
         timerBtn.addEventListener("click", ev => {
             ev.stopPropagation();
@@ -609,7 +634,7 @@ export class TaskPanel {
 
         row.addEventListener("click", ev => {
             const target = ev.target as HTMLElement;
-            if (target.closest(".stm-check") || target.closest(".stm-more") || target.closest(".stm-row-timer") || target.closest(".stm-item-title")) return;
+            if (target.closest(".stm-check") || target.closest(".stm-more") || target.closest(".stm-row-timer") || target.closest(".stm-row-quick") || target.closest(".stm-item-title")) return;
             this.plugin.openTaskDialog({ task });
         });
         row.addEventListener("contextmenu", ev => {
@@ -617,8 +642,80 @@ export class TaskPanel {
             this.showItemMenu(task, item, { x: ev.clientX, y: ev.clientY });
         });
 
-        row.append(check, main, timerBtn, more);
+        row.append(check, main, quickBtn, timerBtn, more);
         return row;
+    }
+
+    private closeQuickEditor(): void {
+        this.quickEditor?.remove();
+        this.quickEditor = null;
+        this.quickEditorCleanup?.();
+        this.quickEditorCleanup = null;
+    }
+
+    private openQuickEditor(task: Task, item: TaskItem, anchor: HTMLElement): void {
+        const t = this.plugin.t;
+        this.closeQuickEditor();
+        const groups = groupProjects(this.plugin.store.projects);
+        const projectOptions = groups.map(group => `<optgroup label="${escapeHtml(group.category || t("uncategorized"))}">${group.projects.map(project =>
+            `<option value="${escapeHtml(project.id)}" ${project.id === task.projectId ? "selected" : ""}>${escapeHtml(`${project.emoji ? project.emoji + " " : ""}${project.name}`)}</option>`
+        ).join("")}</optgroup>`).join("");
+        const popover = h("div", { class: "stm-quickbar" });
+        popover.innerHTML = `<div class="stm-quickbar-head"><span>${t("quickEdit")}</span><button class="stm-quickbar-close" data-act="close">×</button></div>
+  <input class="b3-text-field stm-quickbar-title" data-quick="title" value="${escapeHtml(task.title)}">
+  <div class="stm-quickbar-grid">
+    <label><span>${t("status")}</span><select class="b3-select" data-quick="status">${["todo", "doing", "done", "abandoned"].map(status => `<option value="${status}" ${task.status === status ? "selected" : ""}>${t("status_" + status)}</option>`).join("")}</select></label>
+    <label><span>${t("priority")}</span><select class="b3-select" data-quick="priority">${["none", "low", "medium", "high"].map(priority => `<option value="${priority}" ${task.priority === priority ? "selected" : ""}>${t("priority_" + priority)}</option>`).join("")}</select></label>
+    <label><span>${t("startDate")}</span><input class="b3-text-field" type="date" data-quick="date" value="${task.startDate || ""}"></label>
+    <label><span>${t("project")}</span><select class="b3-select" data-quick="project"><option value="">${t("noProject")}</option>${projectOptions}</select></label>
+  </div>
+  <label class="stm-inline-check"><input type="checkbox" class="b3-switch" data-quick="someday" ${task.someday ? "checked" : ""}><span>${t("someday")} · ${t("somedayHint")}</span></label>
+  <div class="stm-quickbar-actions"><button class="b3-button b3-button--cancel" data-act="detail">${t("editTask")}</button><div class="fn__flex-1"></div><button class="b3-button b3-button--text" data-act="save">${t("save")}</button></div>`;
+        document.body.append(popover);
+        this.quickEditor = popover;
+        const rect = anchor.getBoundingClientRect();
+        const width = popover.offsetWidth || 300;
+        let left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+        let top = rect.bottom + 6;
+        if (top + popover.offsetHeight > window.innerHeight - 8) top = Math.max(8, rect.top - popover.offsetHeight - 6);
+        popover.style.left = `${left}px`;
+        popover.style.top = `${top}px`;
+        const close = () => this.closeQuickEditor();
+        popover.querySelector('[data-act="close"]')?.addEventListener("click", close);
+        popover.querySelector('[data-act="detail"]')?.addEventListener("click", () => {
+            close();
+            this.plugin.openTaskDialog({ task });
+        });
+        popover.querySelector('[data-act="save"]')?.addEventListener("click", () => {
+            const title = popover.querySelector<HTMLInputElement>('[data-quick="title"]')?.value.trim() || task.title;
+            const status = (popover.querySelector<HTMLSelectElement>('[data-quick="status"]')?.value || task.status) as Task["status"];
+            const priority = (popover.querySelector<HTMLSelectElement>('[data-quick="priority"]')?.value || task.priority) as Task["priority"];
+            const projectId = popover.querySelector<HTMLSelectElement>('[data-quick="project"]')?.value || null;
+            const date = popover.querySelector<HTMLInputElement>('[data-quick="date"]')?.value || null;
+            const someday = !!popover.querySelector<HTMLInputElement>('[data-quick="someday"]')?.checked;
+            const patch: Partial<Task> = { title, status, priority, projectId, startDate: date, someday };
+            if (status === "done" && !task.completedAt) patch.completedAt = Date.now();
+            else if (status !== "done" && task.completedAt) patch.completedAt = null;
+            if (status === "abandoned") patch.completedAt = null;
+            this.plugin.store.updateTask(task.id, patch);
+            if (task.blockId && date && date !== task.startDate) {
+                void moveBlockUnderDate(task.blockId, date, this.plugin.store.settings.dateHeadingLevel);
+            }
+            void this.plugin.store.flush();
+            close();
+        });
+        const onDown = (ev: MouseEvent) => {
+            if (this.quickEditor && !this.quickEditor.contains(ev.target as Node) && !anchor.contains(ev.target as Node)) close();
+        };
+        const onKey = (ev: KeyboardEvent) => {
+            if (ev.key === "Escape") close();
+        };
+        document.addEventListener("mousedown", onDown, true);
+        document.addEventListener("keydown", onKey, true);
+        this.quickEditorCleanup = () => {
+            document.removeEventListener("mousedown", onDown, true);
+            document.removeEventListener("keydown", onKey, true);
+        };
     }
 
     private renderCompletedRow(task: Task, date: string | null, completedAt: number): HTMLElement {
@@ -674,6 +771,10 @@ export class TaskPanel {
                 this.plugin.store.setDone(task.id, item.date)
             ),
         ];
+        items.push(menuItem(task.someday ? t("moveOutSomeday") : t("moveToSomeday"), "iconClock", () => {
+            this.plugin.store.updateTask(task.id, { someday: !task.someday });
+            void this.plugin.store.flush();
+        }));
         if (task.blockId) {
             items.push(menuItem(t("openNote"), "iconOpen", () => openBoundBlock(this.plugin.app, task.blockId!)));
         }

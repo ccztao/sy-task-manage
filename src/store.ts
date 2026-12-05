@@ -25,6 +25,7 @@ export interface NewTaskInput {
     docId?: string | null;
     parentId?: string | null;
     repeat?: Task["repeat"];
+    someday?: boolean;
 }
 
 function uid(): string {
@@ -43,6 +44,7 @@ function normalizeTasks(raw: any): Task[] {
             ...t,
             note: t.note || "",
             instances: t.instances && typeof t.instances === "object" ? t.instances : {},
+            someday: !!t.someday,
             notified: t.notified && typeof t.notified === "object" ? t.notified : {},
             repeat: t.repeat || null,
             projectId: t.projectId || null,
@@ -335,6 +337,7 @@ export class Store {
             pomodoroMinutes: 0,
             pomodoroHistory: {},
             instances: {},
+            someday: !!input.someday,
             notified: {},
             createdAt: now,
             updatedAt: now,

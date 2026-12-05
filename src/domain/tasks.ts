@@ -3,7 +3,7 @@ import { PRIORITY_WEIGHT } from "../types";
 import { addDays, diffDays, toDateStr } from "./date";
 import { expandOccurrences, isDoneOn, nextOccurrence } from "./repeat";
 
-export type Filter = "today" | "upcoming" | "all" | "done";
+export type Filter = "inbox" | "today" | "upcoming" | "anytime" | "someday" | "logbook" | "all" | "done";
 
 export interface Group {
     key: string;
@@ -79,6 +79,35 @@ export function collectUpcoming(tasks: Task[], today: string, days = 7): TaskIte
         if (task.startDate && task.startDate > today && task.startDate <= end) {
             items.push(makeItem(task, task.startDate, today));
         }
+    }
+    return items.sort(compareItems);
+}
+
+export function collectInbox(tasks: Task[], today: string): TaskItem[] {
+    const items: TaskItem[] = [];
+    for (const task of tasks) {
+        if (task.parentId || task.status === "abandoned" || task.completedAt || task.repeat) continue;
+        if (task.projectId) continue;
+        items.push(makeItem(task, task.startDate, today));
+    }
+    return items.sort(compareItems);
+}
+
+export function collectAnytime(tasks: Task[], today: string): TaskItem[] {
+    const items: TaskItem[] = [];
+    for (const task of tasks) {
+        if (task.parentId || task.status === "abandoned" || task.completedAt || task.repeat || task.someday) continue;
+        if (task.startDate) continue;
+        items.push(makeItem(task, null, today));
+    }
+    return items.sort(compareItems);
+}
+
+export function collectSomeday(tasks: Task[], today: string): TaskItem[] {
+    const items: TaskItem[] = [];
+    for (const task of tasks) {
+        if (task.parentId || task.status === "abandoned" || task.completedAt || !task.someday) continue;
+        items.push(makeItem(task, task.startDate, today));
     }
     return items.sort(compareItems);
 }
@@ -173,8 +202,11 @@ export function toggleDone(task: Task, date: string | null): Task {
 }
 
 export function countFor(tasks: Task[], filter: Filter, today: string): number {
+    if (filter === "inbox") return collectInbox(tasks, today).length;
     if (filter === "today") return collectToday(tasks, today).filter(i => !i.done).length;
-    if (filter === "upcoming") return collectUpcoming(tasks, today).length;
-    if (filter === "done") return collectCompleted(tasks, today).length;
+    if (filter === "upcoming") return collectUpcoming(tasks, today, 30).length;
+    if (filter === "anytime") return collectAnytime(tasks, today).length;
+    if (filter === "someday") return collectSomeday(tasks, today).length;
+    if (filter === "logbook" || filter === "done") return collectCompleted(tasks, today, 3650).length;
     return collectAll(tasks, today).length;
 }
