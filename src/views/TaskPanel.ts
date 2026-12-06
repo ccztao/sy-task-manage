@@ -154,7 +154,9 @@ export class TaskPanel {
         viewbar.children[2].addEventListener("click", () => this.plugin.openGantt());
         viewbar.children[3].addEventListener("click", () => this.plugin.openTable());
 
-        this.root.append(header, viewbar, this.filtersEl, this.searchWrap, this.quickWrap, this.listEl);
+        const smartLists = h("div", { class: "stm-smart-lists" }, [this.filtersEl]);
+        const inputStack = h("div", { class: "stm-input-stack" }, [this.searchWrap, this.quickWrap]);
+        this.root.append(header, viewbar, smartLists, inputStack, this.listEl);
         this.applyView();
     }
 

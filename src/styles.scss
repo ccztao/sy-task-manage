@@ -5279,3 +5279,60 @@ input.stm-project-emoji {
     font-size: 9.5px;
     text-align: right;
 }
+
+/* 顶部控件对齐 */
+.stm-header {
+    align-items: center;
+}
+
+.stm-view-switch,
+.stm-stats-entry {
+    height: 30px;
+    box-sizing: border-box;
+}
+
+.stm-view-switch {
+    align-items: center;
+}
+
+.stm-view-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 8px;
+}
+
+/* 搜索与快速添加：同宽、单列 */
+.stm-input-stack {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 12px 8px;
+}
+
+.stm-input-stack .stm-search,
+.stm-input-stack .stm-quick-add {
+    margin: 0;
+}
+
+/* 智能列表：轻量分组，不抢搜索和快速添加的视觉 */
+.stm-smart-lists {
+    flex: none;
+    margin: 0 10px 8px;
+    padding: 5px;
+    border-radius: 10px;
+    background: color-mix(in srgb, $surface 72%, transparent);
+}
+
+.stm-smart-lists .stm-filters {
+    margin: 0;
+    padding: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px 6px;
+}
+
+.stm-smart-lists .stm-filter {
+    height: 26px;
+    padding: 0 6px;
+}
