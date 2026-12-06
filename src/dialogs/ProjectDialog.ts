@@ -23,7 +23,7 @@ export class ProjectDialog {
     private el: HTMLElement | null = null;
     private emojiPickerClose: (() => void) | null = null;
 
-    constructor(private plugin: STMPlugin, private project: Project | null = null) {}
+    constructor(private plugin: STMPlugin, private project: Project | null = null, private defaultCategory = "") {}
 
     open(): void {
         const t = this.plugin.t;
@@ -33,7 +33,7 @@ export class ProjectDialog {
             ...this.plugin.store.getCategories().map(c => c.name),
             ...this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean),
         ])];
-        const currentCategory = (project?.category || "").trim();
+        const currentCategory = (project?.category || this.defaultCategory).trim();
         const customCategory = !!currentCategory && !categories.includes(currentCategory);
         const content = `
 <div class="b3-dialog__content stm-dialog">

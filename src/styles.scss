@@ -5062,3 +5062,38 @@ input.stm-project-emoji {
 .stm-quickbar-grid .stm-select-trigger-chevron {
     right: 7px;
 }
+
+/* 项目/分类标题右侧的 + 入口 */
+.stm-group-add {
+    flex: none;
+    width: 23px;
+    height: 23px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text-light;
+    cursor: pointer;
+    opacity: 0.65;
+}
+
+.stm-group-add:hover {
+    background: $hover;
+    color: $primary;
+    opacity: 1;
+}
+
+/* 提醒行中的自定义下拉不能挤压快捷按钮 */
+.stm-reminder-picker .stm-select-trigger {
+    flex: 0 0 82px;
+    width: 82px;
+    min-height: 34px;
+    padding: 0 20px;
+}
+
+@media (max-width: 720px) {
+    .stm-reminder-picker .stm-select-trigger {
+        flex: 1 1 calc(50% - 3px);
+        width: auto;
+    }
+}

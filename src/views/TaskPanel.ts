@@ -85,8 +85,8 @@ export class TaskPanel {
         this.viewButtons.set("projects", projectsBtn);
         switchEl.append(tasksBtn, projectsBtn);
 
-        this.addBtn = h("button", { class: "stm-icon-btn", title: t("newTask"), html: icon("plus", 18) });
-        this.addBtn.addEventListener("click", () => this.onAdd());
+        this.addBtn = h("button", { class: "stm-icon-btn", title: t("settings"), html: icon("settings", 17) });
+        this.addBtn.addEventListener("click", () => this.plugin.openSettings());
         const statsBtn = h("button", {
             class: "stm-stats-entry",
             title: t("statistics"),
@@ -178,7 +178,7 @@ export class TaskPanel {
         this.filtersEl.hidden = this.view !== "tasks";
         this.searchWrap.hidden = this.view !== "tasks";
         this.quickWrap.hidden = this.view !== "tasks";
-        this.addBtn.title = this.view === "projects" ? t("newProject") : this.view === "checkins" ? t("newCheckin") : t("newTask");
+        this.addBtn.title = t("settings");
     }
 
     private createQuickTask(): void {
@@ -478,21 +478,26 @@ export class TaskPanel {
         }
         for (const group of groups) {
             const section = h("div", { class: "stm-group" });
-            const settingsBtn = h("button", {
-                class: "stm-group-settings",
-                title: t("manageCategories"),
-                html: icon("settings", 13),
+            const addBtn = h("button", {
+                class: "stm-group-add",
+                title: t("projectActions"),
+                html: icon("plus", 14),
             });
-            settingsBtn.addEventListener("click", ev => {
+            addBtn.addEventListener("click", ev => {
                 ev.stopPropagation();
-                new CategoryManagerDialog(this.plugin).open();
+                const rect = addBtn.getBoundingClientRect();
+                showMenu([
+                    menuItem(t("newProject"), "iconPlus", () => this.plugin.openProjectDialog(null, group.category)),
+                    menuItem(t("manageProjects"), "iconFolder", () => this.plugin.openProjectManager()),
+                    menuItem(t("manageCategories"), "iconSettings", () => new CategoryManagerDialog(this.plugin).open()),
+                ], { x: rect.left, y: rect.bottom + 4 });
             });
             const head = h("div", { class: "stm-group-head" }, [
                 h("span", { class: "stm-category-dot", style: { background: store.categoryColor(group.category) } }),
                 h("span", { class: "stm-group-label", text: group.category || t("uncategorized") }),
                 h("span", { class: "stm-group-count", text: String(group.projects.length) }),
                 h("div", { class: "fn__flex-1" }),
-                settingsBtn,
+                addBtn,
             ]);
             section.append(head);
             const body = h("div", { class: "stm-group-items" });
