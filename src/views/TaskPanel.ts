@@ -21,6 +21,8 @@ export class TaskPanel {
     private root: HTMLElement;
     private listEl!: HTMLElement;
     private filtersEl!: HTMLElement;
+    private smartListsEl!: HTMLElement;
+    private inputStackEl!: HTMLElement;
     private searchWrap!: HTMLElement;
     private searchInput!: HTMLInputElement;
     private quickWrap!: HTMLElement;
@@ -154,9 +156,9 @@ export class TaskPanel {
         viewbar.children[2].addEventListener("click", () => this.plugin.openGantt());
         viewbar.children[3].addEventListener("click", () => this.plugin.openTable());
 
-        const smartLists = h("div", { class: "stm-smart-lists" }, [this.filtersEl]);
-        const inputStack = h("div", { class: "stm-input-stack" }, [this.searchWrap, this.quickWrap]);
-        this.root.append(header, viewbar, smartLists, inputStack, this.listEl);
+        this.smartListsEl = h("div", { class: "stm-smart-lists" }, [this.filtersEl]);
+        this.inputStackEl = h("div", { class: "stm-input-stack" }, [this.searchWrap, this.quickWrap]);
+        this.root.append(header, viewbar, this.smartListsEl, this.inputStackEl, this.listEl);
         this.applyView();
     }
 
@@ -172,9 +174,12 @@ export class TaskPanel {
         for (const [key, btn] of this.viewButtons) {
             btn.classList.toggle("is-active", key === this.view);
         }
-        this.filtersEl.hidden = this.view !== "tasks";
-        this.searchWrap.hidden = this.view !== "tasks";
-        this.quickWrap.hidden = this.view !== "tasks";
+        const isTasks = this.view === "tasks";
+        this.smartListsEl.hidden = !isTasks;
+        this.inputStackEl.hidden = !isTasks;
+        this.filtersEl.hidden = !isTasks;
+        this.searchWrap.hidden = !isTasks;
+        this.quickWrap.hidden = !isTasks;
         this.addBtn.title = t("settings");
     }
 
