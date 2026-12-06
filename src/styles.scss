@@ -5097,3 +5097,67 @@ input.stm-project-emoji {
         width: auto;
     }
 }
+
+/* Mankeep 专用设置区：与普通设置明显区分 */
+.stm-settings-section--mankeep {
+    margin: 14px 0 10px !important;
+    padding: 12px 14px 6px !important;
+    border: 1px solid color-mix(in srgb, #2aa198 30%, $border) !important;
+    border-radius: 12px;
+    background:
+        linear-gradient(180deg, color-mix(in srgb, #2aa198 9%, transparent), color-mix(in srgb, #2aa198 3%, transparent));
+}
+
+.stm-settings-section--mankeep + .stm-settings-section {
+    border-top: none;
+    margin-top: 12px;
+    padding-top: 4px;
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #1b7f77;
+    font-size: 12px;
+    letter-spacing: 0;
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title::before {
+    content: "👥";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 21px;
+    height: 21px;
+    border-radius: 6px;
+    background: color-mix(in srgb, #2aa198 14%, transparent);
+    font-size: 12px;
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title::after {
+    content: "Mankeep";
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #2aa198 14%, transparent);
+    color: #1b7f77;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.stm-settings-section-note {
+    margin: -1px 0 4px 28px;
+    color: color-mix(in srgb, #1b7f77 68%, $text-light);
+    font-size: 10.5px;
+    line-height: 1.5;
+}
+
+.stm-settings-section--mankeep .stm-setting-row {
+    border-bottom-color: color-mix(in srgb, #2aa198 14%, $border);
+}
+
+.stm-settings-section--mankeep .stm-setting-row:last-child {
+    border-bottom: none;
+}

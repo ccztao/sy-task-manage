@@ -15,7 +15,7 @@ export class SettingsDialog {
   <div class="stm-setting-copy"><div class="stm-setting-title">${title}</div><div class="stm-setting-desc">${desc}</div></div>
   <div class="stm-setting-control">${control}</div>
 </div>`;
-        const section = (title: string, rows: string): string => `<section class="stm-settings-section"><h3 class="stm-settings-section-title">${title}</h3>${rows}</section>`;
+        const section = (title: string, rows: string, note = "", variant = ""): string => `<section class="stm-settings-section${variant ? ` ${variant}` : ""}"><h3 class="stm-settings-section-title">${title}</h3>${note ? `<p class="stm-settings-section-note">${note}</p>` : ""}${rows}</section>`;
         const toggle = (key: keyof Settings, checked: boolean): string =>
             `<input type="checkbox" class="b3-switch stm-setting-switch" data-setting="${key}" ${checked ? "checked" : ""}>`;
         const select = (key: keyof Settings, value: string, options: Array<[string, string]>): string =>
@@ -54,7 +54,7 @@ export class SettingsDialog {
       row(t("settingMankeepKanban"), t("settingMankeepKanbanDesc"), toggle("mankeepKanban", s.mankeepKanban)),
       row(t("settingMankeepTable"), t("settingMankeepTableDesc"), toggle("mankeepTable", s.mankeepTable)),
       row(t("settingMankeepGantt"), t("settingMankeepGanttDesc"), toggle("mankeepGantt", s.mankeepGantt)),
-  ].join(""))}
+  ].join(""), t("mankeepSettingsNote"), "stm-settings-section--mankeep")}
   ${section(t("settingsSectionData"), [
       row(t("settingsDataTitle"), t("settingsDataDesc"), `<div class="stm-setting-actions">
         <button type="button" class="b3-button b3-button--outline stm-setting-action" data-data="import">${t("importData")}</button>
