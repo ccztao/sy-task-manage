@@ -5002,3 +5002,63 @@ input.stm-project-emoji {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* 原生 select 隐藏，由统一触发器接管，避免点文字时打开浏览器原生菜单 */
+.stm-select-native {
+    display: none !important;
+}
+
+.stm-select-trigger {
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 34px;
+    padding: 0 30px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: $surface;
+    color: $text;
+    font-size: 13px;
+    text-align: center;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.stm-select-trigger:hover {
+    border-color: color-mix(in srgb, $border 70%, transparent);
+}
+
+.stm-select-trigger:focus {
+    outline: none;
+    border-color: $primary;
+    background: $bg;
+    box-shadow: 0 0 0 3px $primary-soft;
+}
+
+.stm-select-trigger-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-select-trigger-chevron {
+    position: absolute;
+    right: 10px;
+    color: $text-light;
+    font-size: 12px;
+    line-height: 1;
+}
+
+.stm-quickbar-grid .stm-select-trigger {
+    min-height: 28px;
+    padding: 0 22px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.stm-quickbar-grid .stm-select-trigger-chevron {
+    right: 7px;
+}
