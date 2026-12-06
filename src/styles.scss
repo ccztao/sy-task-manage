@@ -5161,3 +5161,91 @@ input.stm-project-emoji {
 .stm-settings-section--mankeep .stm-setting-row:last-child {
     border-bottom: none;
 }
+
+/* 设置大类：每一类都是独立卡片，而不是只有一条分割线 */
+.stm-settings-section {
+    margin: 10px 0;
+    padding: 12px 14px 6px;
+    border: 1px solid color-mix(in srgb, var(--section-accent, #8b8f98) 16%, $border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--section-accent, #8b8f98) 3%, $bg);
+}
+
+.stm-settings-section + .stm-settings-section {
+    margin-top: 10px;
+    padding-top: 12px;
+    border-top: 1px solid color-mix(in srgb, var(--section-accent, #8b8f98) 16%, $border);
+}
+
+.stm-settings-section--general { --section-accent: #7c5cf3; }
+.stm-settings-section--tasks { --section-accent: #3b82f6; }
+.stm-settings-section--calendar { --section-accent: #e08a45; }
+.stm-settings-section--mankeep { --section-accent: #2aa198; }
+.stm-settings-section--data { --section-accent: #2aa198; }
+.stm-settings-section--display { --section-accent: #d9578c; }
+
+.stm-settings-section .stm-settings-section-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 4px;
+    color: $text;
+    font-size: 12.5px;
+    letter-spacing: 0;
+}
+
+.stm-settings-section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--section-accent) 13%, transparent);
+    font-size: 12px;
+    line-height: 1;
+}
+
+.stm-settings-section .stm-setting-row {
+    border-bottom-color: color-mix(in srgb, var(--section-accent) 11%, $border);
+}
+
+.stm-settings-section .stm-setting-row:last-child {
+    border-bottom: none;
+}
+
+.stm-settings-section-note {
+    margin: -1px 0 4px 29px;
+    color: $text-light;
+    font-size: 10.5px;
+    line-height: 1.5;
+}
+
+/* Mankeep 保持更强的识别度 */
+.stm-settings-section--mankeep {
+    margin: 14px 0 10px !important;
+    padding: 12px 14px 6px !important;
+    border-color: color-mix(in srgb, #2aa198 32%, $border) !important;
+    background: linear-gradient(180deg, color-mix(in srgb, #2aa198 10%, transparent), color-mix(in srgb, #2aa198 3%, transparent));
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title {
+    color: #1b7f77;
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title::after {
+    content: "Mankeep";
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #2aa198 14%, transparent);
+    color: #1b7f77;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+/* 移除旧的 Mankeep 伪元素图标，改用通用 section-icon */
+.stm-settings-section--mankeep .stm-settings-section-title::before {
+    content: none;
+}
