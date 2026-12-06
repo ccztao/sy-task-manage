@@ -5249,3 +5249,33 @@ input.stm-project-emoji {
 .stm-settings-section--mankeep .stm-settings-section-title::before {
     content: none;
 }
+
+/* 六个智能列表：固定三列两行 */
+.stm-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 8px;
+    padding: 2px 10px 8px;
+    overflow: visible;
+}
+
+.stm-filter {
+    min-width: 0;
+    padding: 5px 4px;
+    font-size: 11.5px;
+    justify-content: space-between;
+    gap: 4px;
+}
+
+.stm-filter-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-filter-count {
+    min-width: 8px;
+    font-size: 9.5px;
+    text-align: right;
+}
