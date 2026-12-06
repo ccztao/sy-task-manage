@@ -6,24 +6,21 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.5
+## What's new in 0.3.6
 
-- **GTD smart lists** — Today, Inbox and Upcoming on the first row; Anytime, Someday and Logbook under **More**, each with counts.
-- **Inline task quick edit** — hover a task row and click the edit icon to change title, status, priority, date, project and Someday without opening the full dialog.
-- **Someday** — a new state for tasks you are not scheduling yet; available in create/edit, the context menu and quick edit.
-- **Layout cleanup** — primary three smart lists plus More reduce first-screen clutter; Statistics moved after Tasks/Projects; More is now a lightweight text menu.
-- **Unified dropdowns** — every dropdown now uses the project-picker style popover with groups, highlighting, checkmarks and keyboard support instead of native select overlays.
+- **Fixed smart-list layout** — Today, Inbox, Upcoming, Anytime, Someday and Logbook in a fixed 3×2 grid with a light grouping container.
+- **Search and quick add in one column** — stacked, full-width and aligned.
+- **Entry changes** — the task header now uses a settings gear; the category-header `+` opens new project, manage projects and category management.
+- **Unified dropdowns** — every plugin dropdown is a custom popover in the project-picker style; native selects are hidden so clicking text never opens a browser menu.
+- **Distinct settings cards** — General, Tasks & documents, Calendar, Mankeep, Data and Display are separate cards; Mankeep has a teal panel, icon and badge.
+- **Detail fixes** — reminder buttons no longer get squeezed; Statistics aligns with Tasks/Projects; the project view no longer leaves an empty task container.
 
 <details>
-<summary>0.3.4 and earlier</summary>
+<summary>0.3.5 and earlier</summary>
 
-- **Category management** — add, rename, recolor, delete and reorder categories from the category header.
-- **Project category and status** — category dropdown with custom input; project status can be active, paused or done.
-- **Filter new tasks by category** — choose a category, then a project in it.
-- **Check-ins in their own sidebar** — round-based, multiple check-ins, moods, colors, units and a separate calendar.
-- **Mankeep birthdays & anniversaries** — yearly with per-view visibility.
-- **Block picker** — block search, references, new heading or document binding.
-- **Support the developer** — appreciation QR code at the bottom.
+- GTD smart lists, inline quick edit and the Someday state.
+- Category management, project category/status, check-ins, Mankeep birthdays/anniversaries, block picker.
+- Check-in calendar, colors/units/moods, appreciation QR code.
 
 </details>
 
