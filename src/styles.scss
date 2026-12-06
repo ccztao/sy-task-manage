@@ -5002,3 +5002,337 @@ input.stm-project-emoji {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* 原生 select 隐藏，由统一触发器接管，避免点文字时打开浏览器原生菜单 */
+.stm-select-native {
+    display: none !important;
+}
+
+.stm-select-trigger {
+    position: relative;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 34px;
+    padding: 0 30px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: $surface;
+    color: $text;
+    font-size: 13px;
+    text-align: center;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.stm-select-trigger:hover {
+    border-color: color-mix(in srgb, $border 70%, transparent);
+}
+
+.stm-select-trigger:focus {
+    outline: none;
+    border-color: $primary;
+    background: $bg;
+    box-shadow: 0 0 0 3px $primary-soft;
+}
+
+.stm-select-trigger-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-select-trigger-chevron {
+    position: absolute;
+    right: 10px;
+    color: $text-light;
+    font-size: 12px;
+    line-height: 1;
+}
+
+.stm-quickbar-grid .stm-select-trigger {
+    min-height: 28px;
+    padding: 0 22px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+.stm-quickbar-grid .stm-select-trigger-chevron {
+    right: 7px;
+}
+
+/* 项目/分类标题右侧的 + 入口 */
+.stm-group-add {
+    flex: none;
+    width: 23px;
+    height: 23px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text-light;
+    cursor: pointer;
+    opacity: 0.65;
+}
+
+.stm-group-add:hover {
+    background: $hover;
+    color: $primary;
+    opacity: 1;
+}
+
+/* 提醒行中的自定义下拉不能挤压快捷按钮 */
+.stm-reminder-picker .stm-select-trigger {
+    flex: 0 0 82px;
+    width: 82px;
+    min-height: 34px;
+    padding: 0 20px;
+}
+
+@media (max-width: 720px) {
+    .stm-reminder-picker .stm-select-trigger {
+        flex: 1 1 calc(50% - 3px);
+        width: auto;
+    }
+}
+
+/* Mankeep 专用设置区：与普通设置明显区分 */
+.stm-settings-section--mankeep {
+    margin: 14px 0 10px !important;
+    padding: 12px 14px 6px !important;
+    border: 1px solid color-mix(in srgb, #2aa198 30%, $border) !important;
+    border-radius: 12px;
+    background:
+        linear-gradient(180deg, color-mix(in srgb, #2aa198 9%, transparent), color-mix(in srgb, #2aa198 3%, transparent));
+}
+
+.stm-settings-section--mankeep + .stm-settings-section {
+    border-top: none;
+    margin-top: 12px;
+    padding-top: 4px;
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #1b7f77;
+    font-size: 12px;
+    letter-spacing: 0;
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title::before {
+    content: "👥";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 21px;
+    height: 21px;
+    border-radius: 6px;
+    background: color-mix(in srgb, #2aa198 14%, transparent);
+    font-size: 12px;
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title::after {
+    content: "Mankeep";
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #2aa198 14%, transparent);
+    color: #1b7f77;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+.stm-settings-section-note {
+    margin: -1px 0 4px 28px;
+    color: color-mix(in srgb, #1b7f77 68%, $text-light);
+    font-size: 10.5px;
+    line-height: 1.5;
+}
+
+.stm-settings-section--mankeep .stm-setting-row {
+    border-bottom-color: color-mix(in srgb, #2aa198 14%, $border);
+}
+
+.stm-settings-section--mankeep .stm-setting-row:last-child {
+    border-bottom: none;
+}
+
+/* 设置大类：每一类都是独立卡片，而不是只有一条分割线 */
+.stm-settings-section {
+    margin: 10px 0;
+    padding: 12px 14px 6px;
+    border: 1px solid color-mix(in srgb, var(--section-accent, #8b8f98) 16%, $border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--section-accent, #8b8f98) 3%, $bg);
+}
+
+.stm-settings-section + .stm-settings-section {
+    margin-top: 10px;
+    padding-top: 12px;
+    border-top: 1px solid color-mix(in srgb, var(--section-accent, #8b8f98) 16%, $border);
+}
+
+.stm-settings-section--general { --section-accent: #7c5cf3; }
+.stm-settings-section--tasks { --section-accent: #3b82f6; }
+.stm-settings-section--calendar { --section-accent: #e08a45; }
+.stm-settings-section--mankeep { --section-accent: #2aa198; }
+.stm-settings-section--data { --section-accent: #2aa198; }
+.stm-settings-section--display { --section-accent: #d9578c; }
+
+.stm-settings-section .stm-settings-section-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 4px;
+    color: $text;
+    font-size: 12.5px;
+    letter-spacing: 0;
+}
+
+.stm-settings-section-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--section-accent) 13%, transparent);
+    font-size: 12px;
+    line-height: 1;
+}
+
+.stm-settings-section .stm-setting-row {
+    border-bottom-color: color-mix(in srgb, var(--section-accent) 11%, $border);
+}
+
+.stm-settings-section .stm-setting-row:last-child {
+    border-bottom: none;
+}
+
+.stm-settings-section-note {
+    margin: -1px 0 4px 29px;
+    color: $text-light;
+    font-size: 10.5px;
+    line-height: 1.5;
+}
+
+/* Mankeep 保持更强的识别度 */
+.stm-settings-section--mankeep {
+    margin: 14px 0 10px !important;
+    padding: 12px 14px 6px !important;
+    border-color: color-mix(in srgb, #2aa198 32%, $border) !important;
+    background: linear-gradient(180deg, color-mix(in srgb, #2aa198 10%, transparent), color-mix(in srgb, #2aa198 3%, transparent));
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title {
+    color: #1b7f77;
+}
+
+.stm-settings-section--mankeep .stm-settings-section-title::after {
+    content: "Mankeep";
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, #2aa198 14%, transparent);
+    color: #1b7f77;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+
+/* 移除旧的 Mankeep 伪元素图标，改用通用 section-icon */
+.stm-settings-section--mankeep .stm-settings-section-title::before {
+    content: none;
+}
+
+/* 六个智能列表：固定三列两行 */
+.stm-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 8px;
+    padding: 2px 10px 8px;
+    overflow: visible;
+}
+
+.stm-filter {
+    min-width: 0;
+    padding: 5px 4px;
+    font-size: 11.5px;
+    justify-content: space-between;
+    gap: 4px;
+}
+
+.stm-filter-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-filter-count {
+    min-width: 8px;
+    font-size: 9.5px;
+    text-align: right;
+}
+
+/* 顶部控件对齐 */
+.stm-header {
+    align-items: center;
+}
+
+.stm-view-switch,
+.stm-stats-entry {
+    height: 30px;
+    box-sizing: border-box;
+}
+
+.stm-view-switch {
+    align-items: center;
+}
+
+.stm-view-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 8px;
+}
+
+/* 搜索与快速添加：同宽、单列 */
+.stm-input-stack {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 12px 8px;
+}
+
+.stm-input-stack .stm-search,
+.stm-input-stack .stm-quick-add {
+    margin: 0;
+}
+
+/* 智能列表：轻量分组，不抢搜索和快速添加的视觉 */
+.stm-smart-lists {
+    flex: none;
+    margin: 0 10px 8px;
+    padding: 5px;
+    border-radius: 10px;
+    background: color-mix(in srgb, $surface 72%, transparent);
+}
+
+.stm-smart-lists .stm-filters {
+    margin: 0;
+    padding: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px 6px;
+}
+
+.stm-smart-lists .stm-filter {
+    height: 26px;
+    padding: 0 6px;
+}

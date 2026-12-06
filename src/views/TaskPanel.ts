@@ -21,7 +21,8 @@ export class TaskPanel {
     private root: HTMLElement;
     private listEl!: HTMLElement;
     private filtersEl!: HTMLElement;
-    private moreFilter!: HTMLButtonElement;
+    private smartListsEl!: HTMLElement;
+    private inputStackEl!: HTMLElement;
     private searchWrap!: HTMLElement;
     private searchInput!: HTMLInputElement;
     private quickWrap!: HTMLElement;
@@ -85,8 +86,8 @@ export class TaskPanel {
         this.viewButtons.set("projects", projectsBtn);
         switchEl.append(tasksBtn, projectsBtn);
 
-        this.addBtn = h("button", { class: "stm-icon-btn", title: t("newTask"), html: icon("plus", 18) });
-        this.addBtn.addEventListener("click", () => this.onAdd());
+        this.addBtn = h("button", { class: "stm-icon-btn", title: t("settings"), html: icon("settings", 17) });
+        this.addBtn.addEventListener("click", () => this.plugin.openSettings());
         const statsBtn = h("button", {
             class: "stm-stats-entry",
             title: t("statistics"),
@@ -100,12 +101,15 @@ export class TaskPanel {
         ]);
 
         this.filtersEl = h("div", { class: "stm-filters" });
-        const primaryFilters: Array<{ key: Filter; label: string }> = [
+        const filters: Array<{ key: Filter; label: string }> = [
             { key: "today", label: t("filterToday") },
             { key: "inbox", label: t("filterInbox") },
             { key: "upcoming", label: t("filterPlanned") },
+            { key: "anytime", label: t("filterAnytime") },
+            { key: "someday", label: t("filterSomeday") },
+            { key: "logbook", label: t("filterLogbook") },
         ];
-        for (const f of primaryFilters) {
+        for (const f of filters) {
             const btn = h("button", { class: "stm-filter", dataset: { filter: f.key } }, [
                 h("span", { class: "stm-filter-label", text: f.label }),
                 h("span", { class: "stm-filter-count" }),
@@ -116,13 +120,6 @@ export class TaskPanel {
             });
             this.filtersEl.append(btn);
         }
-        this.moreFilter = h("button", { class: "stm-filter stm-filter-more", title: t("filterMore") }, [
-            h("span", { class: "stm-filter-label", text: t("filterMore") }),
-            h("span", { class: "stm-filter-count" }),
-            h("span", { class: "stm-filter-chevron", text: "⌄" }),
-        ]);
-        this.moreFilter.addEventListener("click", () => this.openFilterMenu());
-        this.filtersEl.append(this.moreFilter);
 
         this.searchWrap = h("div", { class: "stm-search" }, [
             h("span", { class: "stm-search-icon", html: icon("search", 14) }),
@@ -159,7 +156,9 @@ export class TaskPanel {
         viewbar.children[2].addEventListener("click", () => this.plugin.openGantt());
         viewbar.children[3].addEventListener("click", () => this.plugin.openTable());
 
-        this.root.append(header, viewbar, this.filtersEl, this.searchWrap, this.quickWrap, this.listEl);
+        this.smartListsEl = h("div", { class: "stm-smart-lists" }, [this.filtersEl]);
+        this.inputStackEl = h("div", { class: "stm-input-stack" }, [this.searchWrap, this.quickWrap]);
+        this.root.append(header, viewbar, this.smartListsEl, this.inputStackEl, this.listEl);
         this.applyView();
     }
 
@@ -175,10 +174,13 @@ export class TaskPanel {
         for (const [key, btn] of this.viewButtons) {
             btn.classList.toggle("is-active", key === this.view);
         }
-        this.filtersEl.hidden = this.view !== "tasks";
-        this.searchWrap.hidden = this.view !== "tasks";
-        this.quickWrap.hidden = this.view !== "tasks";
-        this.addBtn.title = this.view === "projects" ? t("newProject") : this.view === "checkins" ? t("newCheckin") : t("newTask");
+        const isTasks = this.view === "tasks";
+        this.smartListsEl.hidden = !isTasks;
+        this.inputStackEl.hidden = !isTasks;
+        this.filtersEl.hidden = !isTasks;
+        this.searchWrap.hidden = !isTasks;
+        this.quickWrap.hidden = !isTasks;
+        this.addBtn.title = t("settings");
     }
 
     private createQuickTask(): void {
@@ -222,8 +224,6 @@ export class TaskPanel {
         const store = this.plugin.store;
         const all = store.tasks.filter(x => !x.parentId);
 
-        const primaryFilters: Filter[] = ["today", "inbox", "upcoming"];
-        const moreFilters: Filter[] = ["anytime", "someday", "logbook"];
         for (const btn of Array.from(this.filtersEl.querySelectorAll<HTMLElement>(".stm-filter[data-filter]"))) {
             const key = btn.dataset.filter as Filter;
             btn.classList.toggle("is-active", key === this.filter);
@@ -231,21 +231,6 @@ export class TaskPanel {
             const count = countFor(all, key, this.today);
             if (countEl) countEl.textContent = count > 0 ? String(count) : "";
         }
-        const secondary = moreFilters.includes(this.filter);
-        const secondaryLabel: Record<string, string> = {
-            anytime: t("filterAnytime"),
-            someday: t("filterSomeday"),
-            logbook: t("filterLogbook"),
-        };
-        this.moreFilter.classList.toggle("is-active", secondary);
-        const moreLabel = this.moreFilter.querySelector<HTMLElement>(".stm-filter-label");
-        const moreCount = this.moreFilter.querySelector<HTMLElement>(".stm-filter-count");
-        if (moreLabel) moreLabel.textContent = secondary ? secondaryLabel[this.filter] || t("filterMore") : t("filterMore");
-        if (moreCount) {
-            const count = secondary ? countFor(all, this.filter, this.today) : 0;
-            moreCount.textContent = count > 0 ? String(count) : "";
-        }
-        void primaryFilters;
 
         this.listEl.innerHTML = "";
         const match = (item: TaskItem) => !this.query || item.task.title.toLowerCase().includes(this.query);
@@ -302,51 +287,6 @@ export class TaskPanel {
             section.append(head, body);
             this.listEl.append(section);
         }
-    }
-
-    private openFilterMenu(): void {
-        const t = this.plugin.t;
-        document.querySelector(".stm-filter-menu")?.remove();
-        const all = this.plugin.store.tasks.filter(x => !x.parentId);
-        const menu = h("div", { class: "stm-filter-menu" });
-        const items: Array<{ key: Filter; label: string }> = [
-            { key: "anytime", label: t("filterAnytime") },
-            { key: "someday", label: t("filterSomeday") },
-            { key: "logbook", label: t("filterLogbook") },
-        ];
-        for (const item of items) {
-            const row = h("button", {
-                class: `stm-filter-menu-item${this.filter === item.key ? " is-active" : ""}`,
-            }, [
-                h("span", { text: item.label }),
-                h("span", { class: "stm-filter-menu-count", text: String(countFor(all, item.key, this.today)) }),
-            ]);
-            row.addEventListener("click", () => {
-                this.filter = item.key;
-                menu.remove();
-                this.render();
-            });
-            menu.append(row);
-        }
-        document.body.append(menu);
-        const rect = this.moreFilter.getBoundingClientRect();
-        menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8))}px`;
-        menu.style.top = `${rect.bottom + 4}px`;
-        const close = (ev: MouseEvent) => {
-            if (!menu.contains(ev.target as Node) && ev.target !== this.moreFilter) {
-                menu.remove();
-                document.removeEventListener("mousedown", close, true);
-            }
-        };
-        const escape = (ev: KeyboardEvent) => {
-            if (ev.key === "Escape") {
-                menu.remove();
-                document.removeEventListener("mousedown", close, true);
-                document.removeEventListener("keydown", escape, true);
-            }
-        };
-        document.addEventListener("mousedown", close, true);
-        document.addEventListener("keydown", escape, true);
     }
 
     private emptyForFilter(): string {
@@ -478,21 +418,26 @@ export class TaskPanel {
         }
         for (const group of groups) {
             const section = h("div", { class: "stm-group" });
-            const settingsBtn = h("button", {
-                class: "stm-group-settings",
-                title: t("manageCategories"),
-                html: icon("settings", 13),
+            const addBtn = h("button", {
+                class: "stm-group-add",
+                title: t("projectActions"),
+                html: icon("plus", 14),
             });
-            settingsBtn.addEventListener("click", ev => {
+            addBtn.addEventListener("click", ev => {
                 ev.stopPropagation();
-                new CategoryManagerDialog(this.plugin).open();
+                const rect = addBtn.getBoundingClientRect();
+                showMenu([
+                    menuItem(t("newProject"), "iconPlus", () => this.plugin.openProjectDialog(null, group.category)),
+                    menuItem(t("manageProjects"), "iconFolder", () => this.plugin.openProjectManager()),
+                    menuItem(t("manageCategories"), "iconSettings", () => new CategoryManagerDialog(this.plugin).open()),
+                ], { x: rect.left, y: rect.bottom + 4 });
             });
             const head = h("div", { class: "stm-group-head" }, [
                 h("span", { class: "stm-category-dot", style: { background: store.categoryColor(group.category) } }),
                 h("span", { class: "stm-group-label", text: group.category || t("uncategorized") }),
                 h("span", { class: "stm-group-count", text: String(group.projects.length) }),
                 h("div", { class: "fn__flex-1" }),
-                settingsBtn,
+                addBtn,
             ]);
             section.append(head);
             const body = h("div", { class: "stm-group-items" });

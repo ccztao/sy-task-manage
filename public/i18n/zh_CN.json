@@ -454,5 +454,7 @@
   "moveOutSomeday": "移出某天",
   "filterMore": "更多",
   "somedayNo": "否",
-  "somedayYes": "是，暂时不安排"
+  "somedayYes": "是，暂时不安排",
+  "projectActions": "项目和分类",
+  "mankeepSettingsNote": "以下设置仅用于读取和展示 Mankeep 的生日与纪念日；未安装 Mankeep 时可忽略。"
 }

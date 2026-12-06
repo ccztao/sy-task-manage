@@ -454,5 +454,7 @@
   "moveOutSomeday": "Remove from Someday",
   "filterMore": "More",
   "somedayNo": "No",
-  "somedayYes": "Yes, not scheduled"
+  "somedayYes": "Yes, not scheduled",
+  "projectActions": "Projects and categories",
+  "mankeepSettingsNote": "These settings only read and display birthdays and anniversaries from Mankeep. Ignore this section if Mankeep is not installed."
 }

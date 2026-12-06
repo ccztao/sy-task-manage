@@ -271,8 +271,8 @@ export default class STMPlugin extends Plugin {
         new TaskDialog(this, options).open();
     }
 
-    openProjectDialog(project?: import("./types").Project | null): void {
-        new ProjectDialog(this, project || null).open();
+    openProjectDialog(project?: import("./types").Project | null, category = ""): void {
+        new ProjectDialog(this, project || null, category).open();
     }
 
     openStatistics(): void {
