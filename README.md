@@ -6,21 +6,22 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.6
+## What's new in 0.3.7
 
-- **Fixed smart-list layout** — Today, Inbox, Upcoming, Anytime, Someday and Logbook in a fixed 3×2 grid with a light grouping container.
-- **Search and quick add in one column** — stacked, full-width and aligned.
-- **Entry changes** — the task header now uses a settings gear; the category-header `+` opens new project, manage projects and category management.
-- **Unified dropdowns** — every plugin dropdown is a custom popover in the project-picker style; native selects are hidden so clicking text never opens a browser menu.
-- **Distinct settings cards** — General, Tasks & documents, Calendar, Mankeep, Data and Display are separate cards; Mankeep has a teal panel, icon and badge.
-- **Detail fixes** — reminder buttons no longer get squeezed; Statistics aligns with Tasks/Projects; the project view no longer leaves an empty task container.
+- **Calendar list completion order** — incomplete tasks come first; completed tasks move below within each day.
+- **Clear list check circles** — the list view replaces FullCalendar's default color square with a completion circle: hollow when open, green with a check when done.
+- **Interaction fixes** — click the circle to complete/reopen and keep the list order and scroll position.
+- **Continues 0.3.6** — fixed 3×2 smart lists, one-column search/quick add, custom dropdowns, distinct settings cards.
 
 <details>
-<summary>0.3.5 and earlier</summary>
+<summary>0.3.6 and earlier</summary>
 
-- GTD smart lists, inline quick edit and the Someday state.
-- Category management, project category/status, check-ins, Mankeep birthdays/anniversaries, block picker.
-- Check-in calendar, colors/units/moods, appreciation QR code.
+- Fixed 3×2 smart lists and light grouping
+- Search and quick add stacked
+- Settings gear in header; category-header `+` menu
+- Unified custom dropdowns
+- Distinct settings cards with a Mankeep panel
+- GTD smart lists, inline quick edit, Someday, category management, project status, check-ins and Mankeep integration
 
 </details>
 
