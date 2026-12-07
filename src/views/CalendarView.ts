@@ -148,6 +148,7 @@ export class CalendarView {
             height: "100%",
             expandRows: true,
             eventDisplay: "block",
+            eventOrder: (a: any, b: any) => Number(!!a.extendedProps.done) - Number(!!b.extendedProps.done),
             dayMaxEvents: false,
             navLinks: false,
             editable: true,
@@ -175,6 +176,19 @@ export class CalendarView {
                 if (!task) return;
                 if (!this.plugin.store.settings.privacyMode && task.note) info.el.title = task.note;
                 else info.el.removeAttribute("title");
+                if (info.view.type.startsWith("list")) {
+                    const graphic = info.el.querySelector<HTMLElement>(".fc-list-event-graphic");
+                    if (graphic) {
+                        graphic.innerHTML = "";
+                        info.el.querySelector(".fc-list-event-dot")?.remove();
+                        const date = info.event.extendedProps.date as string;
+                        const done = !!info.event.extendedProps.done;
+                        const children = this.plugin.store.tasks.filter(x => x.parentId === task.id);
+                        const check = this.createEventCheck(task.id, date, done, children);
+                        check.classList.add("stm-list-check");
+                        graphic.append(check);
+                    }
+                }
                 info.el.addEventListener("contextmenu", ev => {
                     ev.preventDefault();
                     const rect = info.el.getBoundingClientRect();
@@ -495,9 +509,31 @@ export class CalendarView {
         const doneChildren = children.filter(x => !!x.completedAt).length;
         const wrap = document.createElement("div");
         wrap.className = "stm-fc-event";
+        if (!arg.view.type.startsWith("list")) {
+            wrap.append(this.createEventCheck(taskId, date, done, children));
+        }
+        if (arg.timeText) {
+            const time = document.createElement("span");
+            time.className = "stm-fc-time";
+            time.textContent = arg.timeText;
+            wrap.append(time);
+        }
+        const title = document.createElement("span");
+        title.className = "stm-fc-title";
+        title.textContent = arg.event.title;
+        wrap.append(title);
+        return { domNodes: [wrap] };
+    }
+
+    private createEventCheck(taskId: string, date: string, done: boolean, children: Task[]): HTMLButtonElement {
+        const t = this.plugin.t;
+        const doneChildren = children.filter(x => !!x.completedAt).length;
+        const task = this.plugin.store.getTask(taskId);
+        const project = task?.projectId ? this.plugin.store.getProject(task.projectId) : null;
         const check = document.createElement("button");
         check.type = "button";
         check.className = `stm-fc-check${done ? " is-checked" : ""}${children.length ? " has-subtasks" : ""}`;
+        if (project?.color) check.style.setProperty("--stm-check-color", project.color);
         if (children.length) {
             const percent = Math.round((doneChildren / children.length) * 100);
             check.style.setProperty("--stm-progress", `${percent}%`);
@@ -516,24 +552,14 @@ export class CalendarView {
             check.blur();
             this.toggleOccurrence(taskId, date);
         });
-        wrap.append(check);
-        if (arg.timeText) {
-            const time = document.createElement("span");
-            time.className = "stm-fc-time";
-            time.textContent = arg.timeText;
-            wrap.append(time);
-        }
-        const title = document.createElement("span");
-        title.className = "stm-fc-title";
-        title.textContent = arg.event.title;
-        wrap.append(title);
-        return { domNodes: [wrap] };
+        return check;
     }
 
     private toggleOccurrence(taskId: string, date: string): void {
         const task = this.plugin.store.getTask(taskId);
         if (!task) return;
         this.plugin.store.setDone(taskId, task.repeat ? date : null);
+        this.preserveScroll(() => this.calendar?.refetchEvents());
     }
 
     private onEventChange(info: any): void {

@@ -5336,3 +5336,44 @@ input.stm-project-emoji {
     height: 26px;
     padding: 0 6px;
 }
+
+/* 日历列表视图：用清晰的完成圆圈替代默认色点 */
+.stm-calendar .fc-list-event-graphic {
+    width: 38px;
+    padding: 5px 8px;
+    vertical-align: middle;
+}
+
+.stm-calendar .fc-list-event-dot {
+    display: none;
+}
+
+.stm-calendar .stm-list-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 1.5px solid color-mix(in srgb, var(--stm-check-color, $border) 55%, $border);
+    border-radius: 50%;
+    background: $bg;
+    color: transparent;
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.stm-calendar .stm-list-check .stm-svg {
+    width: 11px;
+    height: 11px;
+}
+
+.stm-calendar .stm-list-check.is-checked {
+    border-color: $progress;
+    background: $progress;
+    color: #fff;
+}
+
+.stm-calendar .fc-list-event-title {
+    padding-left: 2px;
+}
