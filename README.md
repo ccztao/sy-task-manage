@@ -6,22 +6,20 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.7
+## What's new in 0.3.8
 
-- **Calendar list completion order** — incomplete tasks come first; completed tasks move below within each day.
-- **Clear list check circles** — the list view replaces FullCalendar's default color square with a completion circle: hollow when open, green with a check when done.
-- **Interaction fixes** — click the circle to complete/reopen and keep the list order and scroll position.
-- **Continues 0.3.6** — fixed 3×2 smart lists, one-column search/quick add, custom dropdowns, distinct settings cards.
+- **Mankeep lunar dates** — the calendar now correctly distinguishes solar and lunar birthdays and anniversaries.
+- **No double conversion** — lunar birthdays use Mankeep's lunar month/day directly when resolving the current year's solar date.
+- **Lunar label** — lunar birthdays and anniversaries show **（农历）** in their calendar titles.
+- **Anniversary support** — Mankeep anniversaries are also recognized when their data includes a lunar marker.
 
 <details>
-<summary>0.3.6 and earlier</summary>
+<summary>0.3.7 and earlier</summary>
 
-- Fixed 3×2 smart lists and light grouping
-- Search and quick add stacked
-- Settings gear in header; category-header `+` menu
-- Unified custom dropdowns
-- Distinct settings cards with a Mankeep panel
-- GTD smart lists, inline quick edit, Someday, category management, project status, check-ins and Mankeep integration
+- Calendar list: incomplete first, completed below; clear completion circles.
+- Fixed 3×2 smart lists, one-column search/quick add, custom dropdowns.
+- Distinct settings cards and a Mankeep panel.
+- GTD smart lists, inline quick edit, Someday, category management, project status, check-ins and Mankeep integration.
 
 </details>
 

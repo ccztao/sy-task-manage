@@ -24,6 +24,8 @@ export interface MankeepOccurrence {
     personName: string;
     date: string;
     years: number;
+    /** 原始记录是否为农历 */
+    lunar: boolean;
 }
 
 interface MankeepSettings {
@@ -37,6 +39,10 @@ interface Anniversary {
     personDocId?: string;
     title?: string;
     date?: string;
+    /** 兼容 Mankeep 未来可能提供的农历标记 */
+    isLunar?: boolean;
+    lunar?: boolean;
+    calendarType?: string;
 }
 
 interface AvRow {
@@ -135,7 +141,7 @@ async function loadAnniversaries(people: Map<string, string>): Promise<MankeepBa
             personDocId: item.personDocId,
             personName,
             originalDate: item.date,
-            lunar: false,
+            lunar: item.isLunar === true || item.lunar === true || item.calendarType === "lunar",
         });
     }
     return events;
@@ -165,9 +171,9 @@ function occurrenceForYear(event: MankeepBaseEvent, year: number): { date: strin
     if (!original || year < original.y) return null;
     if (event.lunar) {
         try {
-            const lunarDate = new Date(original.y, original.m - 1, original.d);
-            const lunar = Lunar.fromDate(lunarDate);
-            const solar = Lunar.fromYmd(year, lunar.getMonth(), lunar.getDay()).getSolar();
+            // Mankeep 的日期选择器存的是公历时间戳，但 isLunar 时月/日表示农历月/日，
+            // 不能再把时间戳转成农历，否则会多转一次。
+            const solar = Lunar.fromYmd(year, original.m, original.d).getSolar();
             return { date: `${solar.getYear()}-${String(solar.getMonth()).padStart(2, "0")}-${String(solar.getDay()).padStart(2, "0")}`, years: year - original.y };
         } catch {
             return null;
@@ -190,7 +196,8 @@ export async function loadMankeepOccurrences(from: string, to: string): Promise<
         for (let year = start.y; year <= end.y; year++) {
             const occ = occurrenceForYear(event, year);
             if (!occ || occ.date < from || occ.date > to) continue;
-            let title = event.kind === "birthday" ? `生日 · ${event.personName}` : `${event.title} · ${event.personName}`;
+            const lunarLabel = event.lunar ? "（农历）" : "";
+            let title = event.kind === "birthday" ? `生日 · ${event.personName}${lunarLabel}` : `${event.title} · ${event.personName}${lunarLabel}`;
             if (event.kind === "anniversary" && occ.years > 0) title += `（${occ.years} 周年）`;
             out.push({
                 id: `${event.id}:${year}`,
@@ -200,6 +207,7 @@ export async function loadMankeepOccurrences(from: string, to: string): Promise<
                 personName: event.personName,
                 date: occ.date,
                 years: occ.years,
+                lunar: event.lunar,
             });
         }
     }
