@@ -6,20 +6,21 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.8
+## What's new in 0.3.9
 
-- **Mankeep lunar dates** — the calendar now correctly distinguishes solar and lunar birthdays and anniversaries.
-- **No double conversion** — lunar birthdays use Mankeep's lunar month/day directly when resolving the current year's solar date.
-- **Lunar label** — lunar birthdays and anniversaries show **（农历）** in their calendar titles.
-- **Anniversary support** — Mankeep anniversaries are also recognized when their data includes a lunar marker.
+- **Updated preview** — the preview now includes a complete check-in panel with rounds, streaks and moods.
+- **Long titles** — hidden row actions no longer take title width, so long task titles fill the line before wrapping.
+- **Simpler row actions** — task rows keep only one **More** entry; Pomodoro and editing live in that menu, and **More** appears on hover.
+- **Continues 0.3.8** — Mankeep lunar dates, calendar list completion order and custom dropdowns.
 
 <details>
-<summary>0.3.7 and earlier</summary>
+<summary>0.3.8 and earlier</summary>
 
+- Mankeep solar/lunar birthdays and anniversaries with a lunar label.
 - Calendar list: incomplete first, completed below; clear completion circles.
 - Fixed 3×2 smart lists, one-column search/quick add, custom dropdowns.
 - Distinct settings cards and a Mankeep panel.
-- GTD smart lists, inline quick edit, Someday, category management, project status, check-ins and Mankeep integration.
+- GTD smart lists, inline quick edit, Someday, category management, check-ins and Mankeep integration.
 
 </details>
 

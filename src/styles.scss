@@ -5377,3 +5377,70 @@ input.stm-project-emoji {
 .stm-calendar .fc-list-event-title {
     padding-left: 2px;
 }
+
+/* 隐藏的操作按钮不再占标题宽度，避免标题提前换行 */
+.stm-item .stm-row-quick,
+.stm-item .stm-row-timer {
+    position: absolute;
+    top: 5px;
+    z-index: 2;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background: $bg;
+}
+
+.stm-item .stm-row-quick {
+    right: 34px;
+}
+
+.stm-item .stm-row-timer {
+    right: 60px;
+}
+
+.stm-item:hover .stm-row-quick,
+.stm-item:hover .stm-row-timer {
+    background: $hover;
+}
+
+.stm-item-title {
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+/* 更多菜单也悬浮显示，不占用任务标题宽度 */
+.stm-item .stm-more {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    z-index: 3;
+    background: $bg;
+    opacity: 0;
+    transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+.stm-item:hover .stm-more,
+.stm-item:focus-within .stm-more {
+    opacity: 1;
+}
+
+.stm-mobile .stm-item .stm-more {
+    opacity: 0.65;
+}
+
+/* 行内只保留一个明确的更多入口 */
+.stm-item .stm-more {
+    opacity: 0 !important;
+    width: 23px !important;
+    height: 23px !important;
+    border: 1px solid $border !important;
+    border-radius: 6px !important;
+    background: $surface !important;
+    color: $text-light !important;
+}
+
+.stm-item:hover .stm-more {
+    opacity: 1 !important;
+    border-color: color-mix(in srgb, $primary 25%, $border) !important;
+    color: $primary !important;
+}

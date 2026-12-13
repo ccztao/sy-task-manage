@@ -625,18 +625,6 @@ export class TaskPanel {
             meta.length ? h("div", { class: "stm-item-meta" }, meta) : null,
         ]);
 
-        const quickBtn = h("button", { class: "stm-icon-btn stm-row-quick", html: icon("edit", 13), title: t("quickEdit") });
-        quickBtn.addEventListener("click", ev => {
-            ev.stopPropagation();
-            this.openQuickEditor(task, item, quickBtn);
-        });
-
-        const timerBtn = h("button", { class: "stm-icon-btn stm-row-timer", html: icon("clock", 14), title: t("pomodoroStart") });
-        timerBtn.addEventListener("click", ev => {
-            ev.stopPropagation();
-            this.plugin.startPomodoro(task.id);
-        });
-
         const more = h("button", { class: "stm-more", html: icon("more", 14), title: t("more") });
         more.addEventListener("click", ev => {
             ev.stopPropagation();
@@ -654,7 +642,7 @@ export class TaskPanel {
             this.showItemMenu(task, item, { x: ev.clientX, y: ev.clientY });
         });
 
-        row.append(check, main, quickBtn, timerBtn, more);
+        row.append(check, main, more);
         return row;
     }
 
@@ -752,11 +740,6 @@ export class TaskPanel {
                 h("span", { text: formatRelativeTime(completedAt) }),
             ]),
         ]);
-        const timerBtn = h("button", { class: "stm-icon-btn stm-row-timer", html: icon("clock", 14), title: t("pomodoroStart") });
-        timerBtn.addEventListener("click", ev => {
-            ev.stopPropagation();
-            this.plugin.startPomodoro(task.id);
-        });
         const more = h("button", { class: "stm-more", html: icon("more", 14) });
         more.addEventListener("click", ev => {
             ev.stopPropagation();
@@ -771,7 +754,7 @@ export class TaskPanel {
             if (target.closest(".stm-check") || target.closest(".stm-more") || target.closest(".stm-row-timer") || target.closest(".stm-item-title")) return;
             this.plugin.openTaskDialog({ task });
         });
-        row.append(check, main, timerBtn, more);
+        row.append(check, main, more);
         return row;
     }
 
