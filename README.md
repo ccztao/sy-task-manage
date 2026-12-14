@@ -6,21 +6,20 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.9
+## What's new in 0.3.10
 
-- **Updated preview** — the preview now includes a complete check-in panel with rounds, streaks and moods.
-- **Long titles** — hidden row actions no longer take title width, so long task titles fill the line before wrapping.
-- **Simpler row actions** — task rows keep only one **More** entry; Pomodoro and editing live in that menu, and **More** appears on hover.
-- **Continues 0.3.8** — Mankeep lunar dates, calendar list completion order and custom dropdowns.
+- **Calendar edit fix** — saving a task edit refreshes the calendar once instead of repeatedly rebuilding it and blanking the page.
+- **Edits stay** — title, date and status changes remain visible instead of snapping back.
+- **Stable refresh** — check-in toggles and new schedules refresh separately while preserving scroll position.
 
 <details>
-<summary>0.3.8 and earlier</summary>
+<summary>0.3.9 and earlier</summary>
 
-- Mankeep solar/lunar birthdays and anniversaries with a lunar label.
-- Calendar list: incomplete first, completed below; clear completion circles.
-- Fixed 3×2 smart lists, one-column search/quick add, custom dropdowns.
-- Distinct settings cards and a Mankeep panel.
-- GTD smart lists, inline quick edit, Someday, category management, check-ins and Mankeep integration.
+- Preview includes the check-in panel.
+- Long task titles fill the line before wrapping.
+- Row actions consolidated into a hover-only **More** menu.
+- Mankeep solar/lunar dates and calendar list completion order.
+- Smart lists, quick edit, Someday, category management, project status and check-ins.
 
 </details>
 

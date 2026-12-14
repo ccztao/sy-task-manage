@@ -84,6 +84,7 @@ export class CalendarView {
     private projectId: string | null = null;
     private category: string | null = null;
     private unsub: (() => void) | null = null;
+    private refetchTimer: number | null = null;
     private container: HTMLElement | null = null;
     private resizeObserver: ResizeObserver | null = null;
     private renderAttempts = 0;
@@ -116,7 +117,7 @@ export class CalendarView {
 
         const newBtn = h("button", { class: "b3-button b3-button--text stm-btn", html: `${icon("plus", 14)}<span>${t("newTask")}</span>` });
         newBtn.addEventListener("click", () =>
-            this.plugin.openTaskDialog({ date: logicalToday(this.plugin.store.settings.dayStartTime), projectId: this.projectId, source: "calendar" })
+            this.plugin.openTaskDialog({ date: logicalToday(this.plugin.store.settings.dayStartTime), projectId: this.projectId, source: "calendar", onSaved: () => this.scheduleRefetch() })
         );
         const privacyBtn = h("button", { class: "stm-icon-btn stm-privacy-btn" }) as HTMLButtonElement;
         privacyBtn.addEventListener("click", () => this.plugin.togglePrivacy());
@@ -168,7 +169,7 @@ export class CalendarView {
                     return;
                 }
                 const task = this.plugin.store.getTask(info.event.extendedProps.taskId);
-                if (task) this.plugin.openTaskDialog({ task });
+                if (task) this.plugin.openTaskDialog({ task, onSaved: () => this.scheduleRefetch() });
             },
             eventDidMount: info => {
                 if (info.event.extendedProps.mankeep) return;
@@ -207,6 +208,7 @@ export class CalendarView {
                     time,
                     projectId: this.projectId,
                     source: "calendar",
+                    onSaved: () => this.scheduleRefetch(),
                 });
             },
         });
@@ -220,6 +222,15 @@ export class CalendarView {
             this.syncPrivacyButton();
             void this.refreshMankeep();
         });
+    }
+
+    private scheduleRefetch(): void {
+        if (this.refetchTimer !== null) window.clearTimeout(this.refetchTimer);
+        this.refetchTimer = window.setTimeout(() => {
+            this.refetchTimer = null;
+            if (!this.calendar || !this.container?.isConnected) return;
+            this.preserveScroll(() => this.calendar?.refetchEvents());
+        }, 80);
     }
 
     private async refreshMankeep(): Promise<void> {
@@ -304,6 +315,8 @@ export class CalendarView {
     }
 
     destroy(): void {
+        if (this.refetchTimer !== null) window.clearTimeout(this.refetchTimer);
+        this.refetchTimer = null;
         this.unsub?.();
         this.unsub = null;
         this.resizeObserver?.disconnect();
@@ -559,7 +572,7 @@ export class CalendarView {
         const task = this.plugin.store.getTask(taskId);
         if (!task) return;
         this.plugin.store.setDone(taskId, task.repeat ? date : null);
-        this.preserveScroll(() => this.calendar?.refetchEvents());
+        this.scheduleRefetch();
     }
 
     private onEventChange(info: any): void {

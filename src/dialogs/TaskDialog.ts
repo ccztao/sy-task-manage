@@ -29,6 +29,8 @@ export interface TaskDialogOptions {
     projectId?: string | null;
     /** 从日历/看板直接新建时，保存后自动插入项目关联文档 */
     source?: "calendar" | "kanban";
+    /** 保存或新建完成后通知调用方刷新（例如日历） */
+    onSaved?: (task: Task) => void;
 }
 
 const PRIORITIES: Priority[] = ["none", "low", "medium", "high"];
@@ -692,6 +694,7 @@ export class TaskDialog {
                 }
                 if (this.task.parentId && updated) void syncSubtaskCheckbox(updated);
             }
+            if (updated) this.options.onSaved?.(updated);
         } else {
             const bindValue = this.q<HTMLInputElement>('[data-field="bindBlock"]')?.value.trim() || "";
             const chosenBlock = this.options.blockId || this.extractBlockId(bindValue) || null;
@@ -722,6 +725,7 @@ export class TaskDialog {
                 repeat,
                 someday,
             });
+            this.options.onSaved?.(task);
             const pending = [...this.pendingSubtasks];
             const setupParent = async () => {
                 if (task.blockId) {
