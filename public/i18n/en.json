@@ -449,12 +449,13 @@
   "emptyLogbook": "Logbook is empty",
   "someday": "Someday",
   "somedayHint": "Not scheduled yet",
-  "quickEdit": "Quick edit",
   "moveToSomeday": "Move to Someday",
   "moveOutSomeday": "Remove from Someday",
   "filterMore": "More",
   "somedayNo": "No",
   "somedayYes": "Yes, not scheduled",
   "projectActions": "Projects and categories",
-  "mankeepSettingsNote": "These settings only read and display birthdays and anniversaries from Mankeep. Ignore this section if Mankeep is not installed."
+  "mankeepSettingsNote": "These settings only read and display birthdays and anniversaries from Mankeep. Ignore this section if Mankeep is not installed.",
+  "docSyncFailed": "Document sync failed. Retry or check whether the bound block still exists.",
+  "newTaskFull": "Full task editor"
 }

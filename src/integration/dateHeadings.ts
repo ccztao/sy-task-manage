@@ -220,6 +220,42 @@ export async function moveBlockUnderDate(blockId: string, date: string, level = 
     }
 }
 
+/** 清空日期时，把事项块从旧日期标题下移回文档根级 */
+export async function moveBlockOutOfDate(blockId: string): Promise<boolean> {
+    try {
+        const row = await getBlockRow(blockId);
+        if (!row || row.type === "d") return false;
+        const docId = row.root_id;
+        if (!docId) return false;
+        if (row.parent_id === docId) return false;
+        const descendants = await collectDescendants(blockId, docId);
+        await moveBlock(blockId, undefined, docId);
+        const byParent = new Map<string, string[]>();
+        for (const item of descendants) {
+            const list = byParent.get(item.parentId) || [];
+            list.push(item.id);
+            byParent.set(item.parentId, list);
+        }
+        const queue = [blockId];
+        while (queue.length) {
+            const parent = queue.shift()!;
+            const parentRow = await getBlockRow(parent);
+            let previous = parent;
+            for (const childId of byParent.get(parent) || []) {
+                if (parentRow?.type === "h") await moveBlock(childId, previous);
+                else await moveBlock(childId, undefined, parent);
+                previous = childId;
+                queue.push(childId);
+            }
+        }
+        await pruneEmptyDateHeadings(docId, new Set());
+        return true;
+    } catch (err) {
+        console.warn("[stm] move block out of date failed", err);
+        return false;
+    }
+}
+
 /** 删除事项块及其子块；用于事项删除时同步清理文档 */
 export async function deleteBlockTree(blockId: string): Promise<void> {
     try {

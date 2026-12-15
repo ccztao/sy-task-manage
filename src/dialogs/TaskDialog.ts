@@ -3,8 +3,9 @@ import type STMPlugin from "../index";
 import type { Priority, Task, TaskStatus } from "../types";
 import { dialogWidth, escapeHtml, h } from "../ui/dom";
 import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle, unbindBlock } from "../integration/blockBinding";
+import { markBlockWritePending } from "../integration/blockSync";
 import { api, getBlockRow, openBoundBlock } from "../api";
-import { moveBlockUnderDate } from "../integration/dateHeadings";
+import { moveBlockOutOfDate, moveBlockUnderDate } from "../integration/dateHeadings";
 import { contactMentions } from "../integration/contactMentions";
 import { attachSubtaskBlock, convertParentToHeading, pruneSubtaskList, syncExistingSubtasks, syncSubtaskCheckbox } from "../integration/subtasks";
 import { BindBlockDialog } from "./BindBlockDialog";
@@ -488,7 +489,10 @@ export class TaskDialog {
             check.addEventListener("click", () => {
                 this.plugin.store.setDone(child.id, null);
                 const updated = this.plugin.store.getTask(child.id);
-                if (updated) void syncSubtaskCheckbox(updated);
+                if (updated?.blockId) {
+                    markBlockWritePending(updated.blockId, 8000);
+                    void syncSubtaskCheckbox(updated).finally(() => markBlockWritePending(updated.blockId!, 1200));
+                }
                 this.renderSubtasks();
             });
             const title = h("span", { class: `stm-subtask-title${child.completedAt ? " is-done" : ""}`, text: child.title });
@@ -684,15 +688,28 @@ export class TaskDialog {
             if (effectiveStatus === "abandoned") patch.completedAt = null;
             const updated = this.plugin.store.updateTask(this.task.id, patch);
             if (boundBlockId) {
+                // 先占住这个块：文档写入通常需要几百毫秒，期间轮询读到旧内容不能倒灌回事项
+                markBlockWritePending(boundBlockId, 8000);
                 const titleSync = previousTitle !== title
                     ? syncBlockTitle(boundBlockId, previousTitle, title)
                     : Promise.resolve(false);
-                // 即使标题没变，也重新把标题里的纯文本 @姓名 转成联系人链接
-                void titleSync.then(() => contactMentions.linkifyBlock(boundBlockId));
-                if (!this.task.parentId && date && previousDate !== date) {
-                    void moveBlockUnderDate(boundBlockId, date, this.plugin.store.settings.dateHeadingLevel);
-                }
-                if (this.task.parentId && updated) void syncSubtaskCheckbox(updated);
+                const dateMove = !this.task.parentId && previousDate !== date
+                    ? (date
+                        ? moveBlockUnderDate(boundBlockId, date, this.plugin.store.settings.dateHeadingLevel)
+                        : moveBlockOutOfDate(boundBlockId))
+                    : Promise.resolve(false);
+                const childSync = updated ? syncSubtaskCheckbox(updated) : Promise.resolve();
+                void Promise.all([titleSync, dateMove]).then(async () => {
+                    // 即使标题没变，也重新把标题里的纯文本 @姓名 转成联系人链接
+                    await contactMentions.linkifyBlock(boundBlockId);
+                    await childSync;
+                }).catch(err => {
+                    console.warn("[stm] sync edited task to document failed", err);
+                    showMessage(t("docSyncFailed"), 3200, "error");
+                }).finally(() => {
+                    // 写入结束后留一个短保护期，让轮询读到新内容再接管
+                    markBlockWritePending(boundBlockId, 1200);
+                });
             }
             if (updated) this.options.onSaved?.(updated);
         } else {

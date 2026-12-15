@@ -8,6 +8,7 @@ import { maskText } from "../ui/privacy";
 import { h } from "../ui/dom";
 import { icon } from "../ui/icons";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
+import { syncCompletionToBlock } from "../integration/blockSync";
 import { loadMankeepForStrip, renderMankeepStrip } from "../ui/mankeepStrip";
 
 const STATUSES: Array<{ value: TaskStatus | "all"; key: string }> = [
@@ -247,13 +248,19 @@ export class TableView {
         doneBtn.addEventListener("click", () => {
             for (const id of this.selected) {
                 const task = store.getTask(id);
-                if (task && !task.completedAt) store.setDone(id, null);
+                if (task && !task.completedAt) {
+                    const next = store.setDone(id, null);
+                    if (next) syncCompletionToBlock(this.plugin, next);
+                }
             }
             void store.flush();
         });
         const reopenBtn = h("button", { class: "b3-button b3-button--outline", text: t("bulkReopen") });
         reopenBtn.addEventListener("click", () => {
-            for (const id of this.selected) store.updateTask(id, { status: "todo", completedAt: null });
+            for (const id of this.selected) {
+                const next = store.updateTask(id, { status: "todo", completedAt: null });
+                if (next) syncCompletionToBlock(this.plugin, next);
+            }
             void store.flush();
         });
         const deleteBtn = h("button", { class: "b3-button b3-button--cancel stm-bulk-delete", text: t("bulkDelete") });

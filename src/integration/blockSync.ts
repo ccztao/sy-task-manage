@@ -2,6 +2,29 @@ import { getAllEditor } from "siyuan";
 import type STMPlugin from "../index";
 import { getBlockRow } from "../api";
 import { parseDateFromText } from "../domain/date";
+import { syncSubtaskCheckbox } from "./subtasks";
+
+/** 插件正在向文档写入时，轮询暂时不要从旧文档内容反向覆盖事项 */
+const pendingBlockWrites = new Map<string, number>();
+export function markBlockWritePending(blockId: string, ms = 8000): void {
+    if (!blockId) return;
+    pendingBlockWrites.set(blockId, Date.now() + ms);
+}
+function isBlockWritePending(blockId: string): boolean {
+    const until = pendingBlockWrites.get(blockId) || 0;
+    if (until <= Date.now()) {
+        pendingBlockWrites.delete(blockId);
+        return false;
+    }
+    return true;
+}
+
+/** 插件里勾选顶层事项后，同步文档列表项的复选框 */
+export function syncCompletionToBlock(plugin: STMPlugin, task: any): void {
+    if (!task?.blockId || task.repeat) return;
+    markBlockWritePending(task.blockId, 8000);
+    void syncSubtaskCheckbox(task).finally(() => markBlockWritePending(task.blockId, 1200));
+}
 
 /** 文档里修改绑定块后，把标题/所在日期标题同步回事项 */
 function cleanBlockTitle(content: string): string {
@@ -117,8 +140,8 @@ async function readDocBlocks(rootId: string): Promise<Map<string, SnapshotBlock>
         const json = await res.json();
         const rows: SnapshotBlock[] = json?.data || [];
         for (const row of rows) map.set(row.id, row);
-        if (rows.length < 64) break;
-        offset += 64;
+        if (rows.length < 256) break;
+        offset += 256;
         if (offset > 4000) break;
     }
     return map;
@@ -173,6 +196,8 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
 
     const tick = async () => {
         if (busy || document.visibilityState === "hidden") return;
+        // 弹窗打开时优先保证交互响应，关闭后再由下一次轮询接管
+        if (document.querySelector(".b3-dialog, .stm-dialog")) return;
         busy = true;
         try {
             const roots = new Set<string>();
@@ -188,13 +213,17 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
                 const blocks = await readDocBlocks(root);
                 if (!blocks.size) continue;
                 const existing = new Map<string, string>();
+                const taskByBlock = new Map<string, (typeof plugin.store.tasks)[number]>();
                 for (const task of plugin.store.tasks) {
-                    if (task.blockId) existing.set(task.blockId, task.id);
+                    if (task.blockId) {
+                        taskByBlock.set(task.blockId, task);
+                        existing.set(task.blockId, task.id);
+                    }
                 }
-                for (const task of plugin.store.tasks) {
-                    if (!task.blockId) continue;
-                    const row = blocks.get(task.blockId);
-                    if (!row) continue;
+                // 只检查当前文档里真实存在的绑定块，避免每个文档都遍历全部事项
+                for (const row of blocks.values()) {
+                    const task = taskByBlock.get(row.id);
+                    if (!task || isBlockWritePending(row.id)) continue;
                     const content = cleanBlockTitle(row.content || "");
                     const isDateHeading = row.type === "h" && !!parseDateFromText(content);
                     if (content && !isDateHeading && content !== task.title) {
@@ -205,7 +234,7 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
                         plugin.store.updateTask(task.id, { startDate: date });
                     }
                     if (row.type === "i" && row.subtype === "t") {
-                        const checked = /^-\s*\[[xX]\]/.test(row.markdown || "");
+                        const checked = /^-\s*\[[ xX]\]/.test(row.markdown || "");
                         if (checked && !task.completedAt && task.status !== "abandoned") {
                             plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() });
                         } else if (!checked && task.status === "done" && task.completedAt) {
@@ -219,7 +248,7 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
             busy = false;
         }
     };
-    const timer = window.setInterval(tick, 4000);
+    const timer = window.setInterval(tick, 8000);
     void tick();
     return () => window.clearInterval(timer);
 }

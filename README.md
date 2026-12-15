@@ -6,30 +6,33 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.10
+## What's new in 0.3.11
 
-- **Calendar edit fix** — saving a task edit refreshes the calendar once instead of repeatedly rebuilding it and blanking the page.
-- **Edits stay** — title, date and status changes remain visible instead of snapping back.
-- **Stable refresh** — check-in toggles and new schedules refresh separately while preserving scroll position.
+- **Calendar/sidebar sync** — sidebar title, date and completion edits now refresh the calendar; privacy mode updates immediately.
+- **Completion sync everywhere** — task dialog, sidebar, calendar, kanban and table bulk actions all update the document checkbox.
+- **Clearing dates** — clearing a start date moves the task block back to the document root and removes the empty date heading.
+- **Mankeep optimization** — no full calendar rebuild when Mankeep birthdays/anniversaries have not changed.
+- **Polling optimization** — 8-second fallback polling, paused while dialogs are open, limited to bound blocks in each document and larger SQL batches.
+- **Full create** — the `+` at the left of quick add opens the full task dialog; obsolete inline quick edit was removed.
+- **Sync failure feedback** — document write failures now show an error message.
 
 <details>
-<summary>0.3.9 and earlier</summary>
+<summary>0.3.10 and earlier</summary>
 
-- Preview includes the check-in panel.
-- Long task titles fill the line before wrapping.
-- Row actions consolidated into a hover-only **More** menu.
-- Mankeep solar/lunar dates and calendar list completion order.
-- Smart lists, quick edit, Someday, category management, project status and check-ins.
+- Fixed calendar edit snap-back/blank page; targeted refresh after save.
+- Preview includes check-ins, long-title wrapping fixes, row actions consolidated into More.
+- Mankeep lunar dates, calendar list completion order.
+- Smart lists, category management, project status, check-ins and task editing.
 
 </details>
 
 ## Quick start
 
 1. **Install** — search for “Task Manager” in the SiYuan marketplace, install and enable it. A task icon appears in the sidebar.
-2. **Create** — use quick add in the sidebar, or click `+` for all fields; you can also use **Block menu → Plugins → Set as task** in a document.
+2. **Create** — use quick add in the sidebar, or click the `+` at the left of quick add for all fields; you can also use **Block menu → Plugins → Set as task** in a document.
 3. **Switch views** — use the top view switcher to open Kanban, Calendar, Gantt or Table.
 
-> Quick add only creates a task. Use `+` when you need a project, note or document binding.
+> Quick add only creates a task. Click the `+` at the left of quick add when you need a project, note or document binding.
 
 ## Smart lists
 
@@ -71,7 +74,6 @@ Tasks are bound to document blocks. Document, calendar, kanban, table and Gantt 
 
 - **Tasks and projects** — create, edit, complete, abandon and search tasks; group projects by category.
 - **GTD smart lists** — Today, Inbox, Upcoming, Anytime, Someday and Logbook.
-- **Inline quick edit** — change title, status, priority, date, project and Someday directly from a task row.
 - **Document integration** — bind any block as a task; title edits, block moves and deletes update every view; creating from calendar/kanban writes into the project document.
 - **Subtasks** — add subtasks with progress; when the parent is bound, they become a task list under the parent block and stay in sync with document checkboxes.
 - **Quick add** — type a title and press Enter; natural dates such as “tomorrow 10:00” are supported.
@@ -120,24 +122,12 @@ Then enable the plugin in *Settings → Marketplace → Downloaded*.
 ### Create a task
 
 - **Quick add** — type a title in the sidebar and press Enter; creates a task only
-- **Full create** — click `+` to set project, date, time, reminder and note; you can also bind a block ID, paste a block reference or create a document and bind it
+- **Full create** — click the `+` at the left of quick add to set project, date, time, reminder and note; you can also bind a block ID, paste a block reference or create a document and bind it
 - **From a document** — use **Block menu → Plugins → Set as task** to bind the task to that block
-
-### Quick edit
-
-Hover a task row and click the pencil icon to open the inline editor:
-
-- Change title
-- Switch status, priority and project
-- Change the start date
-- Toggle **Someday**
-- Open **Edit task** for notes, subtasks and other full fields
-
-Changing the date of a bound task also moves its block in the document.
 
 ### Bind a document block
 
-Click a task title to jump to its block; click elsewhere in the row for the full editor; hover and click the pencil for quick edit. Task title and date stay in sync with the block.
+Click a task title to jump to its block; click elsewhere in the row for the full editor, also available as **Edit** in the More menu. Task title and date stay in sync with the block.
 
 ### Switch views
 

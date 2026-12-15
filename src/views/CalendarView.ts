@@ -19,6 +19,7 @@ import { deleteTaskWithCleanup } from "../integration/blockBinding";
 import { openBoundBlock } from "../api";
 import { maskText } from "../ui/privacy";
 import { loadMankeepOccurrences, type MankeepOccurrence } from "../integration/mankeep";
+import { syncCompletionToBlock } from "../integration/blockSync";
 
 const DEFAULT_COLOR = "#5b8def";
 
@@ -85,6 +86,8 @@ export class CalendarView {
     private category: string | null = null;
     private unsub: (() => void) | null = null;
     private refetchTimer: number | null = null;
+    private mankeepSignature: string | null = null;
+    private mankeepRefreshSeq = 0;
     private container: HTMLElement | null = null;
     private resizeObserver: ResizeObserver | null = null;
     private renderAttempts = 0;
@@ -221,6 +224,8 @@ export class CalendarView {
             this.renderProjectOptions();
             this.syncPrivacyButton();
             void this.refreshMankeep();
+            // 侧栏/其他视图或隐私模式修改后，日历也需要更新
+            this.scheduleRefetch();
         });
     }
 
@@ -234,7 +239,9 @@ export class CalendarView {
     }
 
     private async refreshMankeep(): Promise<void> {
+        const seq = ++this.mankeepRefreshSeq;
         if (!this.plugin.store.settings.mankeepEnabled || !this.plugin.store.settings.mankeepCalendar) {
+            this.mankeepSignature = null;
             if (this.mankeepEvents.length) {
                 this.mankeepEvents = [];
                 this.preserveScroll(() => this.calendar?.refetchEvents());
@@ -242,7 +249,12 @@ export class CalendarView {
             return;
         }
         const today = logicalToday(this.plugin.store.settings.dayStartTime);
-        this.mankeepEvents = await loadMankeepOccurrences(addDays(today, -366), addDays(today, 366));
+        const next = await loadMankeepOccurrences(addDays(today, -366), addDays(today, 366));
+        if (seq !== this.mankeepRefreshSeq) return;
+        const signature = next.map(e => `${e.id}|${e.date}|${e.title}`).join("\n");
+        if (signature === this.mankeepSignature) return;
+        this.mankeepSignature = signature;
+        this.mankeepEvents = next;
         this.preserveScroll(() => this.calendar?.refetchEvents());
     }
 
@@ -571,7 +583,8 @@ export class CalendarView {
     private toggleOccurrence(taskId: string, date: string): void {
         const task = this.plugin.store.getTask(taskId);
         if (!task) return;
-        this.plugin.store.setDone(taskId, task.repeat ? date : null);
+        const next = this.plugin.store.setDone(taskId, task.repeat ? date : null);
+        if (next) syncCompletionToBlock(this.plugin, next);
         this.scheduleRefetch();
     }
 
@@ -615,9 +628,10 @@ export class CalendarView {
         items.push(
             menuItem(t("pomodoroStart"), "iconClock", () => this.plugin.startPomodoro(task.id)),
             menuItem(t("edit"), "iconEdit", () => this.plugin.openTaskDialog({ task })),
-            menuItem(t("markDone"), "iconCheck", () =>
-                this.plugin.store.setDone(task.id, task.repeat ? toDateStr(new Date()) : null)
-            ),
+            menuItem(t("markDone"), "iconCheck", () => {
+                const next = this.plugin.store.setDone(task.id, task.repeat ? toDateStr(new Date()) : null);
+                if (next) syncCompletionToBlock(this.plugin, next);
+            }),
             menuItem(t("delete"), "iconTrashcan", () => void deleteTaskWithCleanup(this.plugin.store, task.id))
         );
         showMenu(items, pos);

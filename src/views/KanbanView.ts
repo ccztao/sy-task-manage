@@ -11,6 +11,7 @@ import { openBoundBlock } from "../api";
 import { maskText } from "../ui/privacy";
 import { groupProjects } from "../domain/projects";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
+import { syncCompletionToBlock } from "../integration/blockSync";
 import { expandOccurrences } from "../domain/repeat";
 import { loadMankeepForStrip, renderMankeepStrip } from "../ui/mankeepStrip";
 
@@ -271,24 +272,33 @@ export class KanbanView {
                 showMessage(t("repeatNotToday"), 2500, "info");
                 return;
             }
-            this.plugin.store.setDone(task.id, today);
+            const doneTask = this.plugin.store.setDone(task.id, today);
+            if (doneTask) syncCompletionToBlock(this.plugin, doneTask);
             showMessage(t("repeatDoneToday"), 2500, "info");
             return;
         }
-        if (status === "done") {
-            this.plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() });
-        } else {
-            this.plugin.store.updateTask(task.id, { status, completedAt: null });
-        }
+        const updated = status === "done"
+            ? this.plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() })
+            : this.plugin.store.updateTask(task.id, { status, completedAt: null });
+        if (updated) syncCompletionToBlock(this.plugin, updated);
     }
 
     private showCardMenu(task: Task, pos: { x: number; y: number }): void {
         const t = this.plugin.t;
         const items = [
             menuItem(t("edit"), "iconEdit", () => this.plugin.openTaskDialog({ task })),
-            menuItem(t("status_todo"), "iconCheck", () => this.plugin.store.updateTask(task.id, { status: "todo", completedAt: null })),
-            menuItem(t("status_doing"), "iconPlay", () => this.plugin.store.updateTask(task.id, { status: "doing", completedAt: null })),
-            menuItem(t("status_done"), "iconCheck", () => this.plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() })),
+            menuItem(t("status_todo"), "iconCheck", () => {
+                const next = this.plugin.store.updateTask(task.id, { status: "todo", completedAt: null });
+                if (next) syncCompletionToBlock(this.plugin, next);
+            }),
+            menuItem(t("status_doing"), "iconPlay", () => {
+                const next = this.plugin.store.updateTask(task.id, { status: "doing", completedAt: null });
+                if (next) syncCompletionToBlock(this.plugin, next);
+            }),
+            menuItem(t("status_done"), "iconCheck", () => {
+                const next = this.plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() });
+                if (next) syncCompletionToBlock(this.plugin, next);
+            }),
         ];
         if (task.blockId) items.push(menuItem(t("openNote"), "iconOpen", () => openBoundBlock(this.plugin.app, task.blockId!)));
         items.push(menuItem(t("pomodoroStart"), "iconClock", () => this.plugin.startPomodoro(task.id)));

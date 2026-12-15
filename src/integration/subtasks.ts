@@ -111,22 +111,24 @@ export async function syncExistingSubtasks(store: Store, parent: Task): Promise<
 }
 
 /** 插件里勾选/取消子任务后，同步文档列表项里的复选框 */
-export async function syncSubtaskCheckbox(task: Task): Promise<void> {
-    if (!task.blockId) return;
+export async function syncSubtaskCheckbox(task: Task): Promise<boolean> {
+    if (!task.blockId) return false;
     try {
         const data = await api<{ kramdown: string }>("/api/block/getBlockKramdown", { id: task.blockId });
         const kramdown = data?.kramdown || "";
         const checked = !!task.completedAt;
         // 列表项的 kramdown 可能是 `- {: id="..." }[ ] 标题`，需要跳过块属性再改复选框
         const next = kramdown.replace(/^(\s*-\s*(?:\{:[^}]*\}\s*)?)\[[ xX]\]/, `$1[${checked ? "x" : " "}]`);
-        if (next === kramdown) return;
+        if (next === kramdown) return true;
         await api("/api/block/updateBlock", {
             id: task.blockId,
             dataType: "markdown",
             data: next.replace(/\r?\n\{:[^}]*\}\s*$/, "").trimEnd(),
         });
+        return true;
     } catch (err) {
         console.warn("[stm] sync subtask checkbox failed", err);
+        return false;
     }
 }
 
