@@ -1,29 +1,20 @@
-import { getAllEditor } from "siyuan";
+import { getAllEditor, showMessage } from "siyuan";
 import type STMPlugin from "../index";
 import { getBlockRow } from "../api";
 import { parseDateFromText } from "../domain/date";
 import { syncSubtaskCheckbox } from "./subtasks";
-
-/** 插件正在向文档写入时，轮询暂时不要从旧文档内容反向覆盖事项 */
-const pendingBlockWrites = new Map<string, number>();
-export function markBlockWritePending(blockId: string, ms = 8000): void {
-    if (!blockId) return;
-    pendingBlockWrites.set(blockId, Date.now() + ms);
-}
-function isBlockWritePending(blockId: string): boolean {
-    const until = pendingBlockWrites.get(blockId) || 0;
-    if (until <= Date.now()) {
-        pendingBlockWrites.delete(blockId);
-        return false;
-    }
-    return true;
-}
+import { enqueueBlockWrite, isBlockWritePending } from "./blockWriteQueue";
 
 /** 插件里勾选顶层事项后，同步文档列表项的复选框 */
 export function syncCompletionToBlock(plugin: STMPlugin, task: any): void {
     if (!task?.blockId || task.repeat) return;
-    markBlockWritePending(task.blockId, 8000);
-    void syncSubtaskCheckbox(task).finally(() => markBlockWritePending(task.blockId, 1200));
+    void enqueueBlockWrite(task.blockId, async () => {
+        const ok = await syncSubtaskCheckbox(task);
+        if (!ok) showMessage(plugin.t("docSyncFailed"), 3200, "error");
+    }).catch(err => {
+        console.warn("[stm] sync completion failed", err);
+        showMessage(plugin.t("docSyncFailed"), 3200, "error");
+    });
 }
 
 /** 文档里修改绑定块后，把标题/所在日期标题同步回事项 */
@@ -36,6 +27,12 @@ function cleanBlockTitle(content: string): string {
 }
 
 export async function syncTaskFromBlock(plugin: STMPlugin, blockId: string): Promise<void> {
+    // 所有从文档反向同步到事项的入口都必须先检查：插件自己写入期间不能用旧内容回滚
+    if (isBlockWritePending(blockId)) {
+        // 写入保护结束后必须再读一次，不能因为这一次跳过就永久丢失文档修改
+        window.setTimeout(() => void syncTaskFromBlock(plugin, blockId), 1500);
+        return;
+    }
     const task = plugin.store.tasks.find(t => t.blockId === blockId);
     if (!task) return;
     const row = await getBlockRow(blockId);
@@ -134,7 +131,7 @@ async function readDocBlocks(rootId: string): Promise<Map<string, SnapshotBlock>
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                stmt: `SELECT id, type, subtype, content, markdown, parent_id, root_id, created FROM blocks WHERE root_id = '${rootId.replace(/'/g, "''")}' LIMIT 64 OFFSET ${offset}`,
+                stmt: `SELECT id, type, subtype, content, markdown, parent_id, root_id, created FROM blocks WHERE root_id = '${rootId.replace(/'/g, "''")}' LIMIT 256 OFFSET ${offset}`,
             }),
         });
         const json = await res.json();
@@ -142,13 +139,59 @@ async function readDocBlocks(rootId: string): Promise<Map<string, SnapshotBlock>
         for (const row of rows) map.set(row.id, row);
         if (rows.length < 256) break;
         offset += 256;
-        if (offset > 4000) break;
+        if (offset > 12000) break;
     }
     return map;
 }
 
+/** 直接按绑定块查询快照：不依赖 getAllEditor()，后台文档页签也能同步 */
+async function scanBoundTaskBlocks(plugin: STMPlugin): Promise<void> {
+    const tasks = plugin.store.tasks.filter(t => t.blockId && !isBlockWritePending(t.blockId));
+    const byBlock = new Map<string, any>();
+    for (const task of tasks) if (task.blockId) byBlock.set(task.blockId, task);
+    const ids = [...byBlock.keys()];
+    for (let i = 0; i < ids.length; i += 80) {
+        const chunk = ids.slice(i, i + 80).map(id => `'${id.replace(/'/g, "''")}'`).join(",");
+        if (!chunk) continue;
+        try {
+            const res = await fetch("/api/query/sql", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    stmt: `SELECT b.id, b.type, b.subtype, b.content, b.markdown, b.parent_id, b.root_id, b.created, p.content AS parent_content, p.type AS parent_type FROM blocks b LEFT JOIN blocks p ON p.id = b.parent_id WHERE b.id IN (${chunk})`,
+                }),
+            });
+            const json: any = await res.json();
+            const rows: any[] = json?.data || [];
+            for (const row of rows) {
+                const task = byBlock.get(row.id);
+                if (!task || isBlockWritePending(row.id)) continue;
+                const content = cleanBlockTitle(row.content || "");
+                const isDateHeading = row.type === "h" && !!parseDateFromText(content);
+                if (content && !isDateHeading && content !== task.title) {
+                    plugin.store.updateTask(task.id, { title: content });
+                }
+                if (row.parent_type === "h") {
+                    const date = parseDateFromText(row.parent_content || "");
+                    if (date && date !== task.startDate) plugin.store.updateTask(task.id, { startDate: date });
+                }
+                if (row.type === "i" && row.subtype === "t") {
+                    const checked = /^-\s*\[[ xX]\]/.test(row.markdown || "");
+                    if (checked && !task.completedAt && task.status !== "abandoned") {
+                        plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() });
+                    } else if (!checked && task.status === "done" && task.completedAt) {
+                        plugin.store.updateTask(task.id, { status: "todo", completedAt: null });
+                    }
+                }
+            }
+        } catch (err) {
+            console.warn("[stm] scan bound task blocks failed", err);
+        }
+    }
+}
+
 /**
- * 文档编辑兜底轮询：Web 端有时不广播 move 事务，靠 4 秒轮询同步打开的文档。
+ * 文档编辑兜底轮询：Web 端有时不广播 move 事务，靠轮询同步打开的文档。
  * 只扫当前打开的文档，任务量小；标题和日期都参与比较，没有差异不写。
  */
 export function startBlockSyncPoller(plugin: STMPlugin): () => void {
@@ -196,8 +239,10 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
 
     const tick = async () => {
         if (busy || document.visibilityState === "hidden") return;
-        // 弹窗打开时优先保证交互响应，关闭后再由下一次轮询接管
-        if (document.querySelector(".b3-dialog, .stm-dialog")) return;
+        // 弹窗打开时优先保证交互响应；只跳过可见弹窗，隐藏残留的 DOM 不能永久暂停同步
+        const openDialog = Array.from(document.querySelectorAll<HTMLElement>(".b3-dialog, .stm-dialog"))
+            .some(el => el.offsetParent !== null);
+        if (openDialog) return;
         busy = true;
         try {
             const roots = new Set<string>();
@@ -244,6 +289,7 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
                 }
                 await autoCreate(blocks, existing);
             }
+            await scanBoundTaskBlocks(plugin);
         } finally {
             busy = false;
         }

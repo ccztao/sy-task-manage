@@ -6,23 +6,19 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.11
+## What's new in 0.3.15
 
-- **Calendar/sidebar sync** — sidebar title, date and completion edits now refresh the calendar; privacy mode updates immediately.
-- **Completion sync everywhere** — task dialog, sidebar, calendar, kanban and table bulk actions all update the document checkbox.
-- **Clearing dates** — clearing a start date moves the task block back to the document root and removes the empty date heading.
-- **Mankeep optimization** — no full calendar rebuild when Mankeep birthdays/anniversaries have not changed.
-- **Polling optimization** — 8-second fallback polling, paused while dialogs are open, limited to bound blocks in each document and larger SQL batches.
-- **Full create** — the `+` at the left of quick add opens the full task dialog; obsolete inline quick edit was removed.
-- **Sync failure feedback** — document write failures now show an error message.
+- **Calendar edit revert fixed** — editing a task in the calendar keeps both the calendar and task state up to date instead of briefly showing the old content.
+- **More stable document sync** — title, date, completion and checkbox writes share one guard so rapid edits cannot overwrite each other.
+- **Long-document sync fixed** — bound tasks in long documents are no longer missed.
+- **Background sync** — document changes sync back while the calendar or home tab is active.
 
 <details>
-<summary>0.3.10 and earlier</summary>
+<summary>0.3.14 and earlier</summary>
 
-- Fixed calendar edit snap-back/blank page; targeted refresh after save.
-- Preview includes check-ins, long-title wrapping fixes, row actions consolidated into More.
-- Mankeep lunar dates, calendar list completion order.
-- Smart lists, category management, project status, check-ins and task editing.
+- Bound tasks in long documents now sync correctly.
+- Document changes sync back even from background tabs.
+- Calendar/sidebar sync, completion checkbox sync and clearing dates.
 
 </details>
 

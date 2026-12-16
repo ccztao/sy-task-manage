@@ -274,3 +274,22 @@ test("projects: 根据文档查找关联项目", async () => {
     assert.equal(findProjectIdByDoc(projects, null), null);
     assert.equal(findProjectIdByDoc(projects, "missing"), null);
 });
+
+test("block write queue: 同一块的写入串行且保留 pending 保护", async () => {
+    const { enqueueBlockWrite, isBlockWritePending } = await import("../src/integration/blockWriteQueue");
+    const id = `queue-test-${Date.now()}`;
+    const seen: string[] = [];
+    const first = enqueueBlockWrite(id, async () => {
+        seen.push("a-start");
+        await new Promise(resolve => setTimeout(resolve, 15));
+        seen.push("a-end");
+    });
+    const second = enqueueBlockWrite(id, async () => {
+        seen.push("b-start");
+        seen.push("b-end");
+    });
+    await new Promise(resolve => setTimeout(resolve, 1));
+    assert.equal(isBlockWritePending(id), true, "写入期间应阻止文档反向覆盖");
+    await Promise.all([first, second]);
+    assert.deepEqual(seen, ["a-start", "a-end", "b-start", "b-end"]);
+});

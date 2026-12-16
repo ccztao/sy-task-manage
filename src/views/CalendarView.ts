@@ -20,6 +20,7 @@ import { openBoundBlock } from "../api";
 import { maskText } from "../ui/privacy";
 import { loadMankeepOccurrences, type MankeepOccurrence } from "../integration/mankeep";
 import { syncCompletionToBlock } from "../integration/blockSync";
+import { enqueueBlockWrite, markBlockWritePending } from "../integration/blockWriteQueue";
 
 const DEFAULT_COLOR = "#5b8def";
 
@@ -613,8 +614,18 @@ export class CalendarView {
             const inclusive = info.event.allDay ? toDateStr(new Date(end.getTime() - 86400_000)) : toDateStr(end);
             endDate = inclusive > date ? inclusive : null;
         }
+        if (task.blockId) markBlockWritePending(task.blockId, 8000);
         this.plugin.store.updateTask(task.id, { startDate: date, startTime: time, endDate });
-        if (task.blockId) void moveBlockUnderDate(task.blockId, date, this.plugin.store.settings.dateHeadingLevel);
+        if (task.blockId) {
+            const blockId = task.blockId;
+            void enqueueBlockWrite(blockId, async () => {
+                await moveBlockUnderDate(blockId, date, this.plugin.store.settings.dateHeadingLevel);
+            }).catch(err => {
+                console.warn("[stm] move dropped task failed", err);
+                showMessage(t("docSyncFailed"), 3200, "error");
+            });
+        }
+        this.scheduleRefetch();
     }
 
     private showEventMenu(task: Task, pos: { x: number; y: number }): void {

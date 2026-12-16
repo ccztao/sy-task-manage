@@ -3,7 +3,8 @@ import type STMPlugin from "../index";
 import type { Priority, Task, TaskStatus } from "../types";
 import { dialogWidth, escapeHtml, h } from "../ui/dom";
 import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle, unbindBlock } from "../integration/blockBinding";
-import { markBlockWritePending } from "../integration/blockSync";
+import { enqueueBlockWrite } from "../integration/blockWriteQueue";
+import { syncCompletionToBlock } from "../integration/blockSync";
 import { api, getBlockRow, openBoundBlock } from "../api";
 import { moveBlockOutOfDate, moveBlockUnderDate } from "../integration/dateHeadings";
 import { contactMentions } from "../integration/contactMentions";
@@ -489,10 +490,7 @@ export class TaskDialog {
             check.addEventListener("click", () => {
                 this.plugin.store.setDone(child.id, null);
                 const updated = this.plugin.store.getTask(child.id);
-                if (updated?.blockId) {
-                    markBlockWritePending(updated.blockId, 8000);
-                    void syncSubtaskCheckbox(updated).finally(() => markBlockWritePending(updated.blockId!, 1200));
-                }
+                if (updated) syncCompletionToBlock(this.plugin, updated);
                 this.renderSubtasks();
             });
             const title = h("span", { class: `stm-subtask-title${child.completedAt ? " is-done" : ""}`, text: child.title });
@@ -688,27 +686,26 @@ export class TaskDialog {
             if (effectiveStatus === "abandoned") patch.completedAt = null;
             const updated = this.plugin.store.updateTask(this.task.id, patch);
             if (boundBlockId) {
-                // 先占住这个块：文档写入通常需要几百毫秒，期间轮询读到旧内容不能倒灌回事项
-                markBlockWritePending(boundBlockId, 8000);
-                const titleSync = previousTitle !== title
-                    ? syncBlockTitle(boundBlockId, previousTitle, title)
-                    : Promise.resolve(false);
-                const dateMove = !this.task.parentId && previousDate !== date
-                    ? (date
-                        ? moveBlockUnderDate(boundBlockId, date, this.plugin.store.settings.dateHeadingLevel)
-                        : moveBlockOutOfDate(boundBlockId))
-                    : Promise.resolve(false);
-                const childSync = updated ? syncSubtaskCheckbox(updated) : Promise.resolve();
-                void Promise.all([titleSync, dateMove]).then(async () => {
-                    // 即使标题没变，也重新把标题里的纯文本 @姓名 转成联系人链接
-                    await contactMentions.linkifyBlock(boundBlockId);
+                // 同一绑定块的写入串行执行，避免连续编辑时旧请求覆盖新修改
+                void enqueueBlockWrite(boundBlockId, async () => {
+                    const titleSync = previousTitle !== title
+                        ? syncBlockTitle(boundBlockId, previousTitle, title)
+                        : Promise.resolve(false);
+                    const dateMove = !this.task?.parentId && previousDate !== date
+                        ? (date
+                            ? moveBlockUnderDate(boundBlockId, date, this.plugin.store.settings.dateHeadingLevel)
+                            : moveBlockOutOfDate(boundBlockId))
+                        : Promise.resolve(false);
+                    const childSync = updated ? syncSubtaskCheckbox(updated) : Promise.resolve();
+                    await Promise.all([titleSync, dateMove]);
                     await childSync;
+                    // 只有标题里可能包含联系人时才做联系人链接，避免普通改标题被 Mankeep 联系人读取拖慢
+                    if (/@/.test(title) || /@/.test(previousTitle)) {
+                        await contactMentions.linkifyBlock(boundBlockId);
+                    }
                 }).catch(err => {
                     console.warn("[stm] sync edited task to document failed", err);
                     showMessage(t("docSyncFailed"), 3200, "error");
-                }).finally(() => {
-                    // 写入结束后留一个短保护期，让轮询读到新内容再接管
-                    markBlockWritePending(boundBlockId, 1200);
                 });
             }
             if (updated) this.options.onSaved?.(updated);
