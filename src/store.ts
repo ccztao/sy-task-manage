@@ -4,6 +4,7 @@ import { Persistence, type StorageHost } from "./storage";
 import { toDateStr } from "./domain/date";
 import { toggleDone } from "./domain/tasks";
 import { categoryColor } from "./domain/projects";
+import { isTaskDialogCloseGuard } from "./ui/dialogCloseGuard";
 
 const TASKS_FILE = "tasks.json";
 const PROJECTS_FILE = "projects.json";
@@ -26,6 +27,7 @@ export interface NewTaskInput {
     parentId?: string | null;
     repeat?: Task["repeat"];
     someday?: boolean;
+    anytime?: boolean;
 }
 
 function uid(): string {
@@ -45,6 +47,7 @@ function normalizeTasks(raw: any): Task[] {
             note: t.note || "",
             instances: t.instances && typeof t.instances === "object" ? t.instances : {},
             someday: !!t.someday,
+            anytime: !!t.anytime,
             notified: t.notified && typeof t.notified === "object" ? t.notified : {},
             repeat: t.repeat || null,
             projectId: t.projectId || null,
@@ -338,6 +341,7 @@ export class Store {
             pomodoroHistory: {},
             instances: {},
             someday: !!input.someday,
+            anytime: !!input.anytime,
             notified: {},
             createdAt: now,
             updatedAt: now,
@@ -369,7 +373,7 @@ export class Store {
 
     setDone(id: string, date: string | null): Task | undefined {
         const task = this.getTask(id);
-        if (!task) return undefined;
+        if (!task || isTaskDialogCloseGuard(id)) return undefined;
         const next = toggleDone(task, date);
         const idx = this.tasks.findIndex(t => t.id === id);
         this.tasks[idx] = next;

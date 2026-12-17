@@ -267,7 +267,7 @@ export default class STMPlugin extends Plugin {
     }
 
     openTaskDialog(options: TaskDialogOptions = {}): void {
-        if (!options.date && !options.task) options.date = this.today();
+        if (options.date === undefined && !options.task) options.date = this.today();
         new TaskDialog(this, options).open();
     }
 

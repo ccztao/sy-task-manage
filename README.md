@@ -6,19 +6,20 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.15
+## What's new in 0.3.17
 
-- **Calendar edit revert fixed** — editing a task in the calendar keeps both the calendar and task state up to date instead of briefly showing the old content.
-- **More stable document sync** — title, date, completion and checkbox writes share one guard so rapid edits cannot overwrite each other.
-- **Long-document sync fixed** — bound tasks in long documents are no longer missed.
-- **Background sync** — document changes sync back while the calendar or home tab is active.
+- **Faster subtask entry in the new-task dialog** — adding a subtask appends only the new row instead of rebuilding the whole list, so consecutive entries stay responsive.
+- **Optimistic subtasks on saved tasks** — new subtasks appear immediately while document sync finishes in the background.
+- **Fixed subtasks being marked done when closing the editor** — closing the dialog no longer clicks through to a completion button.
+- **Fixed unchecked subtasks being auto-completed** — unchecked document subtasks are no longer misread as done by sync.
 
 <details>
-<summary>0.3.14 and earlier</summary>
+<summary>0.3.16 and earlier</summary>
 
-- Bound tasks in long documents now sync correctly.
-- Document changes sync back even from background tabs.
-- Calendar/sidebar sync, completion checkbox sync and clearing dates.
+- Clear roles for Inbox, Anytime and Someday, with no duplicate listing.
+- Context-aware defaults when creating from each list.
+- New Anytime toggle.
+- Calendar edit rollback and document sync fixes.
 
 </details>
 
@@ -35,13 +36,13 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 The sidebar is organized by frequency of use:
 
 - **Today** — due today and overdue
-- **Inbox** — tasks without a project
+- **Inbox** — undated tasks that have not been assigned to a project yet
 - **Upcoming** — scheduled in the next 30 days
-- **Anytime** — no date, available whenever
-- **Someday** — intentionally not scheduled yet
+- **Anytime** — undated tasks assigned to a project or marked as Anytime
+- **Someday** — undated tasks intentionally deferred
 - **Logbook** — completed tasks
 
-Today, Inbox and Upcoming stay visible; Anytime, Someday and Logbook live under **More** to keep the first screen calm. Every list shows a count.
+All six lists share one compact grid, and every list shows a count.
 
 ## The document is the source
 

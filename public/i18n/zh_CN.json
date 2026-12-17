@@ -457,5 +457,11 @@
   "projectActions": "项目和分类",
   "mankeepSettingsNote": "以下设置仅用于读取和展示 Mankeep 的生日与纪念日；未安装 Mankeep 时可忽略。",
   "docSyncFailed": "文档同步失败，请重试或检查绑定块是否存在",
-  "newTaskFull": "完整新建事项"
+  "newTaskFull": "完整新建事项",
+  "smartListHintInbox": "未设日期、也未归项目的待整理事项",
+  "smartListHintAnytime": "未设日期，但已归项目或标记为随时可做",
+  "smartListHintSomeday": "暂时不安排日期的事项",
+  "anytimeList": "随时可做",
+  "anytimeNo": "否",
+  "anytimeYes": "是，不设日期"
 }

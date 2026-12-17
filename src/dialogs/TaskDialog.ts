@@ -16,6 +16,7 @@ import { groupProjects } from "../domain/projects";
 import { attachProjectPicker } from "../ui/projectPicker";
 import { attachMention } from "../ui/mention";
 import { attachTimePicker } from "../ui/timePicker";
+import { markTaskDialogClosed } from "../ui/dialogCloseGuard";
 import { showMenu, menuItem } from "../ui/menu";
 import { icon } from "../ui/icons";
 
@@ -25,6 +26,8 @@ export interface TaskDialogOptions {
     docId?: string;
     title?: string;
     date?: string | null;
+    someday?: boolean;
+    anytime?: boolean;
     endDate?: string | null;
     time?: string | null;
     status?: TaskStatus;
@@ -53,6 +56,11 @@ export class TaskDialog {
     private timePickerCleanups: Array<() => void> = [];
     private projectPickerCleanups: Array<() => void> = [];
     private pendingSubtasks: string[] = [];
+    private saved = false;
+    private openedAt = 0;
+    private initialStatus: Task["status"] | null = null;
+    private initialCompletedAt: number | null = null;
+    private closeGuardPointer: ((ev: PointerEvent) => void) | null = null;
 
     constructor(private plugin: STMPlugin, private options: TaskDialogOptions = {}) {
         this.task = options.task || null;
@@ -66,9 +74,12 @@ export class TaskDialog {
             if (existing) this.task = existing;
         }
         const task = this.task;
+        this.openedAt = Date.now();
+        this.initialStatus = task?.status ?? null;
+        this.initialCompletedAt = task?.completedAt ?? null;
         const defaults = {
             title: this.options.title || task?.title || "",
-            date: task ? task.startDate || "" : this.options.date ?? todayStr(),
+            date: task ? task.startDate || "" : this.options.date === undefined ? todayStr() : this.options.date || "",
             endDate: task?.endDate || this.options.endDate || "",
             time: task?.startTime || this.options.time || "",
             endTime: task?.endTime || "",
@@ -80,7 +91,8 @@ export class TaskDialog {
             freq: task?.repeat?.freq || "none",
             interval: task?.repeat?.interval || 1,
             until: task?.repeat?.until || "",
-            someday: !!task?.someday,
+            someday: task ? !!task.someday : !!this.options.someday,
+            anytime: task ? !!task.anytime : !!this.options.anytime,
         };
         const projectCategories = [...new Set([
             ...this.plugin.store.getCategories().map(c => c.name),
@@ -162,6 +174,13 @@ export class TaskDialog {
         </select>
       </label>
       <label class="stm-field">
+        <span>${t("anytimeList")}</span>
+        <select class="b3-select" data-field="anytime">
+          <option value="false" ${!defaults.anytime ? "selected" : ""}>${t("anytimeNo")}</option>
+          <option value="true" ${defaults.anytime ? "selected" : ""}>${t("anytimeYes")}</option>
+        </select>
+      </label>
+      <label class="stm-field">
         <span>${t("repeat")}</span>
         <select class="b3-select" data-field="freq">
           <option value="none" ${defaults.freq === "none" ? "selected" : ""}>${t("repeatNone")}</option>
@@ -237,14 +256,41 @@ export class TaskDialog {
             content,
             width: dialogWidth(520),
             destroyCallback: () => {
+                if (this.closeGuardPointer) {
+                    document.removeEventListener("pointerdown", this.closeGuardPointer, true);
+                    this.closeGuardPointer = null;
+                }
+                this.markCloseGuard();
+                const closingTask = this.task;
+                const initialStatus = this.initialStatus;
+                const initialCompletedAt = this.initialCompletedAt;
                 this.destroyMentions();
                 for (const cleanup of this.timePickerCleanups.splice(0)) cleanup();
                 for (const cleanup of this.projectPickerCleanups.splice(0)) cleanup();
                 this.el = null;
                 this.dialog = null;
+                if (closingTask && !this.saved) {
+                    const id = closingTask.id;
+                    window.setTimeout(() => {
+                        const current = this.plugin.store.getTask(id);
+                        if (!current || initialStatus === null || initialStatus === "done") return;
+                        const hasSubtasks = this.plugin.store.tasks.some(t => t.parentId === id);
+                        const completedAt = current.completedAt;
+                        if (hasSubtasks && current.status === "done" && completedAt && completedAt >= this.openedAt) {
+                            // 未保存就关闭时，不把误触的“完成”状态留下
+                            this.plugin.store.updateTask(id, { status: initialStatus, completedAt: initialCompletedAt });
+                        }
+                    }, 80);
+                }
             },
         });
         this.el = this.dialog.element;
+        this.closeGuardPointer = ev => {
+            if (!this.el) return;
+            if (this.el.contains(ev.target as Node)) return;
+            this.markCloseGuard();
+        };
+        document.addEventListener("pointerdown", this.closeGuardPointer, true);
         this.bind();
         this.renderSubtasks();
         this.setupMentions();
@@ -441,6 +487,18 @@ export class TaskDialog {
         }).open();
     }
 
+    private pendingSubtaskRow(title: string, index: number): HTMLElement {
+        const row = h("div", { class: "stm-subtask-row" });
+        row.append(h("span", { class: "stm-subtask-pending-dot" }), h("span", { class: "stm-subtask-title", text: title }));
+        const remove = h("button", { class: "stm-subtask-more", html: icon("close", 12), title: this.plugin.t("delete") });
+        remove.addEventListener("click", () => {
+            this.pendingSubtasks.splice(index, 1);
+            this.renderSubtasks();
+        });
+        row.append(remove);
+        return row;
+    }
+
     private renderSubtasks(): void {
         if (!this.el) return;
         const list = this.el.querySelector<HTMLElement>("[data-subtask-list]");
@@ -451,17 +509,7 @@ export class TaskDialog {
                 list.append(h("div", { class: "stm-subtask-empty", text: this.plugin.t("subtaskEmpty") }));
                 return;
             }
-            this.pendingSubtasks.forEach((title, index) => {
-                const row = h("div", { class: "stm-subtask-row" });
-                row.append(h("span", { class: "stm-subtask-pending-dot" }), h("span", { class: "stm-subtask-title", text: title }));
-                const remove = h("button", { class: "stm-subtask-more", html: icon("close", 12), title: this.plugin.t("delete") });
-                remove.addEventListener("click", () => {
-                    this.pendingSubtasks.splice(index, 1);
-                    this.renderSubtasks();
-                });
-                row.append(remove);
-                list.append(row);
-            });
+            this.pendingSubtasks.forEach((title, index) => list.append(this.pendingSubtaskRow(title, index)));
             return;
         }
         const children = this.plugin.store.tasks.filter(x => x.parentId === this.task?.id);
@@ -532,19 +580,30 @@ export class TaskDialog {
         if (!this.task) {
             this.pendingSubtasks.push(title);
             if (input) input.value = "";
-            this.renderSubtasks();
+            const list = this.el.querySelector<HTMLElement>("[data-subtask-list]");
+            if (list) {
+                const empty = list.querySelector(".stm-subtask-empty");
+                if (empty) empty.remove();
+                // 只追加新行，不重建已有子任务 DOM，连续添加不会反复触发整块重绘
+                list.append(this.pendingSubtaskRow(title, this.pendingSubtasks.length - 1));
+            }
             input?.focus();
             return;
         }
+        const parent = this.task;
         const child = this.plugin.store.createTask({
             title,
-            parentId: this.task.id,
-            projectId: this.task.projectId,
-            startDate: this.task.startDate,
+            parentId: parent.id,
+            projectId: parent.projectId,
+            startDate: parent.startDate,
         });
-        if (this.task.blockId) {
+        // 先显示子任务，文档附加和落盘在后台完成，避免等待接口时输入框像卡死一样
+        if (input) input.value = "";
+        this.renderSubtasks();
+        input?.focus();
+        if (parent.blockId) {
             try {
-                const blockId = await attachSubtaskBlock(this.plugin.store, this.task, child, title);
+                const blockId = await attachSubtaskBlock(this.plugin.store, parent, child, title);
                 if (!blockId) showMessage(this.plugin.t("subtaskLocalOnly"), 3500, "info");
             } catch (err) {
                 console.warn("[stm] add subtask block failed", err);
@@ -554,9 +613,7 @@ export class TaskDialog {
             showMessage(this.plugin.t("subtaskNeedBind"), 3500, "info");
         }
         await this.plugin.store.flush();
-        if (input) input.value = "";
         this.renderSubtasks();
-        input?.focus();
     }
 
     private async syncSubtasks(): Promise<void> {
@@ -643,6 +700,7 @@ export class TaskDialog {
         const priority = (this.q<HTMLSelectElement>('[data-field="priority"]')?.value || "none") as Priority;
         const status = (this.q<HTMLSelectElement>('[data-field="status"]')?.value || "todo") as TaskStatus;
         const someday = this.q<HTMLSelectElement>('[data-field="someday"]')?.value === "true";
+        const anytime = !someday && this.q<HTMLSelectElement>('[data-field="anytime"]')?.value === "true";
         const note = this.q<HTMLTextAreaElement>('[data-field="note"]')?.value || "";
         const freq = this.q<HTMLSelectElement>('[data-field="freq"]')?.value || "none";
         const interval = Math.max(1, Number(this.q<HTMLInputElement>('[data-field="interval"]')?.value || 1));
@@ -677,6 +735,7 @@ export class TaskDialog {
                 reminderOffset,
                 repeat,
                 someday,
+                anytime,
             };
             if (effectiveStatus === "done" && !this.task.completedAt && !this.task.repeat) {
                 patch.completedAt = Date.now();
@@ -685,6 +744,7 @@ export class TaskDialog {
             }
             if (effectiveStatus === "abandoned") patch.completedAt = null;
             const updated = this.plugin.store.updateTask(this.task.id, patch);
+            if (updated) this.saved = true;
             if (boundBlockId) {
                 // 同一绑定块的写入串行执行，避免连续编辑时旧请求覆盖新修改
                 void enqueueBlockWrite(boundBlockId, async () => {
@@ -738,6 +798,7 @@ export class TaskDialog {
                 docId: this.options.docId || null,
                 repeat,
                 someday,
+                anytime,
             });
             this.options.onSaved?.(task);
             const pending = [...this.pendingSubtasks];
@@ -765,7 +826,17 @@ export class TaskDialog {
         this.close();
     }
 
+    private markCloseGuard(): void {
+        const task = this.task;
+        if (!task) return;
+        markTaskDialogClosed(task.id);
+        for (const child of this.plugin.store.tasks) {
+            if (child.parentId === task.id) markTaskDialogClosed(child.id);
+        }
+    }
+
     private close(): void {
+        this.markCloseGuard();
         this.dialog?.destroy();
         this.dialog = null;
         this.el = null;

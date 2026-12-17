@@ -293,3 +293,22 @@ test("block write queue: 同一块的写入串行且保留 pending 保护", asyn
     await Promise.all([first, second]);
     assert.deepEqual(seen, ["a-start", "a-end", "b-start", "b-end"]);
 });
+
+test("smart lists: 无日期事项按项目/随时/某天/收件箱唯一归类", async () => {
+    const { collectInbox, collectAnytime, collectSomeday, collectToday, collectUpcoming } = await import("../src/domain/tasks");
+    const today = "2026-12-17";
+    const tasks = [
+        makeTask({ id: "inbox", startDate: null }),
+        makeTask({ id: "anytime-project", startDate: null, projectId: "p1" }),
+        makeTask({ id: "anytime-flag", startDate: null, anytime: true }),
+        makeTask({ id: "someday", startDate: null, someday: true }),
+        makeTask({ id: "today", startDate: today, projectId: "p1" }),
+        makeTask({ id: "future", startDate: "2026-12-20" }),
+        makeTask({ id: "dated-inbox", startDate: today }),
+    ];
+    assert.deepEqual(collectInbox(tasks, today).map(i => i.task.id), ["inbox"]);
+    assert.deepEqual(collectAnytime(tasks, today).map(i => i.task.id).sort(), ["anytime-flag", "anytime-project"]);
+    assert.deepEqual(collectSomeday(tasks, today).map(i => i.task.id), ["someday"]);
+    assert.deepEqual(collectToday(tasks, today).map(i => i.task.id).sort(), ["dated-inbox", "today"]);
+    assert.deepEqual(collectUpcoming(tasks, today, 30).map(i => i.task.id), ["future"]);
+});

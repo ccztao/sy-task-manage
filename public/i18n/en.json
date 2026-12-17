@@ -457,5 +457,11 @@
   "projectActions": "Projects and categories",
   "mankeepSettingsNote": "These settings only read and display birthdays and anniversaries from Mankeep. Ignore this section if Mankeep is not installed.",
   "docSyncFailed": "Document sync failed. Retry or check whether the bound block still exists.",
-  "newTaskFull": "Full task editor"
+  "newTaskFull": "Full task editor",
+  "smartListHintInbox": "Undated and unassigned — capture here first",
+  "smartListHintAnytime": "Undated tasks assigned to a project or marked as anytime",
+  "smartListHintSomeday": "Tasks deliberately deferred without a date",
+  "anytimeList": "Anytime",
+  "anytimeNo": "No",
+  "anytimeYes": "Yes, no date"
 }

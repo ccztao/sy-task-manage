@@ -86,9 +86,10 @@ export function collectUpcoming(tasks: Task[], today: string, days = 7): TaskIte
 export function collectInbox(tasks: Task[], today: string): TaskItem[] {
     const items: TaskItem[] = [];
     for (const task of tasks) {
-        if (task.parentId || task.status === "abandoned" || task.completedAt || task.repeat) continue;
-        if (task.projectId) continue;
-        items.push(makeItem(task, task.startDate, today));
+        if (task.parentId || task.status === "abandoned" || task.completedAt || task.repeat || task.someday) continue;
+        // 收件箱只放尚未整理的：没有日期、没有项目、也没有明确放进「随时」
+        if (task.startDate || task.projectId || task.anytime) continue;
+        items.push(makeItem(task, null, today));
     }
     return items.sort(compareItems);
 }
@@ -98,6 +99,7 @@ export function collectAnytime(tasks: Task[], today: string): TaskItem[] {
     for (const task of tasks) {
         if (task.parentId || task.status === "abandoned" || task.completedAt || task.repeat || task.someday) continue;
         if (task.startDate) continue;
+        if (!task.projectId && !task.anytime) continue;
         items.push(makeItem(task, null, today));
     }
     return items.sort(compareItems);
@@ -107,7 +109,8 @@ export function collectSomeday(tasks: Task[], today: string): TaskItem[] {
     const items: TaskItem[] = [];
     for (const task of tasks) {
         if (task.parentId || task.status === "abandoned" || task.completedAt || !task.someday) continue;
-        items.push(makeItem(task, task.startDate, today));
+        if (task.startDate) continue;
+        items.push(makeItem(task, null, today));
     }
     return items.sort(compareItems);
 }

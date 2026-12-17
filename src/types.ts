@@ -53,6 +53,8 @@ export interface Task {
     instances: Record<string, TaskInstance>;
     /** GTD「某天」：暂时不安排，不出现在随时列表 */
     someday: boolean;
+    /** 没有日期但明确想放进「随时」列表 */
+    anytime: boolean;
     /** 已发送提醒记录：key -> 时间戳 */
     notified: Record<string, number>;
     createdAt: number;

@@ -3,7 +3,7 @@ import type STMPlugin from "../index";
 import type { Checkin, Project, Task, TaskItem } from "../types";
 import type { Filter } from "../domain/tasks";
 import { collectAll, collectAnytime, collectCompleted, collectInbox, collectSomeday, collectToday, collectUpcoming, countFor, groupItems } from "../domain/tasks";
-import { formatDateHuman, formatRelativeTime, logicalToday } from "../domain/date";
+import { addDays, formatDateHuman, formatRelativeTime, logicalToday } from "../domain/date";
 import { parseQuickAdd } from "../domain/quickAdd";
 import { categoryColor, groupProjects, projectDateRange, projectStartedDays, projectStatus } from "../domain/projects";
 import { h } from "../ui/dom";
@@ -22,6 +22,7 @@ export class TaskPanel {
     private root: HTMLElement;
     private listEl!: HTMLElement;
     private filtersEl!: HTMLElement;
+    private filterHintEl!: HTMLElement;
     private smartListsEl!: HTMLElement;
     private inputStackEl!: HTMLElement;
     private searchWrap!: HTMLElement;
@@ -108,8 +109,14 @@ export class TaskPanel {
             { key: "someday", label: t("filterSomeday") },
             { key: "logbook", label: t("filterLogbook") },
         ];
+        const filterHints: Partial<Record<Filter, string>> = {
+            inbox: "smartListHintInbox",
+            anytime: "smartListHintAnytime",
+            someday: "smartListHintSomeday",
+        };
         for (const f of filters) {
-            const btn = h("button", { class: "stm-filter", dataset: { filter: f.key } }, [
+            const hintKey = filterHints[f.key];
+            const btn = h("button", { class: "stm-filter", dataset: { filter: f.key }, attrs: hintKey ? { title: t(hintKey) } : {} }, [
                 h("span", { class: "stm-filter-label", text: f.label }),
                 h("span", { class: "stm-filter-count" }),
             ]);
@@ -166,7 +173,8 @@ export class TaskPanel {
 
         this.smartListsEl = h("div", { class: "stm-smart-lists" }, [this.filtersEl]);
         this.inputStackEl = h("div", { class: "stm-input-stack" }, [this.searchWrap, this.quickWrap]);
-        this.root.append(header, viewbar, this.smartListsEl, this.inputStackEl, this.listEl);
+        this.filterHintEl = h("div", { class: "stm-smart-hint" });
+        this.root.append(header, viewbar, this.smartListsEl, this.filterHintEl, this.inputStackEl, this.listEl);
         this.applyView();
     }
 
@@ -184,6 +192,7 @@ export class TaskPanel {
         }
         const isTasks = this.view === "tasks";
         this.smartListsEl.hidden = !isTasks;
+        this.filterHintEl.hidden = !isTasks;
         this.inputStackEl.hidden = !isTasks;
         this.filtersEl.hidden = !isTasks;
         this.searchWrap.hidden = !isTasks;
@@ -239,6 +248,12 @@ export class TaskPanel {
             const count = countFor(all, key, this.today);
             if (countEl) countEl.textContent = count > 0 ? String(count) : "";
         }
+
+        const hintKey = this.filter === "inbox" ? "smartListHintInbox"
+            : this.filter === "anytime" ? "smartListHintAnytime"
+            : this.filter === "someday" ? "smartListHintSomeday" : "";
+        this.filterHintEl.textContent = hintKey ? t(hintKey) : "";
+        this.filterHintEl.hidden = !hintKey;
 
         this.listEl.innerHTML = "";
         const match = (item: TaskItem) => !this.query || item.task.title.toLowerCase().includes(this.query);
@@ -739,6 +754,20 @@ export class TaskPanel {
         }
     }
 
+    private openNewFromFilter(): void {
+        if (this.filter === "inbox") {
+            this.plugin.openTaskDialog({ date: null });
+        } else if (this.filter === "anytime") {
+            this.plugin.openTaskDialog({ date: null, anytime: true });
+        } else if (this.filter === "someday") {
+            this.plugin.openTaskDialog({ date: null, someday: true });
+        } else if (this.filter === "upcoming") {
+            this.plugin.openTaskDialog({ date: addDays(this.today, 1) });
+        } else {
+            this.plugin.openTaskDialog({ date: this.today });
+        }
+    }
+
     private renderEmpty(text: string): void {
         const t = this.plugin.t;
         const wrap = h("div", { class: "stm-empty" }, [
@@ -746,7 +775,7 @@ export class TaskPanel {
             h("div", { class: "stm-empty-text", text }),
             h("button", { class: "b3-button b3-button--outline b3-button--small", text: t("newTask") }),
         ]);
-        wrap.querySelector("button")?.addEventListener("click", () => this.plugin.openTaskDialog({ date: this.today }));
+        wrap.querySelector("button")?.addEventListener("click", () => this.openNewFromFilter());
         this.listEl.append(wrap);
     }
 }

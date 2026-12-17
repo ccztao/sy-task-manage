@@ -5059,6 +5059,14 @@ input.stm-project-emoji {
     padding: 0 6px;
 }
 
+.stm-smart-hint {
+    flex: none;
+    margin: -3px 15px 8px;
+    color: var(--b3-theme-on-surface-light);
+    font-size: 11px;
+    line-height: 1.45;
+}
+
 /* 日历列表视图：用清晰的完成圆圈替代默认色点 */
 .stm-calendar .fc-list-event-graphic {
     width: 38px;
