@@ -6,19 +6,19 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.17
+## What's new in 0.3.18
 
-- **Faster subtask entry in the new-task dialog** — adding a subtask appends only the new row instead of rebuilding the whole list, so consecutive entries stay responsive.
-- **Optimistic subtasks on saved tasks** — new subtasks appear immediately while document sync finishes in the background.
-- **Fixed subtasks being marked done when closing the editor** — closing the dialog no longer clicks through to a completion button.
-- **Fixed unchecked subtasks being auto-completed** — unchecked document subtasks are no longer misread as done by sync.
+- **More reliable document sync** — writes are read back to confirm; failures persist and retry automatically on startup and while running.
+- **Unsynced status visible** — the sidebar shows the unsynced count and lets you retry manually.
+- **Faster subtask rendering** — a cached subtask index avoids scanning all tasks for every row or card.
+- **Lighter polling** — bound blocks are checked incrementally, with a periodic full fallback.
 
 <details>
-<summary>0.3.16 and earlier</summary>
+<summary>0.3.17 and earlier</summary>
 
 - Clear roles for Inbox, Anytime and Someday, with no duplicate listing.
-- Context-aware defaults when creating from each list.
-- New Anytime toggle.
+- Faster subtask entry in new and saved tasks.
+- Fixed subtasks marked done when closing the editor or by an unchecked list item.
 - Calendar edit rollback and document sync fixes.
 
 </details>

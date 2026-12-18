@@ -312,3 +312,64 @@ test("smart lists: 无日期事项按项目/随时/某天/收件箱唯一归类"
     assert.deepEqual(collectToday(tasks, today).map(i => i.task.id).sort(), ["dated-inbox", "today"]);
     assert.deepEqual(collectUpcoming(tasks, today, 30).map(i => i.task.id), ["future"]);
 });
+
+test("block write queue: 回读校验失败会通知调用方并保留 pending", async () => {
+    const q = await import("../src/integration/blockWriteQueue");
+    const outcomes: boolean[] = [];
+    q.setBlockWriteOutcomeHandler(o => outcomes.push(o.ok));
+    try {
+        const id = `verify-ok-${Date.now()}`;
+        let reads = 0;
+        await q.enqueueBlockWrite(id, async () => {}, {
+            verify: async () => (++reads >= 2),
+            verifyDelaysMs: [0, 1],
+        });
+        assert.equal(reads, 2);
+        assert.equal(outcomes.at(-1), true);
+        assert.equal(q.isBlockWritePending(id), true);
+
+        const bad = `verify-bad-${Date.now()}`;
+        await assert.rejects(q.enqueueBlockWrite(bad, async () => {}, {
+            verify: async () => false,
+            verifyDelaysMs: [0, 1],
+        }), /verification failed/);
+        assert.equal(outcomes.at(-1), false);
+        assert.equal(q.isBlockWritePending(bad), true);
+    } finally {
+        q.setBlockWriteOutcomeHandler(null);
+    }
+});
+
+test("markdown checkbox: 未勾选的列表项不能被识别成已完成", async () => {
+    const { isMarkdownTaskItem, isMarkdownTaskChecked, setMarkdownTaskChecked } = await import("../src/integration/blockMarkdown");
+    assert.equal(isMarkdownTaskItem("- [ ] 待办"), true);
+    assert.equal(isMarkdownTaskChecked("- [ ] 待办"), false);
+    assert.equal(isMarkdownTaskChecked("- [x] 完成"), true);
+    assert.equal(isMarkdownTaskChecked("- ^[X] 完成"), false);
+    assert.equal(isMarkdownTaskChecked('- {: id="abc" }[ ] 带属性'), false);
+    assert.equal(isMarkdownTaskChecked('- {: id="abc" }[X] 带属性完成'), true);
+    assert.equal(setMarkdownTaskChecked("- [ ] 待办", true), "- [x] 待办");
+    assert.equal(setMarkdownTaskChecked("- [x] 完成", false), "- [ ] 完成");
+});
+
+test("store: 子任务索引随创建、改父级、完成和删除同步", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    try {
+        const store = new Store({ loadData: async () => null, saveData: async () => undefined });
+        const parent = store.createTask({ title: "父事项", startDate: null });
+        const child = store.createTask({ title: "子事项", parentId: parent.id, startDate: null });
+        assert.deepEqual(store.getChildren(parent.id).map(t => t.id), [child.id]);
+        store.updateTask(child.id, { parentId: null });
+        assert.deepEqual(store.getChildren(parent.id), []);
+        store.updateTask(child.id, { parentId: parent.id });
+        const done = store.setDone(child.id, null);
+        assert.equal(store.getChildren(parent.id)[0].completedAt, done?.completedAt);
+        store.deleteTask(child.id);
+        assert.deepEqual(store.getChildren(parent.id), []);
+        await store.flush();
+    } finally {
+        (globalThis as any).window = previousWindow;
+    }
+});

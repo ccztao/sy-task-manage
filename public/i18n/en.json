@@ -463,5 +463,10 @@
   "smartListHintSomeday": "Tasks deliberately deferred without a date",
   "anytimeList": "Anytime",
   "anytimeNo": "No",
-  "anytimeYes": "Yes, no date"
+  "anytimeYes": "Yes, no date",
+  "pendingWritesShort": "{0} unsynced",
+  "pendingWritesHint": "Document sync failed — click to retry",
+  "retryingWrites": "Retrying…",
+  "pendingWritesRemain": "{0} still unsynced",
+  "pendingWritesDone": "Document sync complete"
 }

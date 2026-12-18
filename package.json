@@ -1,6 +1,6 @@
 {
   "name": "sy-task-manage",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "private": true,
   "type": "module",
   "description": "SiYuan plugin: Task Manager (tasks, projects, kanban, calendar, Gantt)",
@@ -9,7 +9,8 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "esbuild test/domain.test.ts --bundle --platform=node --format=esm --outfile=tmp/domain.test.mjs && node --test tmp/domain.test.mjs",
-    "package": "npm run build && node scripts/package.mjs"
+    "package": "npm run build && node scripts/package.mjs",
+    "test:e2e": "node test/e2e/sync-regression.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "6.1.20",
@@ -26,6 +27,7 @@
     "sass": "^1.83.0",
     "siyuan": "1.2.9",
     "typescript": "^5.7.2",
-    "vite": "^5.4.11"
+    "vite": "^5.4.11",
+    "playwright-core": "^1.65.1"
   }
 }

@@ -186,7 +186,7 @@ export class TableView {
                 this.render();
             });
             const title = h("td", { class: "stm-table-title", text: privacy ? maskText(task.title) : task.title });
-            const children = store.tasks.filter(x => x.parentId === task.id);
+            const children = store.getChildren(task.id);
             if (children.length) {
                 const doneChildren = children.filter(x => !!x.completedAt).length;
                 const percent = Math.round((doneChildren / children.length) * 100);

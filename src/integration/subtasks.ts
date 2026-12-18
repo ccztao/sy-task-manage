@@ -2,6 +2,7 @@ import type { Store } from "../store";
 import type { Task } from "../types";
 import { api, getBlockRow, getChildBlocks, insertBlock, prependBlock, deleteBlock } from "../api";
 import { bindTaskToBlock } from "./blockBinding";
+import { setMarkdownTaskChecked } from "./blockMarkdown";
 
 /** 可选：把普通段落父任务转成 H5/H6 标题；列表项/已有标题不强行转换 */
 export async function convertParentToHeading(store: Store, parent: Task, level: 5 | 6): Promise<boolean> {
@@ -99,7 +100,7 @@ export async function attachSubtaskBlock(store: Store, parent: Task, child: Task
 /** 把本地已有、还没有绑定块的子任务补写到文档 */
 export async function syncExistingSubtasks(store: Store, parent: Task): Promise<number> {
     let count = 0;
-    for (const child of store.tasks.filter(x => x.parentId === parent.id && !x.blockId)) {
+    for (const child of store.getChildren(parent.id).filter(x => !x.blockId)) {
         try {
             const blockId = await attachSubtaskBlock(store, parent, child, child.title);
             if (blockId) count++;
@@ -118,7 +119,7 @@ export async function syncSubtaskCheckbox(task: Task): Promise<boolean> {
         const kramdown = data?.kramdown || "";
         const checked = !!task.completedAt;
         // 列表项的 kramdown 可能是 `- {: id="..." }[ ] 标题`，需要跳过块属性再改复选框
-        const next = kramdown.replace(/^(\s*-\s*(?:\{:[^}]*\}\s*)?)\[[ xX]\]/, `$1[${checked ? "x" : " "}]`);
+        const next = setMarkdownTaskChecked(kramdown, checked);
         if (next === kramdown) return true;
         await api("/api/block/updateBlock", {
             id: task.blockId,

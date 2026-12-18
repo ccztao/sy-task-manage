@@ -214,7 +214,7 @@ export class KanbanView {
         const privacy = !!this.plugin.store.settings.privacyMode;
         const title = h("div", { class: "stm-card-title", text: privacy ? maskText(task.title) : task.title });
         card.append(title);
-        const children = this.plugin.store.tasks.filter(x => x.parentId === task.id);
+        const children = this.plugin.store.getChildren(task.id);
         if (children.length) {
             const doneCount = children.filter(x => !!x.completedAt).length;
             const percent = Math.round((doneCount / children.length) * 100);

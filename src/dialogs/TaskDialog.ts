@@ -4,7 +4,7 @@ import type { Priority, Task, TaskStatus } from "../types";
 import { dialogWidth, escapeHtml, h } from "../ui/dom";
 import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle, unbindBlock } from "../integration/blockBinding";
 import { enqueueBlockWrite } from "../integration/blockWriteQueue";
-import { syncCompletionToBlock } from "../integration/blockSync";
+import { syncCompletionToBlock, verifyBlockSnapshot } from "../integration/blockSync";
 import { api, getBlockRow, openBoundBlock } from "../api";
 import { moveBlockOutOfDate, moveBlockUnderDate } from "../integration/dateHeadings";
 import { contactMentions } from "../integration/contactMentions";
@@ -274,7 +274,7 @@ export class TaskDialog {
                     window.setTimeout(() => {
                         const current = this.plugin.store.getTask(id);
                         if (!current || initialStatus === null || initialStatus === "done") return;
-                        const hasSubtasks = this.plugin.store.tasks.some(t => t.parentId === id);
+                        const hasSubtasks = this.plugin.store.getChildren(id).length > 0;
                         const completedAt = current.completedAt;
                         if (hasSubtasks && current.status === "done" && completedAt && completedAt >= this.openedAt) {
                             // 未保存就关闭时，不把误触的“完成”状态留下
@@ -512,7 +512,7 @@ export class TaskDialog {
             this.pendingSubtasks.forEach((title, index) => list.append(this.pendingSubtaskRow(title, index)));
             return;
         }
-        const children = this.plugin.store.tasks.filter(x => x.parentId === this.task?.id);
+        const children = this.task ? this.plugin.store.getChildren(this.task.id) : [];
         const t = this.plugin.t;
         list.innerHTML = "";
         const actions = this.el.querySelector<HTMLElement>("[data-subtask-actions]");
@@ -746,6 +746,9 @@ export class TaskDialog {
             const updated = this.plugin.store.updateTask(this.task.id, patch);
             if (updated) this.saved = true;
             if (boundBlockId) {
+                const checkTitle = previousTitle !== title;
+                const checkDate = !this.task.parentId && previousDate !== date;
+                const checkChecked = !!updated;
                 // 同一绑定块的写入串行执行，避免连续编辑时旧请求覆盖新修改
                 void enqueueBlockWrite(boundBlockId, async () => {
                     const titleSync = previousTitle !== title
@@ -763,6 +766,12 @@ export class TaskDialog {
                     if (/@/.test(title) || /@/.test(previousTitle)) {
                         await contactMentions.linkifyBlock(boundBlockId);
                     }
+                }, {
+                    verify: () => verifyBlockSnapshot(boundBlockId, {
+                        ...(checkTitle ? { title } : {}),
+                        ...(checkDate ? { date: date || null } : {}),
+                        ...(checkChecked ? { checked: !!updated?.completedAt } : {}),
+                    }),
                 }).catch(err => {
                     console.warn("[stm] sync edited task to document failed", err);
                     showMessage(t("docSyncFailed"), 3200, "error");
@@ -830,9 +839,7 @@ export class TaskDialog {
         const task = this.task;
         if (!task) return;
         markTaskDialogClosed(task.id);
-        for (const child of this.plugin.store.tasks) {
-            if (child.parentId === task.id) markTaskDialogClosed(child.id);
-        }
+        for (const child of this.plugin.store.getChildren(task.id)) markTaskDialogClosed(child.id);
     }
 
     private close(): void {

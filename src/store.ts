@@ -7,6 +7,7 @@ import { categoryColor } from "./domain/projects";
 import { isTaskDialogCloseGuard } from "./ui/dialogCloseGuard";
 
 const TASKS_FILE = "tasks.json";
+const EMPTY_CHILDREN: Task[] = [];
 const PROJECTS_FILE = "projects.json";
 const SETTINGS_FILE = "settings.json";
 const CHECKINS_FILE = "checkins.json";
@@ -192,6 +193,8 @@ function normalizeSettings(raw: any): Settings {
 export class Store {
     tasks: Task[] = [];
     projects: Project[] = [];
+    /** parentId → 子任务列表；列表渲染和完成状态计算只读这个索引 */
+    private childrenByParent = new Map<string, Task[]>();
     checkins: Checkin[] = [];
     settings: Settings = { ...DEFAULT_SETTINGS };
 
@@ -212,6 +215,7 @@ export class Store {
             this.persistence.loadObject<Settings>(SETTINGS_FILE, { ...DEFAULT_SETTINGS }, normalizeSettings),
         ]);
         this.tasks = tasks;
+        this.rebuildChildrenIndex();
         this.projects = projects.sort((a, b) => a.sort - b.sort);
         this.checkins = checkins.sort((a, b) => a.sort - b.sort);
         this.settings = settings;
@@ -239,6 +243,55 @@ export class Store {
 
     getTask(id: string): Task | undefined {
         return this.tasks.find(t => t.id === id);
+    }
+
+    /** 子任务索引：取代每次渲染时全量扫描 tasks */
+    getChildren(parentId: string): Task[] {
+        return this.childrenByParent.get(parentId) || EMPTY_CHILDREN;
+    }
+
+    private rebuildChildrenIndex(): void {
+        const map = new Map<string, Task[]>();
+        for (const task of this.tasks) {
+            if (!task.parentId) continue;
+            const list = map.get(task.parentId);
+            if (list) list.push(task);
+            else map.set(task.parentId, [task]);
+        }
+        this.childrenByParent = map;
+    }
+
+    private addToChildrenIndex(task: Task): void {
+        if (!task.parentId) return;
+        const list = this.childrenByParent.get(task.parentId);
+        if (list) list.push(task);
+        else this.childrenByParent.set(task.parentId, [task]);
+    }
+
+    private removeFromChildrenIndex(task: Task): void {
+        if (!task.parentId) return;
+        const list = this.childrenByParent.get(task.parentId);
+        if (!list) return;
+        const idx = list.findIndex(t => t.id === task.id);
+        if (idx >= 0) list.splice(idx, 1);
+        if (!list.length) this.childrenByParent.delete(task.parentId);
+    }
+
+    private replaceTaskInChildrenIndex(previous: Task, next: Task): void {
+        if ((previous.parentId || "") !== (next.parentId || "")) {
+            this.removeFromChildrenIndex(previous);
+            this.addToChildrenIndex(next);
+            return;
+        }
+        if (!next.parentId) return;
+        const list = this.childrenByParent.get(next.parentId);
+        if (!list) {
+            this.addToChildrenIndex(next);
+            return;
+        }
+        const idx = list.findIndex(t => t.id === next.id);
+        if (idx >= 0) list[idx] = next;
+        else list.push(next);
     }
 
     getCheckin(id: string): Checkin | undefined {
@@ -347,6 +400,7 @@ export class Store {
             updatedAt: now,
         };
         this.tasks.push(task);
+        this.addToChildrenIndex(task);
         this.markDirty("tasks");
         this.emit();
         return task;
@@ -355,8 +409,10 @@ export class Store {
     updateTask(id: string, patch: Partial<Task>): Task | undefined {
         const idx = this.tasks.findIndex(t => t.id === id);
         if (idx < 0) return undefined;
-        const next = { ...this.tasks[idx], ...patch, id, updatedAt: Date.now() };
+        const previous = this.tasks[idx];
+        const next = { ...previous, ...patch, id, updatedAt: Date.now() };
         this.tasks[idx] = next;
+        this.replaceTaskInChildrenIndex(previous, next);
         this.markDirty("tasks");
         this.emit();
         return next;
@@ -366,6 +422,7 @@ export class Store {
         const idx = this.tasks.findIndex(t => t.id === id);
         if (idx < 0) return undefined;
         const [removed] = this.tasks.splice(idx, 1);
+        this.removeFromChildrenIndex(removed);
         this.markDirty("tasks");
         this.emit();
         return removed;
@@ -376,7 +433,9 @@ export class Store {
         if (!task || isTaskDialogCloseGuard(id)) return undefined;
         const next = toggleDone(task, date);
         const idx = this.tasks.findIndex(t => t.id === id);
+        const previous = this.tasks[idx];
         this.tasks[idx] = next;
+        this.replaceTaskInChildrenIndex(previous, next);
         this.markDirty("tasks");
         this.emit();
         return next;
@@ -700,6 +759,7 @@ export class Store {
                 this.checkins = [...map.values()];
             }
         }
+        if (hasTasks) this.rebuildChildrenIndex();
         if (raw.settings && typeof raw.settings === "object") {
             this.settings =
                 mode === "replace"

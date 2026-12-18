@@ -1,0 +1,140 @@
+/**
+ * 文档同步端到端回归测试。
+ * 前提：本地思源已启动（默认 http://127.0.0.1:6806），并且已安装当前构建的插件。
+ * 需要 playwright-core；使用系统 Chrome。
+ * 运行：node test/e2e/sync-regression.mjs
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { chromium } from "playwright-core";
+
+const base = process.env.SIYUAN_URL || "http://127.0.0.1:6806";
+const confPath = path.join(os.homedir(), "SiYuan", "conf", "conf.json");
+let authCode = "";
+try {
+    authCode = JSON.parse(fs.readFileSync(confPath, "utf8")).accessAuthCode || "";
+} catch { /* no auth required */ }
+
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    headless: true,
+    args: ["--no-first-run", "--disable-gpu"],
+});
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+const cleanupTaskIds = [];
+let cleanupDocId = null;
+
+async function pluginEval(fn, arg) {
+    return page.evaluate(fn, arg);
+}
+
+try {
+    await page.goto(base, { waitUntil: "domcontentloaded" });
+    await wait(1500);
+    const password = await page.$("input[type=password]");
+    if (password && authCode) {
+        await password.fill(authCode);
+        await page.locator("button:visible").first().click();
+    }
+    await page.waitForFunction(() => !!window.siyuan, { timeout: 20000 });
+    await wait(1500);
+
+    // 1. 编辑弹窗关闭不应误完成父任务或子任务
+    const ids = await pluginEval(async () => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        const parent = pl.store.createTask({ title: "E2E-关闭编辑-父", startDate: null });
+        const child = pl.store.createTask({ title: "E2E-关闭编辑-子", parentId: parent.id, startDate: null });
+        await pl.store.flush();
+        return [parent.id, child.id];
+    });
+    cleanupTaskIds.push(...ids);
+    for (let i = 0; i < 3; i++) {
+        await pluginEval(id => {
+            const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+            pl.openTaskDialog({ task: pl.store.getTask(id) });
+        }, ids[0]);
+        await wait(350);
+        await page.locator('[data-act="cancel"]').click();
+        await wait(700);
+        const states = await pluginEval(states => states.map(id => {
+            const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+            const task = pl.store.getTask(id);
+            return { status: task?.status, completedAt: task?.completedAt };
+        }), ids);
+        assert.deepEqual(states, [{ status: "todo", completedAt: null }, { status: "todo", completedAt: null }], "关闭编辑不应完成父子任务");
+    }
+    console.log("PASS 关闭编辑不会误完成父子任务");
+
+    // 2. 未勾选文档列表项不应被轮询改成已完成；改造中标题同步应成功
+    const doc = await pluginEval(async (tag) => {
+        const post = async (url, body) => (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(r => r.json()));
+        const notebooks = await post("/api/notebook/lsNotebooks", {});
+        const notebook = (notebooks.data?.notebooks || []).find(n => !n.closed)?.id;
+        const docId = (await post("/api/filetree/createDocWithMd", { notebook, path: `/stm-e2e-${tag}`, markdown: `- [ ] E2E-列表待办-${tag}` })).data;
+        let blockId = null;
+        for (let i = 0; i < 30 && !blockId; i++) {
+            const rows = await post("/api/query/sql", { stmt: `select id, type, subtype from blocks where root_id='${docId}' and type='i' and subtype='t' limit 1` });
+            blockId = rows.data?.[0]?.id || null;
+            if (!blockId) await new Promise(r => setTimeout(r, 200));
+        }
+        if (!blockId) throw new Error("未创建出列表块");
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        const task = pl.store.createTask({ title: `E2E-列表待办-${tag}`, startDate: null, blockId, docId });
+        await pl.store.flush();
+        return { docId, blockId, taskId: task.id };
+    }, Date.now().toString(36));
+    cleanupDocId = doc.docId;
+    cleanupTaskIds.push(doc.taskId);
+
+    await wait(11000);
+    const afterPoll = await pluginEval(async taskId => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        const task = pl.store.getTask(taskId);
+        return { status: task?.status, completedAt: task?.completedAt };
+    }, doc.taskId);
+    assert.deepEqual(afterPoll, { status: "todo", completedAt: null }, "未勾选的文档列表项不能被轮询完成");
+    console.log("PASS 未勾选文档列表项不会被轮询误判为完成");
+
+    await pluginEval(taskId => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        pl.openTaskDialog({ task: pl.store.getTask(taskId) });
+    }, doc.taskId);
+    await wait(400);
+    const newTitle = `E2E-列表待办-已修改-${Date.now().toString(36)}`;
+    await page.locator(".stm-dialog-title").fill(newTitle);
+    await page.locator('[data-act="save"]').click();
+    await wait(2500);
+    const afterEdit = await pluginEval(async ({ taskId, blockId }) => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        const post = async (url, body) => (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) }).then(r => r.json()));
+        const rows = await post("/api/query/sql", { stmt: `select content, markdown from blocks where id='${blockId}'` });
+        const task = pl.store.getTask(taskId);
+        return { storeTitle: task?.title, docContent: (rows.data?.[0]?.content || "").trim(), status: task?.status, markdown: rows.data?.[0]?.markdown };
+    }, { taskId: doc.taskId, blockId: doc.blockId });
+    assert.equal(afterEdit.storeTitle, newTitle, "事项标题应更新");
+    assert.equal(afterEdit.docContent, newTitle, "文档标题应回读校验通过");
+    assert.equal(afterEdit.status, "todo", "修改标题后不应改变完成状态");
+    assert.equal(/^\s*-\s*(?:\{:[^}]*\}\s*)?\[ \]/.test(afterEdit.markdown || ""), true, "文档复选框应保持未勾选");
+    console.log("PASS 事项修改后文档标题同步且完成状态保持正确");
+} finally {
+    try {
+        if (cleanupTaskIds.length) {
+            await pluginEval(async ids => {
+                const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+                if (!pl) return;
+                for (const id of [...ids].reverse()) pl.store.deleteTask(id);
+                await pl.store.flush();
+            }, cleanupTaskIds);
+        }
+        if (cleanupDocId) {
+            await page.evaluate(async id => {
+                await fetch("/api/filetree/deleteDoc", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => undefined);
+            }, cleanupDocId);
+        }
+    } finally {
+        await browser.close();
+    }
+}

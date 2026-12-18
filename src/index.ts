@@ -29,7 +29,9 @@ import { installDocumentMention } from "./integration/documentMention";
 import { contactMentions } from "./integration/contactMentions";
 import { ensureDateHeading, insertTaskBlock, moveBlockUnderDate, pruneEmptyDateHeadings } from "./integration/dateHeadings";
 import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle } from "./integration/blockBinding";
-import { startBlockSyncPoller, syncTaskFromBlock } from "./integration/blockSync";
+import { startBlockSyncPoller, syncTaskFromBlock, verifyBlockDate, verifyBlockTitle } from "./integration/blockSync";
+import { enqueueBlockWrite } from "./integration/blockWriteQueue";
+import { startBlockWriteRecovery } from "./integration/blockWriteRecovery";
 import { logicalToday, parseDateFromText } from "./domain/date";
 
 const DOCK_TYPE = "stm-tasks";
@@ -102,6 +104,7 @@ export default class STMPlugin extends Plugin {
 
     private blockSyncTimers = new Map<string, number>();
     private blockSyncStop: (() => void) | null = null;
+    private blockWriteRecoveryStop: (() => void) | null = null;
     private pomodoro: PomodoroService | null = null;
     private mobileViewDialog: Dialog | null = null;
 
@@ -126,6 +129,7 @@ export default class STMPlugin extends Plugin {
         this.reminder.start();
         this.pomodoro = new PomodoroService(this);
         this.blockSyncStop = startBlockSyncPoller(this);
+        this.blockWriteRecoveryStop = await startBlockWriteRecovery(this);
     }
 
     onLayoutReady(): void {
@@ -158,6 +162,8 @@ export default class STMPlugin extends Plugin {
         this.blockSyncTimers.clear();
         this.blockSyncStop?.();
         this.blockSyncStop = null;
+        this.blockWriteRecoveryStop?.();
+        this.blockWriteRecoveryStop = null;
         this.pomodoro?.stop();
         this.pomodoro = null;
         this.mobileViewDialog?.destroy();
@@ -213,7 +219,17 @@ export default class STMPlugin extends Plugin {
     async moveTaskBlockToDate(taskId: string, date: string): Promise<boolean> {
         const task = this.store.getTask(taskId);
         if (!task?.blockId) return false;
-        return moveBlockUnderDate(task.blockId, date, this.store.settings.dateHeadingLevel);
+        const blockId = task.blockId;
+        try {
+            await enqueueBlockWrite(blockId, async () => {
+                const ok = await moveBlockUnderDate(blockId, date, this.store.settings.dateHeadingLevel);
+                if (!ok) throw new Error("move task block to date failed");
+            }, { verify: () => verifyBlockDate(blockId, date) });
+            return true;
+        } catch (err) {
+            console.warn("[stm] move task block to date failed", err);
+            return false;
+        }
     }
 
     /** 删除事项并同步清理绑定块（供测试/API 使用） */
@@ -225,7 +241,17 @@ export default class STMPlugin extends Plugin {
     async syncTaskBlockTitle(taskId: string, oldTitle: string, newTitle: string): Promise<boolean> {
         const task = this.store.getTask(taskId);
         if (!task?.blockId) return false;
-        return syncBlockTitle(task.blockId, oldTitle, newTitle);
+        const blockId = task.blockId;
+        try {
+            await enqueueBlockWrite(blockId, async () => {
+                const ok = await syncBlockTitle(blockId, oldTitle, newTitle);
+                if (!ok) throw new Error("sync task block title failed");
+            }, { verify: () => verifyBlockTitle(blockId, newTitle) });
+            return true;
+        } catch (err) {
+            console.warn("[stm] sync task block title failed", err);
+            return false;
+        }
     }
 
     /**

@@ -1,16 +1,21 @@
 import { getAllEditor, showMessage } from "siyuan";
 import type STMPlugin from "../index";
-import { getBlockRow } from "../api";
+import { api, getBlockRow } from "../api";
 import { parseDateFromText } from "../domain/date";
+import { syncBlockTitle } from "./blockBinding";
+import { moveBlockUnderDate, moveBlockOutOfDate } from "./dateHeadings";
 import { syncSubtaskCheckbox } from "./subtasks";
 import { enqueueBlockWrite, isBlockWritePending } from "./blockWriteQueue";
+import { isMarkdownTaskChecked, isMarkdownTaskItem } from "./blockMarkdown";
 
 /** 插件里勾选顶层事项后，同步文档列表项的复选框 */
 export function syncCompletionToBlock(plugin: STMPlugin, task: any): void {
     if (!task?.blockId || task.repeat) return;
     void enqueueBlockWrite(task.blockId, async () => {
         const ok = await syncSubtaskCheckbox(task);
-        if (!ok) showMessage(plugin.t("docSyncFailed"), 3200, "error");
+        if (!ok) throw new Error("checkbox sync failed");
+    }, {
+        verify: () => verifyBlockCheckState(task.blockId, !!task.completedAt),
     }).catch(err => {
         console.warn("[stm] sync completion failed", err);
         showMessage(plugin.t("docSyncFailed"), 3200, "error");
@@ -24,6 +29,53 @@ function cleanBlockTitle(content: string): string {
         .split("\n")[0]
         .replace(/\s*siyuan:\/\/\S+/g, "")
         .trim();
+}
+
+/** 读取块所在的最近日期标题；无日期时返回 null */
+export async function readBlockDate(blockId: string): Promise<string | null> {
+    let row = await getBlockRow(blockId);
+    let parentId = row?.parent_id || "";
+    for (let i = 0; i < 12 && parentId; i++) {
+        const parent = await getBlockRow(parentId);
+        if (!parent) return null;
+        if (parent.type === "h") {
+            const parsed = parseDateFromText(parent.content || "");
+            if (parsed) return parsed;
+        }
+        parentId = parent.parent_id || "";
+    }
+    return null;
+}
+
+export async function verifyBlockTitle(blockId: string, expectedTitle: string): Promise<boolean> {
+    const row = await getBlockRow(blockId);
+    if (!row) return false;
+    return cleanBlockTitle(row.content || "") === expectedTitle;
+}
+
+export async function verifyBlockDate(blockId: string, expectedDate: string | null): Promise<boolean> {
+    const date = await readBlockDate(blockId);
+    return expectedDate ? date === expectedDate : date === null;
+}
+
+export async function verifyBlockCheckState(blockId: string, expectedChecked: boolean): Promise<boolean> {
+    const data = await api<{ kramdown: string }>("/api/block/getBlockKramdown", { id: blockId });
+    const kramdown = data?.kramdown || "";
+    if (!isMarkdownTaskItem(kramdown)) return true;
+    return isMarkdownTaskChecked(kramdown) === expectedChecked;
+}
+
+export interface BlockSnapshotExpectation {
+    title?: string;
+    date?: string | null;
+    checked?: boolean;
+}
+
+export async function verifyBlockSnapshot(blockId: string, expected: BlockSnapshotExpectation): Promise<boolean> {
+    if (expected.title !== undefined && !(await verifyBlockTitle(blockId, expected.title))) return false;
+    if (expected.date !== undefined && !(await verifyBlockDate(blockId, expected.date))) return false;
+    if (expected.checked !== undefined && !(await verifyBlockCheckState(blockId, expected.checked))) return false;
+    return true;
 }
 
 export async function syncTaskFromBlock(plugin: STMPlugin, blockId: string): Promise<void> {
@@ -64,6 +116,46 @@ export async function syncTaskFromBlock(plugin: STMPlugin, blockId: string): Pro
     }
 }
 
+/** 把事项当前状态重新写入绑定块（用于失败后的持久化重试） */
+export async function reconcileTaskBlock(plugin: STMPlugin, blockId: string): Promise<boolean> {
+    const task = plugin.store.tasks.find(t => t.blockId === blockId);
+    if (!task) return true;
+    const row = await getBlockRow(blockId);
+    if (!row) return false;
+    const content = cleanBlockTitle(row.content || "");
+    const isDateHeading = row.type === "h" && !!parseDateFromText(content);
+    if (content && !isDateHeading && content !== task.title) {
+        const ok = await syncBlockTitle(blockId, content, task.title);
+        if (!ok) return false;
+    }
+    if (!task.parentId) {
+        const currentDate = await readBlockDate(blockId);
+        if (task.startDate && currentDate !== task.startDate) {
+            const ok = await moveBlockUnderDate(blockId, task.startDate, plugin.store.settings.dateHeadingLevel);
+            if (!ok) return false;
+        } else if (!task.startDate && currentDate) {
+            const ok = await moveBlockOutOfDate(blockId);
+            if (!ok) return false;
+        }
+    }
+    if (!task.repeat && row.type === "i") {
+        const ok = await syncSubtaskCheckbox(task);
+        if (!ok) return false;
+    }
+    return true;
+}
+
+/** 检查绑定块是否已与事项状态一致 */
+export async function verifyTaskBlockMatches(plugin: STMPlugin, blockId: string): Promise<boolean> {
+    const task = plugin.store.tasks.find(t => t.blockId === blockId);
+    if (!task) return true;
+    return verifyBlockSnapshot(blockId, {
+        title: task.title,
+        ...(!task.parentId ? { date: task.startDate } : {}),
+        ...(!task.repeat ? { checked: !!task.completedAt } : {}),
+    });
+}
+
 interface SnapshotBlock {
     id: string;
     type: string;
@@ -73,12 +165,19 @@ interface SnapshotBlock {
     parent_id: string;
     root_id: string;
     created: string;
+    updated?: string;
 }
 
 function blockCreatedMs(created: string): number {
     const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(created || "");
     if (!m) return 0;
     return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])).getTime();
+}
+
+function blockTime(ms: number): string {
+    const d = new Date(Math.max(0, ms));
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
 function dateFromDom(blocks: Map<string, SnapshotBlock>, blockId: string): string | null {
@@ -131,7 +230,7 @@ async function readDocBlocks(rootId: string): Promise<Map<string, SnapshotBlock>
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                stmt: `SELECT id, type, subtype, content, markdown, parent_id, root_id, created FROM blocks WHERE root_id = '${rootId.replace(/'/g, "''")}' LIMIT 256 OFFSET ${offset}`,
+                stmt: `SELECT id, type, subtype, content, markdown, parent_id, root_id, created, updated FROM blocks WHERE root_id = '${rootId.replace(/'/g, "''")}' LIMIT 256 OFFSET ${offset}`,
             }),
         });
         const json = await res.json();
@@ -145,11 +244,12 @@ async function readDocBlocks(rootId: string): Promise<Map<string, SnapshotBlock>
 }
 
 /** 直接按绑定块查询快照：不依赖 getAllEditor()，后台文档页签也能同步 */
-async function scanBoundTaskBlocks(plugin: STMPlugin): Promise<void> {
-    const tasks = plugin.store.tasks.filter(t => t.blockId && !isBlockWritePending(t.blockId));
+async function scanBoundTaskBlocks(plugin: STMPlugin, since?: string): Promise<boolean> {
     const byBlock = new Map<string, any>();
-    for (const task of tasks) if (task.blockId) byBlock.set(task.blockId, task);
+    for (const task of plugin.store.tasks) if (task.blockId) byBlock.set(task.blockId, task);
     const ids = [...byBlock.keys()];
+    let hadPending = false;
+    const sinceClause = since ? ` AND b.updated >= '${since.replace(/'/g, "''")}'` : "";
     for (let i = 0; i < ids.length; i += 80) {
         const chunk = ids.slice(i, i + 80).map(id => `'${id.replace(/'/g, "''")}'`).join(",");
         if (!chunk) continue;
@@ -158,14 +258,18 @@ async function scanBoundTaskBlocks(plugin: STMPlugin): Promise<void> {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    stmt: `SELECT b.id, b.type, b.subtype, b.content, b.markdown, b.parent_id, b.root_id, b.created, p.content AS parent_content, p.type AS parent_type FROM blocks b LEFT JOIN blocks p ON p.id = b.parent_id WHERE b.id IN (${chunk})`,
+                    stmt: `SELECT b.id, b.type, b.subtype, b.content, b.markdown, b.parent_id, b.root_id, b.created, b.updated, p.content AS parent_content, p.type AS parent_type FROM blocks b LEFT JOIN blocks p ON p.id = b.parent_id WHERE b.id IN (${chunk})${sinceClause}`,
                 }),
             });
             const json: any = await res.json();
             const rows: any[] = json?.data || [];
             for (const row of rows) {
                 const task = byBlock.get(row.id);
-                if (!task || isBlockWritePending(row.id)) continue;
+                if (!task) continue;
+                if (isBlockWritePending(row.id)) {
+                    hadPending = true;
+                    continue;
+                }
                 const content = cleanBlockTitle(row.content || "");
                 const isDateHeading = row.type === "h" && !!parseDateFromText(content);
                 if (content && !isDateHeading && content !== task.title) {
@@ -176,7 +280,7 @@ async function scanBoundTaskBlocks(plugin: STMPlugin): Promise<void> {
                     if (date && date !== task.startDate) plugin.store.updateTask(task.id, { startDate: date });
                 }
                 if (row.type === "i" && row.subtype === "t") {
-                    const checked = /^-\s*\[[xX]\]/.test(row.markdown || "");
+                    const checked = isMarkdownTaskChecked(row.markdown || "");
                     if (checked && !task.completedAt && task.status !== "abandoned") {
                         plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() });
                     } else if (!checked && task.status === "done" && task.completedAt) {
@@ -188,6 +292,7 @@ async function scanBoundTaskBlocks(plugin: STMPlugin): Promise<void> {
             console.warn("[stm] scan bound task blocks failed", err);
         }
     }
+    return hadPending;
 }
 
 /**
@@ -197,6 +302,9 @@ async function scanBoundTaskBlocks(plugin: STMPlugin): Promise<void> {
 export function startBlockSyncPoller(plugin: STMPlugin): () => void {
     const autoSince = Date.now();
     let busy = false;
+    let lastFullScanAt = 0;
+    let lastTickAt = 0;
+    let lastBoundSignature = "";
 
     const autoCreate = async (blocks: Map<string, SnapshotBlock>, existing: Map<string, string>) => {
         const settings = plugin.store.settings;
@@ -207,7 +315,7 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
             if (!content || (row.type === "h" && parseDateFromText(content))) continue;
 
             const isTaskList = settings.autoTaskFromList && row.type === "i" && row.subtype === "t"
-                && /^-\s*\[[ xX]\]/.test(row.markdown || "");
+                && isMarkdownTaskItem(row.markdown || "");
             const isHeading = row.type === "h" && (
                 (headingLevel === "h5" && row.subtype === "h5") ||
                 (headingLevel === "h6" && row.subtype === "h6") ||
@@ -244,6 +352,7 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
             .some(el => el.offsetParent !== null);
         if (openDialog) return;
         busy = true;
+        const tickStartedAt = Date.now();
         try {
             const roots = new Set<string>();
             try {
@@ -279,7 +388,7 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
                         plugin.store.updateTask(task.id, { startDate: date });
                     }
                     if (row.type === "i" && row.subtype === "t") {
-                        const checked = /^-\s*\[[xX]\]/.test(row.markdown || "");
+                        const checked = isMarkdownTaskChecked(row.markdown || "");
                         if (checked && !task.completedAt && task.status !== "abandoned") {
                             plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() });
                         } else if (!checked && task.status === "done" && task.completedAt) {
@@ -289,7 +398,20 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
                 }
                 await autoCreate(blocks, existing);
             }
-            await scanBoundTaskBlocks(plugin);
+            const boundSignature = plugin.store.tasks
+                .filter(t => t.blockId)
+                .map(t => t.blockId)
+                .sort()
+                .join(",");
+            const full = !lastFullScanAt
+                || Date.now() - lastFullScanAt >= 60000
+                || boundSignature !== lastBoundSignature;
+            const since = full || !lastTickAt ? undefined : blockTime(lastTickAt - 2000);
+            const hadPending = await scanBoundTaskBlocks(plugin, since);
+            lastBoundSignature = boundSignature;
+            if (full) lastFullScanAt = tickStartedAt;
+            // 有 pending 块时不要推进水位，下一轮重新读取这段时间的变更
+            if (!hadPending) lastTickAt = tickStartedAt;
         } finally {
             busy = false;
         }

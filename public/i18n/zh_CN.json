@@ -463,5 +463,10 @@
   "smartListHintSomeday": "暂时不安排日期的事项",
   "anytimeList": "随时可做",
   "anytimeNo": "否",
-  "anytimeYes": "是，不设日期"
+  "anytimeYes": "是，不设日期",
+  "pendingWritesShort": "{0} 项未同步",
+  "pendingWritesHint": "文档同步失败，点击重试",
+  "retryingWrites": "正在重试…",
+  "pendingWritesRemain": "仍有 {0} 项未同步",
+  "pendingWritesDone": "文档同步已完成"
 }

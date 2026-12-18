@@ -15,6 +15,7 @@ import { syncCompletionToBlock } from "../integration/blockSync";
 
 import { syncCheckinLog, removeCheckinLog } from "../integration/checkinLog";
 import { CategoryManagerDialog } from "../dialogs/CategoryManagerDialog";
+import { getPendingWriteCount, onPendingWritesChange, retryPendingWritesNow } from "../integration/blockWriteRecovery";
 
 type PanelView = "tasks" | "projects" | "checkins";
 
@@ -36,6 +37,9 @@ export class TaskPanel {
     private query = "";
     private today = "";
     private unsub: (() => void) | null = null;
+    private unsubPendingWrites: (() => void) | null = null;
+    private syncStatusBtn!: HTMLButtonElement;
+    private retryingWrites = false;
     private timer: number | null = null;
 
     constructor(private el: HTMLElement, private plugin: STMPlugin) {
@@ -46,6 +50,7 @@ export class TaskPanel {
         this.today = logicalToday(this.plugin.store.settings.dayStartTime);
         this.build();
         this.unsub = this.plugin.store.onChange(() => this.render());
+        this.unsubPendingWrites = onPendingWritesChange(() => this.updateSyncStatus());
         this.timer = window.setInterval(() => {
             const next = logicalToday(this.plugin.store.settings.dayStartTime);
             if (next !== this.today) {
@@ -54,11 +59,14 @@ export class TaskPanel {
             }
         }, 60_000);
         this.render();
+        this.updateSyncStatus();
     }
 
     destroy(): void {
         this.unsub?.();
         this.unsub = null;
+        this.unsubPendingWrites?.();
+        this.unsubPendingWrites = null;
         if (this.timer !== null) window.clearInterval(this.timer);
         this.timer = null;
         this.root.innerHTML = "";
@@ -94,10 +102,28 @@ export class TaskPanel {
             html: `${icon("stats", 15)}<span>${t("statistics")}</span>`,
         });
         statsBtn.addEventListener("click", () => this.plugin.openStatistics());
+        this.syncStatusBtn = h("button", {
+            class: "stm-sync-status",
+            attrs: { title: t("pendingWritesHint") },
+            html: `${icon("repeat", 12)}<span></span>`,
+        }) as HTMLButtonElement;
+        this.syncStatusBtn.hidden = true;
+        this.syncStatusBtn.addEventListener("click", async () => {
+            if (this.retryingWrites) return;
+            this.retryingWrites = true;
+            this.updateSyncStatus();
+            try {
+                const remaining = await retryPendingWritesNow(this.plugin);
+                showMessage(remaining > 0 ? t("pendingWritesRemain", remaining) : t("pendingWritesDone"), 2600, "info");
+            } finally {
+                this.retryingWrites = false;
+                this.updateSyncStatus();
+            }
+        });
         const header = h("div", { class: "stm-header" }, [
             switchEl,
             statsBtn,
-            h("div", { class: "stm-header-actions" }, [this.addBtn]),
+            h("div", { class: "stm-header-actions" }, [this.syncStatusBtn, this.addBtn]),
         ]);
 
         this.filtersEl = h("div", { class: "stm-filters" });
@@ -220,6 +246,20 @@ export class TaskPanel {
         if (this.view === "projects") this.plugin.openProjectDialog();
         else if (this.view === "checkins") this.plugin.openCheckinDialog();
         else this.plugin.openTaskDialog({ date: this.today });
+    }
+
+    private updateSyncStatus(): void {
+        const count = getPendingWriteCount();
+        this.syncStatusBtn.hidden = count === 0 && !this.retryingWrites;
+        if (this.retryingWrites) {
+            this.syncStatusBtn.textContent = this.plugin.t("retryingWrites");
+            this.syncStatusBtn.disabled = true;
+            return;
+        }
+        this.syncStatusBtn.disabled = false;
+        const label = this.syncStatusBtn.querySelector("span");
+        if (label) label.textContent = count > 0 ? this.plugin.t("pendingWritesShort", count) : "";
+        this.syncStatusBtn.title = this.plugin.t("pendingWritesHint");
     }
 
     private render(): void {
@@ -439,6 +479,13 @@ export class TaskPanel {
             this.renderProjectsEmpty();
             return;
         }
+        const tasksByProject = new Map<string, Task[]>();
+        for (const task of store.tasks) {
+            if (!task.projectId || task.status === "abandoned") continue;
+            const list = tasksByProject.get(task.projectId);
+            if (list) list.push(task);
+            else tasksByProject.set(task.projectId, [task]);
+        }
         for (const group of groups) {
             const section = h("div", { class: "stm-group" });
             const addBtn = h("button", {
@@ -464,16 +511,15 @@ export class TaskPanel {
             ]);
             section.append(head);
             const body = h("div", { class: "stm-group-items" });
-            for (const project of group.projects) body.append(this.renderProjectRow(project));
+            for (const project of group.projects) body.append(this.renderProjectRow(project, tasksByProject.get(project.id) || []));
             section.append(body);
             this.listEl.append(section);
         }
     }
 
-    private renderProjectRow(project: Project): HTMLElement {
+    private renderProjectRow(project: Project, tasks: Task[]): HTMLElement {
         const t = this.plugin.t;
         const store = this.plugin.store;
-        const tasks = store.tasks.filter(x => x.projectId === project.id && x.status !== "abandoned");
         const total = tasks.length;
         const done = tasks.filter(x => !!x.completedAt).length;
         const percent = total > 0 ? Math.round((done / total) * 100) : 0;
@@ -589,7 +635,7 @@ export class TaskPanel {
         });
 
         const meta: HTMLElement[] = [];
-        const children = this.plugin.store.tasks.filter(x => x.parentId === task.id);
+        const children = this.plugin.store.getChildren(task.id);
         if (children.length) {
             const doneChildren = children.filter(x => !!x.completedAt).length;
             const percent = Math.round((doneChildren / children.length) * 100);

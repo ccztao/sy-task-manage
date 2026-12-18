@@ -5,6 +5,9 @@ import { groupProjects } from "../domain/projects";
 import { h } from "../ui/dom";
 import { icon } from "../ui/icons";
 import { moveBlockUnderDate } from "../integration/dateHeadings";
+import { enqueueBlockWrite, markBlockWritePending } from "../integration/blockWriteQueue";
+import { verifyBlockDate } from "../integration/blockSync";
+import { showMessage } from "siyuan";
 import { loadMankeepForStrip, renderMankeepStrip } from "../ui/mankeepStrip";
 
 const LABEL_WIDTH = 220;
@@ -272,7 +275,7 @@ export class GanttView {
                 h("span", { class: "stm-gantt-dot", style: { background: project?.color || "#9aa0a6" } }),
                 h("span", { class: "stm-gantt-name", text: task.title }),
                 (() => {
-                    const children = this.plugin.store.tasks.filter(x => x.parentId === task.id);
+                    const children = this.plugin.store.getChildren(task.id);
                     if (!children.length) return h("span");
                     const doneChildren = children.filter(x => !!x.completedAt).length;
                     const percent = Math.round((doneChildren / children.length) * 100);
@@ -372,8 +375,18 @@ export class GanttView {
                 }
                 const nextStart = addDays(startDate, delta);
                 const nextEnd = endDate ? addDays(endDate, delta) : null;
+                if (task.blockId) markBlockWritePending(task.blockId, 8000);
                 this.plugin.store.updateTask(task.id, { startDate: nextStart, endDate: nextEnd });
-                if (task.blockId) void moveBlockUnderDate(task.blockId, nextStart, this.plugin.store.settings.dateHeadingLevel);
+                if (task.blockId) {
+                    const blockId = task.blockId;
+                    void enqueueBlockWrite(blockId, async () => {
+                        const ok = await moveBlockUnderDate(blockId, nextStart, this.plugin.store.settings.dateHeadingLevel);
+                        if (!ok) throw new Error("move gantt block under date failed");
+                    }, { verify: () => verifyBlockDate(blockId, nextStart) }).catch(err => {
+                        console.warn("[stm] move gantt task failed", err);
+                        showMessage(this.plugin.t("docSyncFailed"), 3200, "error");
+                    });
+                }
             };
             window.addEventListener("pointermove", onMove);
             window.addEventListener("pointerup", onUp, { once: true });

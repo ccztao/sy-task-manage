@@ -19,7 +19,7 @@ import { deleteTaskWithCleanup } from "../integration/blockBinding";
 import { openBoundBlock } from "../api";
 import { maskText } from "../ui/privacy";
 import { loadMankeepOccurrences, type MankeepOccurrence } from "../integration/mankeep";
-import { syncCompletionToBlock } from "../integration/blockSync";
+import { syncCompletionToBlock, verifyBlockDate } from "../integration/blockSync";
 import { enqueueBlockWrite, markBlockWritePending } from "../integration/blockWriteQueue";
 
 const DEFAULT_COLOR = "#5b8def";
@@ -188,7 +188,7 @@ export class CalendarView {
                         info.el.querySelector(".fc-list-event-dot")?.remove();
                         const date = info.event.extendedProps.date as string;
                         const done = !!info.event.extendedProps.done;
-                        const children = this.plugin.store.tasks.filter(x => x.parentId === task.id);
+                        const children = this.plugin.store.getChildren(task.id);
                         const check = this.createEventCheck(task.id, date, done, children);
                         check.classList.add("stm-list-check");
                         graphic.append(check);
@@ -531,7 +531,7 @@ export class CalendarView {
         const date = arg.event.extendedProps.date as string;
         const done = !!arg.event.extendedProps.done;
         const task = this.plugin.store.getTask(taskId);
-        const children = task ? this.plugin.store.tasks.filter(x => x.parentId === task.id) : [];
+        const children = task ? this.plugin.store.getChildren(task.id) : [];
         const doneChildren = children.filter(x => !!x.completedAt).length;
         const wrap = document.createElement("div");
         wrap.className = "stm-fc-event";
@@ -619,8 +619,9 @@ export class CalendarView {
         if (task.blockId) {
             const blockId = task.blockId;
             void enqueueBlockWrite(blockId, async () => {
-                await moveBlockUnderDate(blockId, date, this.plugin.store.settings.dateHeadingLevel);
-            }).catch(err => {
+                const ok = await moveBlockUnderDate(blockId, date, this.plugin.store.settings.dateHeadingLevel);
+                if (!ok) throw new Error("move block under date failed");
+            }, { verify: () => verifyBlockDate(blockId, date) }).catch(err => {
                 console.warn("[stm] move dropped task failed", err);
                 showMessage(t("docSyncFailed"), 3200, "error");
             });

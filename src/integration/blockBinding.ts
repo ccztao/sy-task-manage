@@ -44,7 +44,7 @@ export async function getBlockTitle(blockId: string): Promise<string> {
 export async function deleteTaskWithCleanup(store: Store, taskId: string): Promise<void> {
     const task = store.getTask(taskId);
     if (!task) return;
-    for (const child of store.tasks.filter(x => x.parentId === taskId)) {
+    for (const child of store.getChildren(taskId)) {
         await deleteTaskWithCleanup(store, child.id);
     }
     if (task?.blockId) {

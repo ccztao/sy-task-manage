@@ -6,10 +6,16 @@ export interface StorageHost {
 const SAVE_TIMEOUT = 15_000;
 
 function withTimeout<T>(p: Promise<T>, ms = SAVE_TIMEOUT): Promise<T> {
-    return Promise.race([
-        p,
-        new Promise<T>((_, reject) => setTimeout(() => reject(new Error("storage timeout")), ms)),
-    ]);
+    return new Promise<T>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("storage timeout")), ms);
+        p.then(value => {
+            clearTimeout(timer);
+            resolve(value);
+        }, err => {
+            clearTimeout(timer);
+            reject(err);
+        });
+    });
 }
 
 /** 插件私有 JSON 存储：串行写入 + 失败保护，避免多窗口/快速编辑时互相覆盖。 */
