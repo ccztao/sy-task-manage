@@ -468,5 +468,8 @@
   "pendingWritesHint": "文档同步失败，点击重试",
   "retryingWrites": "正在重试…",
   "pendingWritesRemain": "仍有 {0} 项未同步",
-  "pendingWritesDone": "文档同步已完成"
+  "pendingWritesDone": "文档同步已完成",
+  "editOccurrence": "编辑本次事项",
+  "occurrenceEditHint": "只修改 {0} 这一次的标题、备注、时间和完成状态；日期、项目与重复规则仍属于整个系列。",
+  "showMoreTasks": "显示更多（剩余 {0}）"
 }

@@ -373,3 +373,34 @@ test("store: 子任务索引随创建、改父级、完成和删除同步", asyn
         (globalThis as any).window = previousWindow;
     }
 });
+
+test("repeat occurrence: 单次标题/时间覆盖和拖动日期不影响系列", async () => {
+    const { Store } = await import("../src/store");
+    const { expandOccurrences, occurrenceTask, isDoneOn } = await import("../src/domain/repeat");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    try {
+        const store = new Store({ loadData: async () => null, saveData: async () => undefined });
+        const task = store.createTask({ title: "每日任务", startDate: "2026-12-01" });
+        store.updateTask(task.id, { repeat: { freq: "daily", interval: 1, until: "2026-12-05", count: null } });
+        store.updateOccurrence(task.id, "2026-12-02", { title: "只此一天的标题", startTime: "09:30" });
+        let current = store.getTask(task.id)!;
+        assert.equal(current.title, "每日任务");
+        assert.equal(occurrenceTask(current, "2026-12-02").title, "只此一天的标题");
+        assert.equal(occurrenceTask(current, "2026-12-02").startTime, "09:30");
+        assert.equal(occurrenceTask(current, "2026-12-03").title, "每日任务");
+
+        store.moveOccurrence(task.id, "2026-12-02", "2026-12-08");
+        current = store.getTask(task.id)!;
+        const dates = expandOccurrences(current, "2026-12-01", "2026-12-10");
+        assert.equal(dates.includes("2026-12-02"), false);
+        assert.equal(dates.includes("2026-12-08"), true);
+        assert.equal(occurrenceTask(current, "2026-12-08").title, "只此一天的标题");
+        assert.equal(isDoneOn(current, "2026-12-08"), false);
+        store.setDone(task.id, "2026-12-08");
+        assert.equal(isDoneOn(store.getTask(task.id)!, "2026-12-08"), true);
+        await store.flush();
+    } finally {
+        (globalThis as any).window = previousWindow;
+    }
+});

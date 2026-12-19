@@ -41,7 +41,28 @@ export function expandOccurrences(task: Task, from: string, to: string, max = 40
             if (out.length >= max) break;
         }
     }
-    return out;
+    for (const extra of task.extraOccurrences || []) {
+        if (extra >= from && extra <= to && !task.instances?.[extra]?.skipped && !out.includes(extra)) {
+            out.push(extra);
+        }
+    }
+    return out.sort();
+}
+
+/** 取某次 occurrence 的覆盖值（标题/备注/时间），没有覆盖时返回原任务 */
+export function occurrenceTask(task: Task, date: string | null): Task {
+    if (!task.repeat || !date) return task;
+    const inst = task.instances?.[date];
+    if (!inst) return task;
+    const hasOverride = inst.title !== undefined || inst.note !== undefined || inst.startTime !== undefined || inst.endTime !== undefined;
+    if (!hasOverride) return task;
+    return {
+        ...task,
+        title: inst.title !== undefined ? inst.title : task.title,
+        note: inst.note !== undefined ? inst.note : task.note,
+        startTime: inst.startTime !== undefined ? inst.startTime : task.startTime,
+        endTime: inst.endTime !== undefined ? inst.endTime : task.endTime,
+    };
 }
 
 export function isDoneOn(task: Task, date: string | null): boolean {

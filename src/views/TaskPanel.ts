@@ -3,6 +3,7 @@ import type STMPlugin from "../index";
 import type { Checkin, Project, Task, TaskItem } from "../types";
 import type { Filter } from "../domain/tasks";
 import { collectAll, collectAnytime, collectCompleted, collectInbox, collectSomeday, collectToday, collectUpcoming, countFor, groupItems } from "../domain/tasks";
+import { occurrenceTask } from "../domain/repeat";
 import { addDays, formatDateHuman, formatRelativeTime, logicalToday } from "../domain/date";
 import { parseQuickAdd } from "../domain/quickAdd";
 import { categoryColor, groupProjects, projectDateRange, projectStartedDays, projectStatus } from "../domain/projects";
@@ -35,6 +36,7 @@ export class TaskPanel {
     private filter: Filter = "today";
     private view: PanelView = "tasks";
     private query = "";
+    private renderLimit = 80;
     private today = "";
     private unsub: (() => void) | null = null;
     private unsubPendingWrites: (() => void) | null = null;
@@ -148,6 +150,7 @@ export class TaskPanel {
             ]);
             btn.addEventListener("click", () => {
                 this.filter = f.key;
+                this.renderLimit = 80;
                 this.render();
             });
             this.filtersEl.append(btn);
@@ -160,6 +163,7 @@ export class TaskPanel {
         this.searchInput = this.searchWrap.querySelector("input") as HTMLInputElement;
         this.searchInput.addEventListener("input", () => {
             this.query = this.searchInput.value.trim().toLowerCase();
+            this.renderLimit = 80;
             this.render();
         });
 
@@ -312,11 +316,13 @@ export class TaskPanel {
                 ])
             );
             const list = h("div", { class: "stm-group-items" });
-            for (const entry of items) {
+            const shown = items.slice(0, this.renderLimit);
+            for (const entry of shown) {
                 list.append(this.renderCompletedRow(entry.task, entry.date, entry.completedAt));
             }
             section.append(list);
             this.listEl.append(section);
+            this.appendLoadMore(this.listEl, items.length, shown.length);
             return;
         }
 
@@ -333,7 +339,8 @@ export class TaskPanel {
             items = items.filter(i => !i.done);
         }
 
-        const groups = groupItems(items, this.today);
+        const shown = items.slice(0, this.renderLimit);
+        const groups = groupItems(shown, this.today);
         if (!groups.length) {
             this.renderEmpty(this.query ? t("emptySearch") : this.emptyForFilter());
             return;
@@ -350,6 +357,20 @@ export class TaskPanel {
             section.append(head, body);
             this.listEl.append(section);
         }
+        this.appendLoadMore(this.listEl, items.length, shown.length);
+    }
+
+    private appendLoadMore(container: HTMLElement, total: number, shown: number): void {
+        if (total <= shown) return;
+        const button = h("button", {
+            class: "stm-load-more",
+            text: this.plugin.t("showMoreTasks", total - shown),
+        });
+        button.addEventListener("click", () => {
+            this.renderLimit += 80;
+            this.render();
+        });
+        container.append(button);
     }
 
     private emptyForFilter(): string {
@@ -616,7 +637,9 @@ export class TaskPanel {
 
     private renderRow(item: TaskItem): HTMLElement {
         const t = this.plugin.t;
-        const task = item.task;
+        const baseTask = item.task;
+        const occurrenceDate = item.isRepeat && item.date ? item.date : undefined;
+        const task = occurrenceDate ? occurrenceTask(baseTask, occurrenceDate) : baseTask;
         const project = this.plugin.store.getProject(task.projectId);
         const row = h("div", {
             class: `stm-item${item.done ? " is-done" : ""}${item.overdue ? " is-overdue" : ""}`,
@@ -630,7 +653,7 @@ export class TaskPanel {
         });
         check.addEventListener("click", ev => {
             ev.stopPropagation();
-            const next = this.plugin.store.setDone(task.id, item.date);
+            const next = this.plugin.store.setDone(baseTask.id, item.date);
             if (next) syncCompletionToBlock(this.plugin, next);
         });
 
@@ -687,7 +710,7 @@ export class TaskPanel {
         title.addEventListener("click", ev => {
             ev.stopPropagation();
             if (task.blockId) openBoundBlock(this.plugin.app, task.blockId);
-            else this.plugin.openTaskDialog({ task });
+            else this.plugin.openTaskDialog({ task: baseTask, occurrenceDate });
         });
 
         const main = h("div", { class: "stm-item-main" }, [
@@ -705,7 +728,7 @@ export class TaskPanel {
         row.addEventListener("click", ev => {
             const target = ev.target as HTMLElement;
             if (target.closest(".stm-check") || target.closest(".stm-more") || target.closest(".stm-row-timer") || target.closest(".stm-row-quick") || target.closest(".stm-item-title")) return;
-            this.plugin.openTaskDialog({ task });
+            this.plugin.openTaskDialog({ task: baseTask, occurrenceDate });
         });
         row.addEventListener("contextmenu", ev => {
             ev.preventDefault();
@@ -718,6 +741,7 @@ export class TaskPanel {
 
     private renderCompletedRow(task: Task, date: string | null, completedAt: number): HTMLElement {
         const t = this.plugin.t;
+        const occurrenceDate = task.repeat && date ? date : undefined;
         const row = h("div", { class: "stm-item is-done", dataset: { id: task.id, date: date || "" } });
         const check = h("button", { class: "stm-check is-checked", html: icon("check", 12) });
         check.addEventListener("click", ev => {
@@ -730,7 +754,7 @@ export class TaskPanel {
         title.addEventListener("click", ev => {
             ev.stopPropagation();
             if (task.blockId) openBoundBlock(this.plugin.app, task.blockId);
-            else this.plugin.openTaskDialog({ task });
+            else this.plugin.openTaskDialog({ task, occurrenceDate });
         });
         const main = h("div", { class: "stm-item-main" }, [
             title,
@@ -760,7 +784,7 @@ export class TaskPanel {
     private showItemMenu(task: Task, item: TaskItem, pos: { x: number; y: number }): void {
         const t = this.plugin.t;
         const items = [
-            menuItem(t("edit"), "iconEdit", () => this.plugin.openTaskDialog({ task })),
+            menuItem(t("edit"), "iconEdit", () => this.plugin.openTaskDialog({ task, occurrenceDate: task.repeat && item.date ? item.date : undefined })),
             menuItem(item.done ? t("markUndone") : t("markDone"), "iconCheck", () => {
                 const next = this.plugin.store.setDone(task.id, item.date);
                 if (next) syncCompletionToBlock(this.plugin, next);

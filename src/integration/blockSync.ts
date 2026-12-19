@@ -279,7 +279,7 @@ async function scanBoundTaskBlocks(plugin: STMPlugin, since?: string): Promise<b
                     const date = parseDateFromText(row.parent_content || "");
                     if (date && date !== task.startDate) plugin.store.updateTask(task.id, { startDate: date });
                 }
-                if (row.type === "i" && row.subtype === "t") {
+                if (!task.repeat && row.type === "i" && row.subtype === "t") {
                     const checked = isMarkdownTaskChecked(row.markdown || "");
                     if (checked && !task.completedAt && task.status !== "abandoned") {
                         plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() });
@@ -387,7 +387,7 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
                     if (date && date !== task.startDate) {
                         plugin.store.updateTask(task.id, { startDate: date });
                     }
-                    if (row.type === "i" && row.subtype === "t") {
+                    if (!task.repeat && row.type === "i" && row.subtype === "t") {
                         const checked = isMarkdownTaskChecked(row.markdown || "");
                         if (checked && !task.completedAt && task.status !== "abandoned") {
                             plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() });

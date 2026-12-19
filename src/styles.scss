@@ -218,6 +218,9 @@ $progress: #20b084;
         background: $hover;
     }
 
+    content-visibility: auto;
+    contain-intrinsic-size: auto 52px;
+
     &.is-done {
         background: rgba(16, 185, 129, 0.06);
 
@@ -772,6 +775,16 @@ $progress: #20b084;
         background: $bg;
         box-shadow: 0 0 0 3px $primary-soft;
     }
+
+.stm-occurrence-banner {
+    margin: -2px 0 10px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: var(--b3-theme-primary-lightest, rgba(59, 130, 246, 0.12));
+    color: var(--b3-theme-primary, #3b82f6);
+    font-size: 11px;
+    line-height: 1.5;
+}
 }
 
 .stm-form-section {
@@ -5205,3 +5218,19 @@ input.stm-project-emoji {
     background: $hover;
     color: $primary;
 }
+
+
+.stm-load-more {
+    display: block;
+    width: calc(100% - 24px);
+    margin: 8px 12px 12px;
+    padding: 7px 0;
+    border: 1px solid $border;
+    border-radius: 8px;
+    background: transparent;
+    color: $text-light;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.stm-load-more:hover { background: $hover; }

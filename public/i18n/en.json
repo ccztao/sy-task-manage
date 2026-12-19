@@ -468,5 +468,8 @@
   "pendingWritesHint": "Document sync failed — click to retry",
   "retryingWrites": "Retrying…",
   "pendingWritesRemain": "{0} still unsynced",
-  "pendingWritesDone": "Document sync complete"
+  "pendingWritesDone": "Document sync complete",
+  "editOccurrence": "Edit this occurrence",
+  "occurrenceEditHint": "Only this occurrence on {0} (title, note, time and completion) changes; date, project and repeat rule still belong to the series.",
+  "showMoreTasks": "Show more ({0} left)"
 }

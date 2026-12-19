@@ -47,6 +47,7 @@ function normalizeTasks(raw: any): Task[] {
             ...t,
             note: t.note || "",
             instances: t.instances && typeof t.instances === "object" ? t.instances : {},
+            extraOccurrences: Array.isArray(t.extraOccurrences) ? t.extraOccurrences.filter((d: any) => typeof d === "string") : [],
             someday: !!t.someday,
             anytime: !!t.anytime,
             notified: t.notified && typeof t.notified === "object" ? t.notified : {},
@@ -393,6 +394,7 @@ export class Store {
             pomodoroMinutes: 0,
             pomodoroHistory: {},
             instances: {},
+            extraOccurrences: [],
             someday: !!input.someday,
             anytime: !!input.anytime,
             notified: {},
@@ -426,6 +428,47 @@ export class Store {
         this.markDirty("tasks");
         this.emit();
         return removed;
+    }
+
+    /** 只更新某次 occurrence 的标题/备注/时间，不改变重复系列本身 */
+    updateOccurrence(id: string, date: string, patch: Partial<Pick<Task, "title" | "note" | "startTime" | "endTime">>): Task | undefined {
+        const idx = this.tasks.findIndex(t => t.id === id);
+        if (idx < 0) return undefined;
+        const previous = this.tasks[idx];
+        const next: Task = {
+            ...previous,
+            instances: { ...(previous.instances || {}), [date]: { ...(previous.instances?.[date] || {}), ...patch } },
+            updatedAt: Date.now(),
+        };
+        this.tasks[idx] = next;
+        this.replaceTaskInChildrenIndex(previous, next);
+        this.markDirty("tasks");
+        this.emit();
+        return next;
+    }
+
+    /** 把一次重复 occurrence 单独拖到另一天（不改变整个系列的起点） */
+    moveOccurrence(id: string, fromDate: string, toDate: string): Task | undefined {
+        if (!fromDate || !toDate || fromDate === toDate) return this.getTask(id);
+        const idx = this.tasks.findIndex(t => t.id === id);
+        if (idx < 0) return undefined;
+        const previous = this.tasks[idx];
+        if (!previous.repeat) return undefined;
+        const source = previous.instances?.[fromDate] || {};
+        const target = previous.instances?.[toDate] || {};
+        const instances = {
+            ...(previous.instances || {}),
+            [fromDate]: { ...source, skipped: true },
+            [toDate]: { ...target, ...source, skipped: false },
+        };
+        const extras = new Set(previous.extraOccurrences || []);
+        extras.add(toDate);
+        const next: Task = { ...previous, instances, extraOccurrences: [...extras], updatedAt: Date.now() };
+        this.tasks[idx] = next;
+        this.replaceTaskInChildrenIndex(previous, next);
+        this.markDirty("tasks");
+        this.emit();
+        return next;
     }
 
     setDone(id: string, date: string | null): Task | undefined {

@@ -6,20 +6,19 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.18
+## What's new in 0.3.19
 
-- **More reliable document sync** — writes are read back to confirm; failures persist and retry automatically on startup and while running.
-- **Unsynced status visible** — the sidebar shows the unsynced count and lets you retry manually.
-- **Faster subtask rendering** — a cached subtask index avoids scanning all tasks for every row or card.
-- **Lighter polling** — bound blocks are checked incrementally, with a periodic full fallback.
+- **More flexible repeating tasks** — edit the title, note, time and completion state of a single occurrence from the calendar without changing the series.
+- **Drag one repeat occurrence** — move a single occurrence to another date while keeping the repeat rule intact.
+- **Smoother large lists** — the sidebar renders tasks in batches with a Show more button, and off-screen rows are rendered on demand.
 
 <details>
-<summary>0.3.17 and earlier</summary>
+<summary>0.3.18 and earlier</summary>
 
-- Clear roles for Inbox, Anytime and Someday, with no duplicate listing.
-- Faster subtask entry in new and saved tasks.
-- Fixed subtasks marked done when closing the editor or by an unchecked list item.
-- Calendar edit rollback and document sync fixes.
+- Document writes are verified with read-back; failures persist and retry automatically.
+- Sidebar unsynced count and manual retry.
+- Subtask index cache and incremental polling.
+- Clear Inbox/Anytime/Someday roles, subtask sync and calendar edit rollback fixes.
 
 </details>
 

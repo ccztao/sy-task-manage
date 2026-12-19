@@ -1,6 +1,6 @@
 {
   "name": "sy-task-manage",
-  "version": "0.3.18",
+  "version": "0.3.19",
   "private": true,
   "type": "module",
   "description": "SiYuan plugin: Task Manager (tasks, projects, kanban, calendar, Gantt)",

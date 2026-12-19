@@ -9,7 +9,7 @@ import { showMessage } from "siyuan";
 import type STMPlugin from "../index";
 import type { Task } from "../types";
 import { addDays, logicalToday, pad, toDateStr, toMs } from "../domain/date";
-import { expandOccurrences, isDoneOn } from "../domain/repeat";
+import { occurrenceTask,  expandOccurrences, isDoneOn } from "../domain/repeat";
 import { h } from "../ui/dom";
 import { icon } from "../ui/icons";
 import { showMenu, menuItem } from "../ui/menu";
@@ -173,7 +173,7 @@ export class CalendarView {
                     return;
                 }
                 const task = this.plugin.store.getTask(info.event.extendedProps.taskId);
-                if (task) this.plugin.openTaskDialog({ task, onSaved: () => this.scheduleRefetch() });
+                if (task) this.plugin.openTaskDialog({ task, occurrenceDate: task.repeat ? info.event.extendedProps.date : undefined, onSaved: () => this.scheduleRefetch() });
             },
             eventDidMount: info => {
                 if (info.event.extendedProps.mankeep) return;
@@ -197,7 +197,7 @@ export class CalendarView {
                 info.el.addEventListener("contextmenu", ev => {
                     ev.preventDefault();
                     const rect = info.el.getBoundingClientRect();
-                    this.showEventMenu(task, { x: rect.left, y: rect.bottom });
+                    this.showEventMenu(task, { x: rect.left, y: rect.bottom }, info.event.extendedProps.date);
                 });
             },
             eventDrop: info => this.onEventChange(info),
@@ -420,21 +420,22 @@ export class CalendarView {
             for (const date of dates) {
                 if (task.instances?.[date]?.skipped) continue;
                 const done = isDoneOn(task, date);
-                const hasTime = !!task.startTime;
-                const startValue = hasTime ? `${date}T${task.startTime}:00` : date;
+                const view = occurrenceTask(task, date);
+                const hasTime = !!view.startTime;
+                const startValue = hasTime ? `${date}T${view.startTime}:00` : date;
                 let endValue: string | undefined;
                 if (hasTime) {
-                    const startMs = toMs(date, task.startTime);
+                    const startMs = toMs(date, view.startTime);
                     let endMs = startMs + 30 * 60_000;
-                    if (task.endTime) {
-                        const sameDayEnd = toMs(date, task.endTime);
+                    if (view.endTime) {
+                        const sameDayEnd = toMs(date, view.endTime);
                         endMs = sameDayEnd > startMs ? sameDayEnd : sameDayEnd + 86400_000;
                     }
                     endValue = localIso(endMs);
                 }
                 events.push({
                     id: `${task.id}#${date}`,
-                    title: privacy ? maskText(task.title) : task.title,
+                    title: privacy ? maskText(view.title) : view.title,
                     start: startValue,
                     end: endValue || undefined,
                     allDay: !hasTime,
@@ -596,11 +597,6 @@ export class CalendarView {
             info.revert();
             return;
         }
-        if (task.repeat) {
-            info.revert();
-            showMessage(t("repeatDragHint"), 3000, "info");
-            return;
-        }
         const start: Date | null = info.event.start;
         if (!start) {
             info.revert();
@@ -613,6 +609,21 @@ export class CalendarView {
         if (end) {
             const inclusive = info.event.allDay ? toDateStr(new Date(end.getTime() - 86400_000)) : toDateStr(end);
             endDate = inclusive > date ? inclusive : null;
+        }
+        if (task.repeat) {
+            const fromDate = info.event.extendedProps.date as string || "";
+            if (!fromDate) {
+                info.revert();
+                return;
+            }
+            if (fromDate !== date) this.plugin.store.moveOccurrence(task.id, fromDate, date);
+            if (time) {
+                const moved = this.plugin.store.getTask(task.id);
+                const view = occurrenceTask(moved || task, date);
+                if (view.startTime !== time) this.plugin.store.updateOccurrence(task.id, date, { startTime: time });
+            }
+            this.scheduleRefetch();
+            return;
         }
         if (task.blockId) markBlockWritePending(task.blockId, 8000);
         this.plugin.store.updateTask(task.id, { startDate: date, startTime: time, endDate });
@@ -629,7 +640,7 @@ export class CalendarView {
         this.scheduleRefetch();
     }
 
-    private showEventMenu(task: Task, pos: { x: number; y: number }): void {
+    private showEventMenu(task: Task, pos: { x: number; y: number }, date?: string): void {
         const t = this.plugin.t;
         const project = task.projectId ? this.plugin.store.getProject(task.projectId) : null;
         const target = task.blockId || task.docId || project?.docId || null;
@@ -639,9 +650,9 @@ export class CalendarView {
         }
         items.push(
             menuItem(t("pomodoroStart"), "iconClock", () => this.plugin.startPomodoro(task.id)),
-            menuItem(t("edit"), "iconEdit", () => this.plugin.openTaskDialog({ task })),
+            menuItem(t("edit"), "iconEdit", () => this.plugin.openTaskDialog({ task, occurrenceDate: task.repeat && date ? date : undefined })),
             menuItem(t("markDone"), "iconCheck", () => {
-                const next = this.plugin.store.setDone(task.id, task.repeat ? toDateStr(new Date()) : null);
+                const next = this.plugin.store.setDone(task.id, task.repeat ? (date || toDateStr(new Date())) : null);
                 if (next) syncCompletionToBlock(this.plugin, next);
             }),
             menuItem(t("delete"), "iconTrashcan", () => void deleteTaskWithCleanup(this.plugin.store, task.id))

@@ -13,6 +13,7 @@ import { BindBlockDialog } from "./BindBlockDialog";
 import { todayStr } from "../domain/date";
 import { loadContacts } from "../integration/contacts";
 import { groupProjects } from "../domain/projects";
+import { isDoneOn, occurrenceTask } from "../domain/repeat";
 import { attachProjectPicker } from "../ui/projectPicker";
 import { attachMention } from "../ui/mention";
 import { attachTimePicker } from "../ui/timePicker";
@@ -26,6 +27,8 @@ export interface TaskDialogOptions {
     docId?: string;
     title?: string;
     date?: string | null;
+    /** 编辑某个周期任务的单次 occurrence */
+    occurrenceDate?: string;
     someday?: boolean;
     anytime?: boolean;
     endDate?: string | null;
@@ -77,17 +80,19 @@ export class TaskDialog {
         this.openedAt = Date.now();
         this.initialStatus = task?.status ?? null;
         this.initialCompletedAt = task?.completedAt ?? null;
+        const occurrenceDate = this.options.occurrenceDate || null;
+        const occurrenceView = task && occurrenceDate ? occurrenceTask(task, occurrenceDate) : task;
         const defaults = {
-            title: this.options.title || task?.title || "",
-            date: task ? task.startDate || "" : this.options.date === undefined ? todayStr() : this.options.date || "",
+            title: this.options.title || occurrenceView?.title || "",
+            date: occurrenceDate || (task ? task.startDate || "" : this.options.date === undefined ? todayStr() : this.options.date || ""),
             endDate: task?.endDate || this.options.endDate || "",
-            time: task?.startTime || this.options.time || "",
-            endTime: task?.endTime || "",
+            time: occurrenceView?.startTime || this.options.time || "",
+            endTime: occurrenceView?.endTime || "",
             reminderOffset: task?.reminderOffset ?? 0,
             projectId: task?.projectId || this.options.projectId || "",
             priority: task?.priority || "none",
-            status: task?.status || this.options.status || "todo",
-            note: task?.note || "",
+            status: task && occurrenceDate ? (isDoneOn(task, occurrenceDate) ? "done" : task.status) : task?.status || this.options.status || "todo",
+            note: occurrenceView?.note || "",
             freq: task?.repeat?.freq || "none",
             interval: task?.repeat?.interval || 1,
             until: task?.repeat?.until || "",
@@ -102,6 +107,7 @@ export class TaskDialog {
         const content = `
 <div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("taskTitlePlaceholder")}" value="${escapeHtml(defaults.title)}" spellcheck="false">
+  ${occurrenceDate ? `<div class="stm-occurrence-banner">${t("occurrenceEditHint", occurrenceDate)}</div>` : ""}
   <div class="stm-form-section">
     <div class="stm-form-section-title">${t("timeAndReminder")}</div>
     <div class="stm-form-grid">
@@ -252,7 +258,7 @@ export class TaskDialog {
 </div>`;
 
         this.dialog = new Dialog({
-            title: task ? t("editTask") : t("newTask"),
+            title: task ? (occurrenceDate ? t("editOccurrence") : t("editTask")) : t("newTask"),
             content,
             width: dialogWidth(520),
             destroyCallback: () => {
@@ -714,6 +720,23 @@ export class TaskDialog {
                       until,
                       count: null,
                   };
+        if (this.task && this.options.occurrenceDate) {
+            const occurrenceDate = this.options.occurrenceDate;
+            const original = this.task;
+            const wasDone = isDoneOn(original, occurrenceDate);
+            let updated = this.plugin.store.updateOccurrence(original.id, occurrenceDate, {
+                title,
+                note,
+                startTime: time,
+                endTime,
+            });
+            if ((status === "done") !== wasDone) updated = this.plugin.store.setDone(original.id, occurrenceDate) || updated;
+            this.saved = true;
+            this.options.onSaved?.(updated || original);
+            this.close();
+            return;
+        }
+
         if (repeat && !date) date = todayStr();
         // 重复事项用 occurrence 勾选完成，系列本身始终保持待办/进行中
         const effectiveStatus: TaskStatus = repeat && status === "done" ? "todo" : status;

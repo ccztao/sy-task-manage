@@ -119,6 +119,32 @@ try {
     assert.equal(afterEdit.status, "todo", "修改标题后不应改变完成状态");
     assert.equal(/^\s*-\s*(?:\{:[^}]*\}\s*)?\[ \]/.test(afterEdit.markdown || ""), true, "文档复选框应保持未勾选");
     console.log("PASS 事项修改后文档标题同步且完成状态保持正确");
+
+    // 3. 单独修改周期任务的一次 occurrence，不改变系列标题
+    const repeat = await pluginEval(async () => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        const today = pl.today();
+        const task = pl.store.createTask({ title: "E2E-重复系列", startDate: today });
+        pl.store.updateTask(task.id, { repeat: { freq: "daily", interval: 1, until: null, count: null } });
+        return { id: task.id, date: today };
+    });
+    cleanupTaskIds.push(repeat.id);
+    await pluginEval(({ id, date }) => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        pl.openTaskDialog({ task: pl.store.getTask(id), occurrenceDate: date });
+    }, repeat);
+    await wait(400);
+    await page.locator(".stm-dialog-title").fill("E2E-重复系列-本次");
+    await page.locator('[data-act="save"]').click();
+    await wait(500);
+    const occurrenceState = await pluginEval(({ id, date }) => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        const task = pl.store.getTask(id);
+        return { seriesTitle: task?.title, occurrenceTitle: task?.instances?.[date]?.title };
+    }, repeat);
+    assert.equal(occurrenceState.seriesTitle, "E2E-重复系列", "单次编辑不应改系列标题");
+    assert.equal(occurrenceState.occurrenceTitle, "E2E-重复系列-本次", "单次标题覆盖应保存");
+    console.log("PASS 周期任务可单独修改本次标题");
 } finally {
     try {
         if (cleanupTaskIds.length) {

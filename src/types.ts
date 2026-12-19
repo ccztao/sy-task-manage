@@ -16,6 +16,11 @@ export interface RepeatRule {
 export interface TaskInstance {
     completedAt?: number;
     skipped?: boolean;
+    /** 仅针对这一次 occurrence 的覆盖字段 */
+    title?: string;
+    note?: string;
+    startTime?: string | null;
+    endTime?: string | null;
 }
 
 export interface Task {
@@ -49,8 +54,10 @@ export interface Task {
     pomodoroMinutes: number;
     /** 每日番茄次数：YYYY-MM-DD -> count */
     pomodoroHistory: Record<string, number>;
-    /** 重复事项按“ occurrences 日期 ”记录完成状态 */
+    /** 重复事项按“ occurrences 日期 ”记录完成状态和单次覆盖 */
     instances: Record<string, TaskInstance>;
+    /** 被单独移动到其他日期的 occurrence 日期 */
+    extraOccurrences?: string[];
     /** GTD「某天」：暂时不安排，不出现在随时列表 */
     someday: boolean;
     /** 没有日期但明确想放进「随时」列表 */
