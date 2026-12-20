@@ -64,6 +64,7 @@ export class TaskDialog {
     private initialStatus: Task["status"] | null = null;
     private initialCompletedAt: number | null = null;
     private closeGuardPointer: ((ev: PointerEvent) => void) | null = null;
+    private editScope: "occurrence" | "series" = "series";
 
     constructor(private plugin: STMPlugin, private options: TaskDialogOptions = {}) {
         this.task = options.task || null;
@@ -81,6 +82,7 @@ export class TaskDialog {
         this.initialStatus = task?.status ?? null;
         this.initialCompletedAt = task?.completedAt ?? null;
         const occurrenceDate = this.options.occurrenceDate || null;
+        this.editScope = occurrenceDate ? "occurrence" : "series";
         const occurrenceView = task && occurrenceDate ? occurrenceTask(task, occurrenceDate) : task;
         const defaults = {
             title: this.options.title || occurrenceView?.title || "",
@@ -107,7 +109,14 @@ export class TaskDialog {
         const content = `
 <div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("taskTitlePlaceholder")}" value="${escapeHtml(defaults.title)}" spellcheck="false">
-  ${occurrenceDate ? `<div class="stm-occurrence-banner">${t("occurrenceEditHint", occurrenceDate)}</div>` : ""}
+  ${occurrenceDate ? `<div class="stm-occurrence-banner">
+    <div class="stm-occurrence-scope">
+      <button type="button" class="stm-scope-btn" data-scope="occurrence">${t("editOccurrenceShort")}</button>
+      <button type="button" class="stm-scope-btn" data-scope="series">${t("editSeries")}</button>
+    </div>
+    <span data-occurrence-hint>${t("occurrenceEditHint", occurrenceDate)}</span>
+    <button type="button" class="stm-clear-occurrence" data-act="clear-occurrence">${t("clearOccurrence")}</button>
+  </div>` : ""}
   <div class="stm-form-section">
     <div class="stm-form-section-title">${t("timeAndReminder")}</div>
     <div class="stm-form-grid">
@@ -300,6 +309,7 @@ export class TaskDialog {
         this.bind();
         this.renderSubtasks();
         this.setupMentions();
+        this.syncScopeUi();
         for (const input of Array.from(this.el.querySelectorAll<HTMLInputElement>("[data-time-picker]"))) {
             this.timePickerCleanups.push(attachTimePicker(input));
         }
@@ -384,6 +394,10 @@ export class TaskDialog {
             setReminder(Number(reminderMore.value) || 0);
         });
 
+        el.querySelectorAll<HTMLElement>("[data-scope]").forEach(btn => {
+            btn.addEventListener("click", () => this.setEditScope(btn.dataset.scope as "occurrence" | "series"));
+        });
+        el.querySelector('[data-act="clear-occurrence"]')?.addEventListener("click", () => this.clearOccurrence());
         el.querySelector('[data-act="cancel"]')?.addEventListener("click", () => this.close());
         el.querySelector('[data-act="save"]')?.addEventListener("click", () => this.save());
         el.querySelector('[data-act="add-subtask"]')?.addEventListener("click", () => this.addSubtask());
@@ -677,6 +691,52 @@ export class TaskDialog {
         }
     }
 
+    private syncScopeUi(): void {
+        if (!this.el || !this.options.occurrenceDate) return;
+        const occurrence = this.editScope === "occurrence";
+        this.el.querySelectorAll<HTMLElement>("[data-scope]").forEach(btn => {
+            btn.classList.toggle("is-active", btn.dataset.scope === this.editScope);
+        });
+        const hint = this.el.querySelector<HTMLElement>("[data-occurrence-hint]");
+        if (hint) hint.textContent = this.plugin.t(occurrence ? "occurrenceEditHint" : "seriesEditHint", this.options.occurrenceDate);
+        const clear = this.el.querySelector<HTMLElement>('[data-act="clear-occurrence"]');
+        if (clear) clear.style.visibility = occurrence ? "visible" : "hidden";
+        const header = this.el.closest(".b3-dialog--open")?.querySelector<HTMLElement>(".b3-dialog__header");
+        if (header) header.textContent = this.plugin.t(occurrence ? "editOccurrence" : "editTask");
+    }
+
+    private setEditScope(scope: "occurrence" | "series"): void {
+        if (!this.task || !this.options.occurrenceDate || scope === this.editScope) return;
+        this.editScope = scope;
+        const task = this.task;
+        const date = this.options.occurrenceDate;
+        const view = scope === "occurrence" ? occurrenceTask(task, date) : task;
+        const set = (selector: string, value: string) => {
+            const el = this.q<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(selector);
+            if (el) el.value = value;
+        };
+        set(".stm-dialog-title", view.title || "");
+        set('[data-field="note"]', view.note || "");
+        set('[data-field="time"]', view.startTime || "");
+        set('[data-field="endTime"]', view.endTime || "");
+        set('[data-field="date"]', scope === "occurrence" ? date : task.startDate || "");
+        set('[data-field="endDate"]', task.endDate || "");
+        set('[data-field="status"]', scope === "occurrence" && isDoneOn(task, date) ? "done" : task.status);
+        this.syncScopeUi();
+    }
+
+    private clearOccurrence(): void {
+        const task = this.task;
+        const date = this.options.occurrenceDate;
+        if (!task || !date) return;
+        const updated = this.plugin.store.clearOccurrenceOverride(task.id, date);
+        if (updated) this.task = updated;
+        this.saved = true;
+        if (this.editScope === "occurrence") this.setEditScope("occurrence");
+        this.options.onSaved?.(updated || task);
+        showMessage(this.plugin.t("occurrenceCleared"), 2400, "info");
+    }
+
     private save(): void {
         const t = this.plugin.t;
         const title = (this.q<HTMLInputElement>(".stm-dialog-title")?.value || "").trim();
@@ -720,7 +780,7 @@ export class TaskDialog {
                       until,
                       count: null,
                   };
-        if (this.task && this.options.occurrenceDate) {
+        if (this.task && this.options.occurrenceDate && this.editScope === "occurrence") {
             const occurrenceDate = this.options.occurrenceDate;
             const original = this.task;
             const wasDone = isDoneOn(original, occurrenceDate);

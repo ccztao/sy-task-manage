@@ -145,6 +145,42 @@ try {
     assert.equal(occurrenceState.seriesTitle, "E2E-重复系列", "单次编辑不应改系列标题");
     assert.equal(occurrenceState.occurrenceTitle, "E2E-重复系列-本次", "单次标题覆盖应保存");
     console.log("PASS 周期任务可单独修改本次标题");
+
+    // 4. 同一次编辑可以切换到整个系列，再清除本次覆盖
+    await pluginEval(({ id, date }) => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        pl.openTaskDialog({ task: pl.store.getTask(id), occurrenceDate: date });
+    }, repeat);
+    await wait(300);
+    await page.locator('[data-scope="series"]').click();
+    assert.equal(await page.locator(".stm-dialog-title").inputValue(), "E2E-重复系列", "切换到系列应显示系列标题");
+    await page.locator(".stm-dialog-title").fill("E2E-重复系列-改");
+    await page.locator('[data-act="save"]').click();
+    await wait(300);
+    const seriesState = await pluginEval(({ id, date }) => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        const task = pl.store.getTask(id);
+        return { seriesTitle: task?.title, occurrenceTitle: task?.instances?.[date]?.title };
+    }, repeat);
+    assert.equal(seriesState.seriesTitle, "E2E-重复系列-改");
+    assert.equal(seriesState.occurrenceTitle, "E2E-重复系列-本次", "系列修改不应丢失已有单次覆盖");
+    console.log("PASS 周期任务可切换到编辑整个系列");
+
+    await pluginEval(({ id, date }) => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        pl.openTaskDialog({ task: pl.store.getTask(id), occurrenceDate: date });
+    }, repeat);
+    await wait(300);
+    await page.locator('[data-act="clear-occurrence"]').click();
+    await wait(250);
+    const cleared = await pluginEval(({ id, date }) => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        const task = pl.store.getTask(id);
+        return task?.instances?.[date]?.title;
+    }, repeat);
+    assert.equal(cleared, undefined, "清除本次修改应恢复系列默认标题");
+    await page.locator('[data-act="cancel"]').click();
+    console.log("PASS 周期任务可清除本次覆盖");
 } finally {
     try {
         if (cleanupTaskIds.length) {

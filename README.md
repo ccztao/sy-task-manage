@@ -6,19 +6,20 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.19
+## What's new in 0.3.20
 
-- **More flexible repeating tasks** — edit the title, note, time and completion state of a single occurrence from the calendar without changing the series.
-- **Drag one repeat occurrence** — move a single occurrence to another date while keeping the repeat rule intact.
-- **Smoother large lists** — the sidebar renders tasks in batches with a Show more button, and off-screen rows are rendered on demand.
+- **Choose the edit scope for repeating tasks** — the editor has This time only / Edit entire series tabs, and sidebar/calendar menus include an Edit entire series action.
+- **Clear this occurrence** — restore a single occurrence's title, note and time to the series defaults without changing completion.
+- **Drag collision guard** — dropping an occurrence onto a date that already has one is blocked with a message.
+- **Clearer repeat editing** — the dialog explains whether the change applies to one occurrence or the whole series.
 
 <details>
-<summary>0.3.18 and earlier</summary>
+<summary>0.3.19 and earlier</summary>
 
-- Document writes are verified with read-back; failures persist and retry automatically.
-- Sidebar unsynced count and manual retry.
-- Subtask index cache and incremental polling.
-- Clear Inbox/Anytime/Someday roles, subtask sync and calendar edit rollback fixes.
+- Single-occurrence editing and dragging for repeating tasks.
+- Batched large-list rendering and off-screen row rendering.
+- Write read-back verification, persistent retries and unsynced status UI.
+- Subtask index, incremental polling and smart-list roles.
 
 </details>
 

@@ -775,8 +775,13 @@ $progress: #20b084;
         background: $bg;
         box-shadow: 0 0 0 3px $primary-soft;
     }
+}
 
 .stm-occurrence-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
     margin: -2px 0 10px;
     padding: 6px 9px;
     border-radius: 6px;
@@ -785,6 +790,45 @@ $progress: #20b084;
     font-size: 11px;
     line-height: 1.5;
 }
+
+.stm-occurrence-scope {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 5px;
+    background: color-mix(in srgb, $primary 12%, transparent);
+}
+
+.stm-scope-btn {
+    padding: 2px 7px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.stm-scope-btn.is-active {
+    background: $primary;
+    color: #fff;
+}
+
+.stm-occurrence-banner [data-occurrence-hint] {
+    flex: 1;
+    min-width: 150px;
+}
+
+.stm-clear-occurrence {
+    flex: none;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
 .stm-form-section {

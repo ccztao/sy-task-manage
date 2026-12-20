@@ -785,6 +785,7 @@ export class TaskPanel {
         const t = this.plugin.t;
         const items = [
             menuItem(t("edit"), "iconEdit", () => this.plugin.openTaskDialog({ task, occurrenceDate: task.repeat && item.date ? item.date : undefined })),
+            ...(task.repeat ? [menuItem(t("editSeries"), "iconEdit", () => this.plugin.openTaskDialog({ task }))] : []),
             menuItem(item.done ? t("markUndone") : t("markDone"), "iconCheck", () => {
                 const next = this.plugin.store.setDone(task.id, item.date);
                 if (next) syncCompletionToBlock(this.plugin, next);

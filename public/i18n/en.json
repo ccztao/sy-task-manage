@@ -471,5 +471,11 @@
   "pendingWritesDone": "Document sync complete",
   "editOccurrence": "Edit this occurrence",
   "occurrenceEditHint": "Only this occurrence on {0} (title, note, time and completion) changes; date, project and repeat rule still belong to the series.",
-  "showMoreTasks": "Show more ({0} left)"
+  "showMoreTasks": "Show more ({0} left)",
+  "editOccurrenceShort": "This time only",
+  "editSeries": "Edit entire series",
+  "seriesEditHint": "Changes apply to the whole repeating series.",
+  "clearOccurrence": "Clear this occurrence",
+  "occurrenceCleared": "Occurrence changes cleared; series defaults restored",
+  "repeatConflict": "Another occurrence already exists on that date; choose a different date"
 }

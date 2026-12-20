@@ -471,5 +471,11 @@
   "pendingWritesDone": "文档同步已完成",
   "editOccurrence": "编辑本次事项",
   "occurrenceEditHint": "只修改 {0} 这一次的标题、备注、时间和完成状态；日期、项目与重复规则仍属于整个系列。",
-  "showMoreTasks": "显示更多（剩余 {0}）"
+  "showMoreTasks": "显示更多（剩余 {0}）",
+  "editOccurrenceShort": "仅本次",
+  "editSeries": "编辑整个系列",
+  "seriesEditHint": "修改会应用到整个重复系列。",
+  "clearOccurrence": "清除本次修改",
+  "occurrenceCleared": "已清除本次修改，恢复系列默认值",
+  "repeatConflict": "目标日期已有这次重复事项，请选择其他日期"
 }

@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS } from "./types";
 import { Persistence, type StorageHost } from "./storage";
 import { toDateStr } from "./domain/date";
 import { toggleDone } from "./domain/tasks";
+import { expandOccurrences } from "./domain/repeat";
 import { categoryColor } from "./domain/projects";
 import { isTaskDialogCloseGuard } from "./ui/dialogCloseGuard";
 
@@ -447,6 +448,29 @@ export class Store {
         return next;
     }
 
+    /** 清除某一次 occurrence 的标题/备注/时间覆盖，恢复系列默认值 */
+    clearOccurrenceOverride(id: string, date: string): Task | undefined {
+        const idx = this.tasks.findIndex(t => t.id === id);
+        if (idx < 0) return undefined;
+        const previous = this.tasks[idx];
+        const inst = previous.instances?.[date];
+        if (!inst) return previous;
+        const nextInst = { ...inst };
+        delete nextInst.title;
+        delete nextInst.note;
+        delete nextInst.startTime;
+        delete nextInst.endTime;
+        const instances = { ...(previous.instances || {}) };
+        if (Object.keys(nextInst).length) instances[date] = nextInst;
+        else delete instances[date];
+        const next: Task = { ...previous, instances, updatedAt: Date.now() };
+        this.tasks[idx] = next;
+        this.replaceTaskInChildrenIndex(previous, next);
+        this.markDirty("tasks");
+        this.emit();
+        return next;
+    }
+
     /** 把一次重复 occurrence 单独拖到另一天（不改变整个系列的起点） */
     moveOccurrence(id: string, fromDate: string, toDate: string): Task | undefined {
         if (!fromDate || !toDate || fromDate === toDate) return this.getTask(id);
@@ -454,6 +478,7 @@ export class Store {
         if (idx < 0) return undefined;
         const previous = this.tasks[idx];
         if (!previous.repeat) return undefined;
+        if (expandOccurrences(previous, toDate, toDate, 5).includes(toDate)) return undefined;
         const source = previous.instances?.[fromDate] || {};
         const target = previous.instances?.[toDate] || {};
         const instances = {

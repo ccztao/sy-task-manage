@@ -616,6 +616,11 @@ export class CalendarView {
                 info.revert();
                 return;
             }
+            if (fromDate !== date && expandOccurrences(task, date, date, 5).includes(date)) {
+                info.revert();
+                showMessage(t("repeatConflict"), 3200, "info");
+                return;
+            }
             if (fromDate !== date) this.plugin.store.moveOccurrence(task.id, fromDate, date);
             if (time) {
                 const moved = this.plugin.store.getTask(task.id);
@@ -647,6 +652,9 @@ export class CalendarView {
         const items = [];
         if (target) {
             items.push(menuItem(t("openDocument"), "iconOpen", () => openBoundBlock(this.plugin.app, target)));
+        }
+        if (task.repeat) {
+            items.push(menuItem(t("editSeries"), "iconEdit", () => this.plugin.openTaskDialog({ task })));
         }
         items.push(
             menuItem(t("pomodoroStart"), "iconClock", () => this.plugin.startPomodoro(task.id)),
