@@ -33,6 +33,7 @@ import { startBlockSyncPoller, syncTaskFromBlock, verifyBlockDate, verifyBlockTi
 import { enqueueBlockWrite } from "./integration/blockWriteQueue";
 import { startBlockWriteRecovery } from "./integration/blockWriteRecovery";
 import { logicalToday, parseDateFromText } from "./domain/date";
+import { clearCheckinRecord, syncCheckinLog } from "./integration/checkinLog";
 
 const DOCK_TYPE = "stm-tasks";
 const CHECKIN_DOCK_TYPE = "stm-checkins";
@@ -315,6 +316,21 @@ export default class STMPlugin extends Plugin {
 
     openCheckinDialog(checkin: import("./types").Checkin | null = null): void {
         new CheckinDialog(this, checkin).open();
+    }
+
+    /**
+     * 外部插件（极简主页）打卡 API。
+     * checked=true 增加一轮打卡；checked=false 撤销当天打卡。
+     * 同时写入/删除绑定文档中的打卡日志块。
+     */
+    async setCheckinChecked(checkinId: string, date: string, checked: boolean): Promise<void> {
+        if (!checked) {
+            await clearCheckinRecord(this, checkinId, date);
+        } else {
+            const updated = this.store.toggleCheckin(checkinId, date);
+            if (updated?.records?.[date]) await syncCheckinLog(this, updated, date);
+        }
+        await this.store.flush();
     }
 
     openQuickAdd(projectId: string | null = null): void {

@@ -6,8 +6,9 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.21
+## What's new in 0.3.22
 
+- **External check-in API** — added `setCheckinChecked`, so plugins such as Minimal Home can check in or undo while writing/removing the check-in log block.
 - **Fixed endless page reload after saving** — the plugin now handles data changes itself instead of reloading the whole plugin on each task-data save, so the page and sidebar icon stay stable.
 - **Simplified new-task form** — the unnecessary Someday / Anytime fields are no longer shown while creating a task; they remain available when editing an existing task.
 - New tasks still land in the list matching the entry point used to create them.
