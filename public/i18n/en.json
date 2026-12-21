@@ -477,5 +477,6 @@
   "seriesEditHint": "Changes apply to the whole repeating series.",
   "clearOccurrence": "Clear this occurrence",
   "occurrenceCleared": "Occurrence changes cleared; series defaults restored",
-  "repeatConflict": "Another occurrence already exists on that date; choose a different date"
+  "repeatConflict": "Another occurrence already exists on that date; choose a different date",
+  "headingConvertOnSave": "The parent task will be converted to H{0} after saving"
 }

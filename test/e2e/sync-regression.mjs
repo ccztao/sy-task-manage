@@ -41,6 +41,9 @@ try {
     }
     await page.waitForFunction(() => !!window.siyuan, { timeout: 20000 });
     await wait(1500);
+    await pluginEval(() => {
+        window.__stmE2EPlugin = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+    });
 
     // 1. 编辑弹窗关闭不应误完成父任务或子任务
     const ids = await pluginEval(async () => {
@@ -181,6 +184,14 @@ try {
     assert.equal(cleared, undefined, "清除本次修改应恢复系列默认标题");
     await page.locator('[data-act="cancel"]').click();
     console.log("PASS 周期任务可清除本次覆盖");
+
+    // 5. 保存数据不应重载整个插件（否则会触发页面刷新循环）
+    const samePlugin = await pluginEval(() => {
+        const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+        return window.__stmE2EPlugin === pl;
+    });
+    assert.equal(samePlugin, true, "保存事项后插件实例不应被重载");
+    console.log("PASS 保存事项不会重载插件实例");
 } finally {
     try {
         if (cleanupTaskIds.length) {

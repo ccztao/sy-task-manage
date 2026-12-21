@@ -109,6 +109,14 @@ export default class STMPlugin extends Plugin {
     private mobileViewDialog: Dialog | null = null;
 
 
+    /**
+     * 实现 onDataChanged 后，SiYuan 不会在每次 saveData 后重载整个插件。
+     * 事项数据由本插件自己维护，无需整插件重启；避免保存新事项后页面进入刷新循环。
+     */
+    onDataChanged(): void {
+        // 本插件的 tasks.json 等数据变更均由当前实例自己写入，不需要额外处理。
+    }
+
     async onload(): Promise<void> {
         this.t = createT(this.i18n);
         this.addIcons(STM_SYMBOL);

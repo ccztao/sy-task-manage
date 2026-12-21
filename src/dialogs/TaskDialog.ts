@@ -65,6 +65,7 @@ export class TaskDialog {
     private initialCompletedAt: number | null = null;
     private closeGuardPointer: ((ev: PointerEvent) => void) | null = null;
     private editScope: "occurrence" | "series" = "series";
+    private pendingParentHeading: 5 | 6 | null = null;
 
     constructor(private plugin: STMPlugin, private options: TaskDialogOptions = {}) {
         this.task = options.task || null;
@@ -106,6 +107,22 @@ export class TaskDialog {
             ...this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean),
         ])];
         const defaultCategory = defaults.projectId ? (this.plugin.store.getProject(defaults.projectId)?.category || "") : "";
+        // 新建事项只需要填写日期与项目；某天/随时可做只在编辑已有事项时显示
+        const listStateFields = task ? `
+      <label class="stm-field">
+        <span>${t("someday")}</span>
+        <select class="b3-select" data-field="someday">
+          <option value="false" ${!defaults.someday ? "selected" : ""}>${t("somedayNo")}</option>
+          <option value="true" ${defaults.someday ? "selected" : ""}>${t("somedayYes")}</option>
+        </select>
+      </label>
+      <label class="stm-field">
+        <span>${t("anytimeList")}</span>
+        <select class="b3-select" data-field="anytime">
+          <option value="false" ${!defaults.anytime ? "selected" : ""}>${t("anytimeNo")}</option>
+          <option value="true" ${defaults.anytime ? "selected" : ""}>${t("anytimeYes")}</option>
+        </select>
+      </label>` : "";
         const content = `
 <div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("taskTitlePlaceholder")}" value="${escapeHtml(defaults.title)}" spellcheck="false">
@@ -181,20 +198,7 @@ export class TaskDialog {
           <option value="abandoned" ${defaults.status === "abandoned" ? "selected" : ""}>${t("status_abandoned")}</option>
         </select>
       </label>
-      <label class="stm-field">
-        <span>${t("someday")}</span>
-        <select class="b3-select" data-field="someday">
-          <option value="false" ${!defaults.someday ? "selected" : ""}>${t("somedayNo")}</option>
-          <option value="true" ${defaults.someday ? "selected" : ""}>${t("somedayYes")}</option>
-        </select>
-      </label>
-      <label class="stm-field">
-        <span>${t("anytimeList")}</span>
-        <select class="b3-select" data-field="anytime">
-          <option value="false" ${!defaults.anytime ? "selected" : ""}>${t("anytimeNo")}</option>
-          <option value="true" ${defaults.anytime ? "selected" : ""}>${t("anytimeYes")}</option>
-        </select>
-      </label>
+      ${listStateFields}
       <label class="stm-field">
         <span>${t("repeat")}</span>
         <select class="b3-select" data-field="freq">
@@ -232,7 +236,7 @@ export class TaskDialog {
   ${
       !task || !task.parentId
         ? `<div class="stm-form-section stm-subtask-section">
-    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span>${task ? `<span class="stm-subtask-convert-actions"><span class="stm-subtask-convert-label">${t("convertParentHeading")}</span><button type="button" class="stm-subtask-convert" data-act="convert-parent-h5">H5</button><button type="button" class="stm-subtask-convert" data-act="convert-parent-h6">H6</button></span>` : ""}</div>
+    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span><span class="stm-subtask-convert-actions${task ? "" : " is-pending"}"><span class="stm-subtask-convert-label">${t("convertParentHeading")}</span><button type="button" class="stm-subtask-convert" data-act="convert-parent-h5">H5</button><button type="button" class="stm-subtask-convert" data-act="convert-parent-h6">H6</button></span></div>
     <div class="stm-subtask-list" data-subtask-list></div>
     <div class="stm-subtask-actions" data-subtask-actions></div>
     <div class="stm-subtask-add">
@@ -429,7 +433,20 @@ export class TaskDialog {
     }
 
     private async convertParent(level: 5 | 6): Promise<void> {
-        if (!this.task?.blockId) {
+        if (!this.task) {
+            const bindId = this.options.blockId || this.extractBlockId(this.q<HTMLInputElement>('[data-field="bindBlock"]')?.value || "");
+            if (!bindId) {
+                showMessage(this.plugin.t("subtaskNeedBind"), 3000, "info");
+                return;
+            }
+            this.pendingParentHeading = level;
+            for (const btn of Array.from(this.el?.querySelectorAll<HTMLElement>("[data-act^=\"convert-parent-h\"]") || [])) {
+                btn.classList.toggle("is-active", btn.dataset.act === `convert-parent-h${level}`);
+            }
+            showMessage(this.plugin.t("headingConvertOnSave", level), 2600, "info");
+            return;
+        }
+        if (!this.task.blockId) {
             showMessage(this.plugin.t("subtaskNeedBind"), 3000, "info");
             return;
         }
@@ -765,8 +782,10 @@ export class TaskDialog {
         const projectId = this.q<HTMLSelectElement>('[data-field="project"]')?.value || null;
         const priority = (this.q<HTMLSelectElement>('[data-field="priority"]')?.value || "none") as Priority;
         const status = (this.q<HTMLSelectElement>('[data-field="status"]')?.value || "todo") as TaskStatus;
-        const someday = this.q<HTMLSelectElement>('[data-field="someday"]')?.value === "true";
-        const anytime = !someday && this.q<HTMLSelectElement>('[data-field="anytime"]')?.value === "true";
+        const somedaySelect = this.q<HTMLSelectElement>('[data-field="someday"]');
+        const anytimeSelect = this.q<HTMLSelectElement>('[data-field="anytime"]');
+        const someday = somedaySelect ? somedaySelect.value === "true" : !!this.options.someday;
+        const anytime = !someday && (anytimeSelect ? anytimeSelect.value === "true" : !!this.options.anytime);
         const note = this.q<HTMLTextAreaElement>('[data-field="note"]')?.value || "";
         const freq = this.q<HTMLSelectElement>('[data-field="freq"]')?.value || "none";
         const interval = Math.max(1, Number(this.q<HTMLInputElement>('[data-field="interval"]')?.value || 1));
@@ -894,6 +913,7 @@ export class TaskDialog {
             });
             this.options.onSaved?.(task);
             const pending = [...this.pendingSubtasks];
+            const pendingHeading = this.pendingParentHeading;
             const setupParent = async () => {
                 if (task.blockId) {
                     await bindTaskToBlock(task.id, task.blockId, task.startDate);
@@ -901,7 +921,12 @@ export class TaskDialog {
                 } else if (this.options.source) {
                     await this.plugin.insertCreatedTask(task.id);
                 }
-                const parent = this.plugin.store.getTask(task.id);
+                let parent = this.plugin.store.getTask(task.id);
+                if (pendingHeading && parent?.blockId) {
+                    const ok = await convertParentToHeading(this.plugin.store, parent, pendingHeading);
+                    if (!ok) showMessage(this.plugin.t("convertParentHeadingFailed"), 3000, "error");
+                    parent = this.plugin.store.getTask(task.id) || parent;
+                }
                 for (const subtitle of pending) {
                     const child = this.plugin.store.createTask({
                         title: subtitle,

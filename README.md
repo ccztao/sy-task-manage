@@ -6,20 +6,20 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.20
+## What's new in 0.3.21
 
-- **Choose the edit scope for repeating tasks** — the editor has This time only / Edit entire series tabs, and sidebar/calendar menus include an Edit entire series action.
-- **Clear this occurrence** — restore a single occurrence's title, note and time to the series defaults without changing completion.
-- **Drag collision guard** — dropping an occurrence onto a date that already has one is blocked with a message.
-- **Clearer repeat editing** — the dialog explains whether the change applies to one occurrence or the whole series.
+- **Fixed endless page reload after saving** — the plugin now handles data changes itself instead of reloading the whole plugin on each task-data save, so the page and sidebar icon stay stable.
+- **Simplified new-task form** — the unnecessary Someday / Anytime fields are no longer shown while creating a task; they remain available when editing an existing task.
+- New tasks still land in the list matching the entry point used to create them.
+- You can now choose H5/H6 parent-heading conversion while creating a task; it is applied on save.
 
 <details>
-<summary>0.3.19 and earlier</summary>
+<summary>0.3.20 and earlier</summary>
 
-- Single-occurrence editing and dragging for repeating tasks.
-- Batched large-list rendering and off-screen row rendering.
+- Per-occurrence and whole-series editing for repeating tasks, clearing an occurrence, dragging one occurrence.
+- Batched large lists, subtask index, incremental polling.
 - Write read-back verification, persistent retries and unsynced status UI.
-- Subtask index, incremental polling and smart-list roles.
+- Clear Inbox/Anytime/Someday roles, subtask sync and calendar rollback fixes.
 
 </details>
 
