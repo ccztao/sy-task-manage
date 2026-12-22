@@ -215,6 +215,7 @@ export class GanttView {
             return true;
         });
         tasks = tasks.sort((a, b) => {
+            if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
             if (this.sort === "project") {
                 const aP = store.getProject(a.projectId);
                 const bP = store.getProject(b.projectId);

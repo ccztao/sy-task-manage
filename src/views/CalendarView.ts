@@ -153,7 +153,12 @@ export class CalendarView {
             height: "100%",
             expandRows: true,
             eventDisplay: "block",
-            eventOrder: (a: any, b: any) => Number(!!a.extendedProps.done) - Number(!!b.extendedProps.done),
+            eventOrder: (a: any, b: any) => {
+                const rank = (e: any) => e.extendedProps.done
+                    ? (e.extendedProps.pinned ? 1 : 3)
+                    : (e.extendedProps.pinned ? 0 : 2);
+                return rank(a) - rank(b);
+            },
             dayMaxEvents: false,
             navLinks: false,
             editable: true,
@@ -410,8 +415,8 @@ export class CalendarView {
                     backgroundColor: painted.bg,
                     borderColor: painted.border,
                     textColor: painted.fg,
-                    classNames: done ? ["stm-event-done"] : [],
-                    extendedProps: { taskId: task.id, date: task.startDate, done, today },
+                    classNames: [...(done ? ["stm-event-done"] : []), ...(task.pinned ? ["stm-event-pinned"] : [])],
+                    extendedProps: { taskId: task.id, date: task.startDate, done, pinned: !!task.pinned, today },
                 });
                 continue;
             }
@@ -442,8 +447,8 @@ export class CalendarView {
                     backgroundColor: painted.bg,
                     borderColor: painted.border,
                     textColor: painted.fg,
-                    classNames: done ? ["stm-event-done"] : [],
-                    extendedProps: { taskId: task.id, date, done, today },
+                    classNames: [...(done ? ["stm-event-done"] : []), ...(task.pinned ? ["stm-event-pinned"] : [])],
+                    extendedProps: { taskId: task.id, date, done, pinned: !!task.pinned, today },
                 });
             }
         }
@@ -544,6 +549,13 @@ export class CalendarView {
             time.className = "stm-fc-time";
             time.textContent = arg.timeText;
             wrap.append(time);
+        }
+        if (arg.event.extendedProps.pinned) {
+            const pin = document.createElement("span");
+            pin.className = "stm-fc-pinned";
+            pin.title = t("pinned");
+            pin.innerHTML = icon("pin", 10);
+            wrap.append(pin);
         }
         const title = document.createElement("span");
         title.className = "stm-fc-title";

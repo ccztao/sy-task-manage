@@ -142,6 +142,7 @@ export class KanbanView {
             const columnTasks = tasks
                 .filter(task => this.taskInColumn(task, col.key))
                 .sort((a, b) => {
+                    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
                     const pa = PRIORITY_WEIGHT[a.priority] || 0;
                     const pb = PRIORITY_WEIGHT[b.priority] || 0;
                     if (pa !== pb) return pb - pa;

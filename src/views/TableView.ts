@@ -124,6 +124,7 @@ export class TableView {
         }
         if (this.query) tasks = tasks.filter(x => x.title.toLowerCase().includes(this.query) || x.note.toLowerCase().includes(this.query));
         return tasks.sort((a, b) => {
+            if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
             const pa = PRIORITY_WEIGHT[a.priority] || 0;
             const pb = PRIORITY_WEIGHT[b.priority] || 0;
             if (pa !== pb) return pb - pa;

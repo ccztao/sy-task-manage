@@ -30,6 +30,8 @@ export interface Task {
     projectId: string | null;
     status: TaskStatus;
     priority: Priority;
+    /** 在事项列表中置顶显示 */
+    pinned: boolean;
     /** 开始/提醒日期 YYYY-MM-DD */
     startDate: string | null;
     /** 开始/提醒时间 HH:mm */
@@ -140,6 +142,21 @@ export interface Project {
 
 export type AutoTaskHeadingLevel = "off" | "h5" | "h6" | "both";
 
+export type CustomFilterDate = "any" | "today" | "upcoming" | "overdue" | "nodate";
+
+/** 保存下来的组合筛选；字段之间 AND，同一字段内多个值是 OR */
+export interface CustomFilter {
+    id: string;
+    name: string;
+    /** 项目分类：项目所属分类匹配任一即可 */
+    categories: string[];
+    projectIds: string[];
+    priorities: Priority[];
+    /** 未选择时默认只显示待办和进行中 */
+    statuses: TaskStatus[];
+    date: CustomFilterDate;
+}
+
 export interface Settings {
     version: number;
     dockEnabled: boolean;
@@ -165,6 +182,8 @@ export interface Settings {
     confirmDelete: boolean;
     /** 项目分类的展示信息与排序；项目仍通过分类名关联 */
     categories: CategoryMeta[];
+    /** 用户保存的自定义筛选 */
+    customFilters: CustomFilter[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -189,6 +208,7 @@ export const DEFAULT_SETTINGS: Settings = {
     weekStart: 1,
     confirmDelete: true,
     categories: [],
+    customFilters: [],
 };
 
 export interface TaskItem {

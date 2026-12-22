@@ -1,4 +1,4 @@
-import type { Checkin, Project, Settings, Task } from "./types";
+import type { Checkin, CustomFilter, Priority, Project, Settings, Task, TaskStatus } from "./types";
 import { DEFAULT_SETTINGS } from "./types";
 import { Persistence, type StorageHost } from "./storage";
 import { toDateStr } from "./domain/date";
@@ -23,6 +23,7 @@ export interface NewTaskInput {
     projectId?: string | null;
     priority?: Task["priority"];
     status?: Task["status"];
+    pinned?: boolean;
     note?: string;
     blockId?: string | null;
     docId?: string | null;
@@ -49,6 +50,7 @@ function normalizeTasks(raw: any): Task[] {
             note: t.note || "",
             instances: t.instances && typeof t.instances === "object" ? t.instances : {},
             extraOccurrences: Array.isArray(t.extraOccurrences) ? t.extraOccurrences.filter((d: any) => typeof d === "string") : [],
+            pinned: !!t.pinned,
             someday: !!t.someday,
             anytime: !!t.anytime,
             notified: t.notified && typeof t.notified === "object" ? t.notified : {},
@@ -150,6 +152,31 @@ function normalizeCheckinRecords(raw: any): Record<string, import("./types").Che
     return out;
 }
 
+function normalizeCustomFilters(raw: any): CustomFilter[] {
+    if (!Array.isArray(raw)) return [];
+    const priorities: Priority[] = ["none", "low", "medium", "high"];
+    const dates = ["any", "today", "upcoming", "overdue", "nodate"];
+    return raw
+        .filter((f: any) => f && typeof f.id === "string" && typeof f.name === "string" && f.name.trim())
+        .map((f: any) => ({
+            id: f.id,
+            name: f.name.trim().slice(0, 40),
+            categories: (Array.isArray(f.categories)
+                ? [...new Set(f.categories.filter((c: any) => typeof c === "string" && c.trim()).map((c: string) => c.trim()))]
+                : []) as string[],
+            projectIds: (Array.isArray(f.projectIds)
+                ? [...new Set(f.projectIds.filter((id: any) => typeof id === "string" && id))]
+                : []) as string[],
+            priorities: Array.isArray(f.priorities)
+                ? [...new Set(f.priorities.filter((p: any) => priorities.includes(p)))] as Priority[]
+                : [],
+            statuses: (Array.isArray(f.statuses)
+                ? [...new Set(f.statuses.filter((s: any) => ["todo", "doing", "done", "abandoned"].includes(s)))]
+                : []) as TaskStatus[],
+            date: dates.includes(f.date) ? f.date : "any",
+        }));
+}
+
 function normalizeSettings(raw: any): Settings {
     const base = { ...DEFAULT_SETTINGS };
     if (!raw || typeof raw !== "object") return base;
@@ -174,6 +201,7 @@ function normalizeSettings(raw: any): Settings {
                     sort: typeof c.sort === "number" ? c.sort : i + 1,
                 }))
             : [],
+        customFilters: normalizeCustomFilters(raw.customFilters),
 
         autoTaskFromList: raw.autoTaskFromList !== false,
         autoTaskHeadingLevel: ["h5", "h6", "both"].includes(raw.autoTaskHeadingLevel)
@@ -379,6 +407,7 @@ export class Store {
             projectId: input.projectId || null,
             status: input.status || "todo",
             priority: input.priority || "none",
+            pinned: !!input.pinned,
             startDate: input.startDate || null,
             startTime: input.startTime || null,
             endDate: input.endDate || null,

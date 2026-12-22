@@ -95,6 +95,7 @@ export class TaskDialog {
             projectId: task?.projectId || this.options.projectId || "",
             priority: task?.priority || "none",
             status: task && occurrenceDate ? (isDoneOn(task, occurrenceDate) ? "done" : task.status) : task?.status || this.options.status || "todo",
+            pinned: !!task?.pinned,
             note: occurrenceView?.note || "",
             freq: task?.repeat?.freq || "none",
             interval: task?.repeat?.interval || 1,
@@ -110,6 +111,10 @@ export class TaskDialog {
         const content = `
 <div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("taskTitlePlaceholder")}" value="${escapeHtml(defaults.title)}" spellcheck="false">
+  ${!task?.parentId ? `<label class="stm-pin-toggle" title="${t("pinTaskHint")}">
+    <input type="checkbox" data-field="pinned" ${defaults.pinned ? "checked" : ""}>
+    <span>${t("pinTask")}</span>
+  </label>` : ""}
   ${occurrenceDate ? `<div class="stm-occurrence-banner">
     <div class="stm-occurrence-scope">
       <button type="button" class="stm-scope-btn" data-scope="occurrence">${t("editOccurrenceShort")}</button>
@@ -784,6 +789,8 @@ export class TaskDialog {
         const someday = somedaySelect ? somedaySelect.value === "true" : (this.task ? !!this.task.someday : !!this.options.someday);
         const anytime = !someday && (anytimeSelect ? anytimeSelect.value === "true" : (this.task ? !!this.task.anytime : !!this.options.anytime));
         const note = this.q<HTMLTextAreaElement>('[data-field="note"]')?.value || "";
+        const pinnedEl = this.q<HTMLInputElement>('[data-field="pinned"]');
+        const pinned = pinnedEl ? pinnedEl.checked : !!this.task?.pinned;
         const freq = this.q<HTMLSelectElement>('[data-field="freq"]')?.value || "none";
         const interval = Math.max(1, Number(this.q<HTMLInputElement>('[data-field="interval"]')?.value || 1));
         const until = this.q<HTMLInputElement>('[data-field="until"]')?.value || null;
@@ -807,6 +814,7 @@ export class TaskDialog {
                 endTime,
             });
             if ((status === "done") !== wasDone) updated = this.plugin.store.setDone(original.id, occurrenceDate) || updated;
+            updated = this.plugin.store.updateTask(original.id, { pinned }) || updated;
             this.saved = true;
             this.options.onSaved?.(updated || original);
             this.close();
@@ -826,6 +834,7 @@ export class TaskDialog {
                 note,
                 projectId,
                 priority,
+                pinned,
                 status: effectiveStatus,
                 startDate: date,
                 endDate,
@@ -907,6 +916,7 @@ export class TaskDialog {
                 reminderOffset,
                 projectId,
                 priority,
+                pinned,
                 status: effectiveStatus,
                 blockId: chosenBlock,
                 docId: this.options.docId || null,

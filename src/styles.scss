@@ -5278,3 +5278,308 @@ input.stm-project-emoji {
 }
 
 .stm-load-more:hover { background: $hover; }
+
+/* ---------- 自定义筛选 ---------- */
+
+.stm-custom-filters {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid color-mix(in srgb, $border 70%, transparent);
+}
+
+.stm-custom-filters:empty {
+    display: none;
+}
+
+.stm-filter-entry-btn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 28px;
+    padding: 0 7px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: $text-light;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.stm-filter-entry-btn:hover {
+    background: $hover;
+    color: $text;
+}
+
+.stm-filter-entry-btn.is-active {
+    background: $primary-soft;
+    color: $primary;
+    font-weight: 600;
+}
+
+.stm-filter-entry-icon {
+    display: inline-flex;
+    flex: none;
+    opacity: 0.8;
+}
+
+.stm-filter-entry-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-filter-entry-count {
+    flex: none;
+    font-size: 10.5px;
+    font-weight: 500;
+    opacity: 0.75;
+}
+
+.stm-filter-entry-chevron {
+    flex: none;
+    margin-left: 1px;
+    opacity: 0.55;
+    font-size: 10px;
+}
+
+.stm-filter-popover {
+    position: fixed;
+    z-index: 1001;
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: $bg;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.stm-filter-popover-title {
+    padding: 3px 7px 5px;
+    color: $text-light;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.stm-filter-popover-clear {
+    width: 100%;
+    margin-bottom: 3px;
+    padding: 4px 7px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: $primary;
+    font-size: 11.5px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stm-filter-popover-clear:hover {
+    background: $primary-soft;
+}
+
+.stm-filter-popover-empty {
+    padding: 7px;
+    color: $text-light;
+    font-size: 12px;
+}
+
+.stm-filter-popover-row {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    border-radius: 7px;
+}
+
+.stm-filter-popover-row:hover {
+    background: $hover;
+}
+
+.stm-filter-popover-row.is-active {
+    background: $primary-soft;
+}
+
+.stm-filter-popover-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    min-height: 30px;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: $text;
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stm-filter-popover-check {
+    flex: none;
+    width: 12px;
+    color: $primary;
+    font-size: 11px;
+}
+
+.stm-filter-popover-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stm-filter-popover-count {
+    flex: none;
+    color: $text-light;
+    font-size: 10.5px;
+}
+
+.stm-filter-popover-action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: $text-light;
+    cursor: pointer;
+}
+
+.stm-filter-popover-action:hover {
+    background: $hover;
+    color: $primary;
+}
+
+.stm-filter-popover-action.is-danger:hover {
+    color: $error;
+}
+
+.stm-filter-popover-new {
+    width: 100%;
+    margin-top: 4px;
+    padding: 6px 7px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: $primary;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stm-filter-popover-new:hover {
+    background: $primary-soft;
+}
+
+.stm-custom-filter-dialog .stm-field {
+    margin-bottom: 14px;
+}
+
+.stm-cf-section {
+    margin: 0 0 14px;
+}
+
+.stm-cf-section-title {
+    margin: 0 0 7px 2px;
+    color: $text-light;
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.stm-cf-section-title small {
+    margin-left: 5px;
+    color: color-mix(in srgb, $text-light 70%, transparent);
+    font-size: 10.5px;
+    font-weight: 400;
+}
+
+.stm-cf-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.stm-cf-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 1px solid $border;
+    border-radius: 7px;
+    background: $surface;
+    color: $text;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.stm-cf-option:hover {
+    border-color: color-mix(in srgb, $primary 40%, $border);
+}
+
+.stm-cf-option input {
+    margin: 0;
+}
+
+.stm-cf-empty {
+    color: $text-light;
+    font-size: 12px;
+}
+
+.stm-cf-hint {
+    margin-top: 5px;
+    color: $text-light;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* ---------- 置顶 ---------- */
+
+.stm-pin-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: -3px 2px 10px;
+    color: $text-light;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.stm-pin-toggle input {
+    margin: 0;
+    accent-color: $primary;
+}
+
+.stm-pin-toggle:has(input:checked) {
+    color: $primary;
+    font-weight: 600;
+}
+
+.stm-meta-pinned {
+    display: inline-flex;
+    align-items: center;
+    color: $primary;
+    opacity: 0.85;
+}
+
+.stm-fc-pinned {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    opacity: 0.9;
+}
+
+.fc-event.stm-event-pinned .stm-fc-title {
+    font-weight: 600;
+}

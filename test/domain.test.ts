@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { addDays, addMonths, diffDays, logicalToday } from "../src/domain/date";
 import { expandOccurrences, isDoneOn } from "../src/domain/repeat";
-import { collectAll, collectToday, collectUpcoming, collectCompleted, groupItems, toggleDone } from "../src/domain/tasks";
+import { collectAll, collectToday, collectUpcoming, collectCompleted, collectCustomFilter, groupItems, taskMatchesCustomFilter, toggleDone } from "../src/domain/tasks";
+import type { CustomFilter } from "../src/types";
 import type { Task } from "../src/types";
 
 function makeTask(patch: Partial<Task> = {}): Task {
@@ -13,6 +14,7 @@ function makeTask(patch: Partial<Task> = {}): Task {
         projectId: null,
         status: "todo",
         priority: "none",
+        pinned: false,
         startDate: "2026-01-01",
         startTime: null,
         endDate: null,
@@ -430,4 +432,42 @@ test("repeat occurrence: 不能拖到已有 occurrence 日期，清除本次覆�
     } finally {
         (globalThis as any).window = previousWindow;
     }
+});
+
+
+test("custom filter: 分类/项目/优先级、状态与日期组合", () => {
+    const today = "2026-01-10";
+    const urgent = makeTask({ id: "urgent", projectId: "p1", priority: "high", startDate: today });
+    const overdue = makeTask({ id: "overdue", projectId: "p1", priority: "low", startDate: "2026-01-09" });
+    const later = makeTask({ id: "later", projectId: "p2", priority: "medium", startDate: "2026-01-20" });
+    const noDate = makeTask({ id: "nodate", projectId: null, priority: "none", startDate: null });
+    const done = makeTask({ id: "done", projectId: "p1", priority: "high", status: "done", completedAt: Date.now() - 1000 });
+    const categories: Record<string, string> = { p1: "工作", p2: "生活" };
+    const categoryOf = (id: string | null) => categories[id || ""] || "";
+
+    const filter = (patch: Partial<CustomFilter>): CustomFilter => ({
+        id: "f", name: "筛选", categories: [], projectIds: [], priorities: [], statuses: [], date: "any", ...patch,
+    });
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ categories: ["工作"] }), today, categoryOf).map(i => i.task.id), ["overdue", "urgent"]);
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ projectIds: ["p1"] }), today, categoryOf).map(i => i.task.id), ["overdue", "urgent"]);
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ priorities: ["high"] }), today, categoryOf).map(i => i.task.id), ["urgent"]);
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ date: "today" }), today, categoryOf).map(i => i.task.id), ["urgent"]);
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ date: "upcoming" }), today, categoryOf).map(i => i.task.id), ["later"]);
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ date: "overdue" }), today, categoryOf).map(i => i.task.id), ["overdue"]);
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ date: "nodate" }), today, categoryOf).map(i => i.task.id), ["nodate"]);
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ categories: ["工作"], priorities: ["high"], date: "today" }), today, categoryOf).map(i => i.task.id), ["urgent"]);
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ statuses: ["done"] }), today, categoryOf).map(i => i.task.id), ["done"]);
+    assert.deepEqual(collectCustomFilter([urgent, overdue, later, noDate, done], filter({ statuses: ["doing"] }), today, categoryOf).map(i => i.task.id), []);
+    assert.equal(taskMatchesCustomFilter(urgent, filter({ categories: ["生活"] }), { task: urgent, date: today, key: "x", done: false, overdue: false, isRepeat: false }, today, categoryOf), false);
+});
+
+
+test("pin: 置顶事项单独成组并排在任务列表最前", () => {
+    const today = "2026-01-10";
+    const pinned = makeTask({ id: "pin", title: "置顶任务", pinned: true, startDate: "2026-01-20" });
+    const normal = makeTask({ id: "normal", title: "普通任务", startDate: today });
+    const groups = groupItems(collectAll([normal, pinned], today), today);
+    assert.equal(groups[0].key, "pinned");
+    assert.deepEqual(groups[0].items.map(i => i.task.id), ["pin"]);
+    assert.ok(groups.some(g => g.key === "today"));
 });

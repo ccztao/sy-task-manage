@@ -1,4 +1,4 @@
-import type { Task, TaskItem } from "../types";
+import type { CustomFilter, Task, TaskItem } from "../types";
 import { PRIORITY_WEIGHT } from "../types";
 import { addDays, diffDays, toDateStr } from "./date";
 import { expandOccurrences, isDoneOn, nextOccurrence } from "./repeat";
@@ -23,6 +23,7 @@ function makeItem(task: Task, date: string | null, today: string): TaskItem {
 }
 
 function compareItems(a: TaskItem, b: TaskItem): number {
+    if (!!a.task.pinned !== !!b.task.pinned) return a.task.pinned ? -1 : 1;
     const ad = a.date || "9999-99-99";
     const bd = b.date || "9999-99-99";
     if (ad !== bd) return ad < bd ? -1 : 1;
@@ -127,6 +128,63 @@ export function collectAll(tasks: Task[], today: string): TaskItem[] {
     return items.sort(compareItems);
 }
 
+/** 单个事项是否满足保存的自定义筛选：字段之间 AND，同一字段多选值 OR */
+export function taskMatchesCustomFilter(
+    task: Task,
+    filter: CustomFilter,
+    item: TaskItem,
+    today: string,
+    categoryOf?: (projectId: string | null) => string,
+): boolean {
+    if (filter.categories.length) {
+        const category = categoryOf ? categoryOf(task.projectId) : "";
+        if (!category || !filter.categories.includes(category)) return false;
+    }
+    if (filter.projectIds.length && (!task.projectId || !filter.projectIds.includes(task.projectId))) return false;
+    if (filter.priorities.length && !filter.priorities.includes(task.priority)) return false;
+    if (!item.date) return filter.date === "any" || filter.date === "nodate";
+    if (filter.date === "today") return item.date === today;
+    if (filter.date === "upcoming") {
+        const end = addDays(today, 30);
+        return item.date > today && item.date <= end;
+    }
+    if (filter.date === "overdue") return item.overdue;
+    if (filter.date === "nodate") return false;
+    return true;
+}
+
+/** 自定义筛选：状态为空时沿用智能列表的默认范围（待办与进行中） */
+export function collectCustomFilter(
+    tasks: Task[],
+    filter: CustomFilter,
+    today: string,
+    categoryOf?: (projectId: string | null) => string,
+): TaskItem[] {
+    const statuses = filter.statuses && filter.statuses.length ? filter.statuses : ["todo", "doing"];
+    const items = collectAll(tasks, today).filter(item => statuses.includes(item.task.status));
+    if (statuses.includes("done")) {
+        for (const entry of collectCompleted(tasks, today, 3650)) {
+            items.push(makeItem(entry.task, entry.date, today));
+        }
+    }
+    if (statuses.includes("abandoned")) {
+        for (const task of tasks) {
+            if (task.status !== "abandoned") continue;
+            const item = makeItem(task, task.startDate, today);
+            item.overdue = false;
+            items.push(item);
+        }
+    }
+    const seen = new Set<string>();
+    return items
+        .filter(item => {
+            if (seen.has(item.key)) return false;
+            seen.add(item.key);
+            return taskMatchesCustomFilter(item.task, filter, item, today, categoryOf);
+        })
+        .sort(compareItems);
+}
+
 export interface CompletedItem {
     task: Task;
     date: string | null;
@@ -162,10 +220,15 @@ export function groupItems(items: TaskItem[], today: string): Group[] {
         { key: "none", label: "无日期", items: [] },
     ];
     const map = new Map(groups.map(g => [g.key, g]));
+    const pinnedItems: TaskItem[] = [];
     const doneItems: TaskItem[] = [];
     for (const item of items) {
         if (item.done) {
             doneItems.push(item);
+            continue;
+        }
+        if (item.task.pinned) {
+            pinnedItems.push(item);
             continue;
         }
         let key: string;
@@ -181,7 +244,9 @@ export function groupItems(items: TaskItem[], today: string): Group[] {
         map.get(key)!.items.push(item);
     }
     if (doneItems.length) groups.push({ key: "done", label: "已完成", items: doneItems });
-    return groups.filter(g => g.items.length > 0);
+    const result = groups.filter(g => g.items.length > 0);
+    if (pinnedItems.length) result.unshift({ key: "pinned", label: "置顶", items: pinnedItems });
+    return result;
 }
 
 export function toggleDone(task: Task, date: string | null): Task {

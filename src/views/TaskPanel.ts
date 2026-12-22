@@ -1,8 +1,8 @@
 import { confirm, showMessage } from "siyuan";
 import type STMPlugin from "../index";
-import type { Checkin, Project, Task, TaskItem } from "../types";
+import type { Checkin, CustomFilter, Project, Task, TaskItem } from "../types";
 import type { Filter } from "../domain/tasks";
-import { collectAll, collectAnytime, collectCompleted, collectInbox, collectSomeday, collectToday, collectUpcoming, countFor, groupItems } from "../domain/tasks";
+import { collectAll, collectAnytime, collectCompleted, collectCustomFilter, collectInbox, collectSomeday, collectToday, collectUpcoming, countFor, groupItems } from "../domain/tasks";
 import { occurrenceTask } from "../domain/repeat";
 import { addDays, formatDateHuman, formatRelativeTime, logicalToday } from "../domain/date";
 import { parseQuickAdd } from "../domain/quickAdd";
@@ -16,6 +16,7 @@ import { syncCompletionToBlock } from "../integration/blockSync";
 
 import { syncCheckinLog, removeCheckinLog } from "../integration/checkinLog";
 import { CategoryManagerDialog } from "../dialogs/CategoryManagerDialog";
+import { CustomFilterDialog } from "../dialogs/CustomFilterDialog";
 import { getPendingWriteCount, onPendingWritesChange, retryPendingWritesNow } from "../integration/blockWriteRecovery";
 
 type PanelView = "tasks" | "projects" | "checkins";
@@ -34,6 +35,12 @@ export class TaskPanel {
     private addBtn!: HTMLButtonElement;
     private viewButtons = new Map<PanelView, HTMLElement>();
     private filter: Filter = "today";
+    /** 选中的已保存筛选；与 filter 互斥 */
+    private customFilterId: string | null = null;
+    private customFiltersEl!: HTMLElement;
+    private filterPopoverEl: HTMLElement | null = null;
+    private filterPopoverCleanup: (() => void) | null = null;
+    private categoryOf = (projectId: string | null): string => this.plugin.store.getProject(projectId)?.category || "";
     private view: PanelView = "tasks";
     private query = "";
     private renderLimit = 80;
@@ -65,6 +72,7 @@ export class TaskPanel {
     }
 
     destroy(): void {
+        this.closeFilterPopover();
         this.unsub?.();
         this.unsub = null;
         this.unsubPendingWrites?.();
@@ -150,6 +158,7 @@ export class TaskPanel {
             ]);
             btn.addEventListener("click", () => {
                 this.filter = f.key;
+                this.customFilterId = null;
                 this.renderLimit = 80;
                 this.render();
             });
@@ -201,7 +210,8 @@ export class TaskPanel {
         viewbar.children[2].addEventListener("click", () => this.plugin.openGantt());
         viewbar.children[3].addEventListener("click", () => this.plugin.openTable());
 
-        this.smartListsEl = h("div", { class: "stm-smart-lists" }, [this.filtersEl]);
+        this.customFiltersEl = h("div", { class: "stm-custom-filters" });
+        this.smartListsEl = h("div", { class: "stm-smart-lists" }, [this.filtersEl, this.customFiltersEl]);
         this.inputStackEl = h("div", { class: "stm-input-stack" }, [this.searchWrap, this.quickWrap]);
         this.filterHintEl = h("div", { class: "stm-smart-hint" });
         this.root.append(header, viewbar, this.smartListsEl, this.filterHintEl, this.inputStackEl, this.listEl);
@@ -241,6 +251,7 @@ export class TaskPanel {
         });
         void this.plugin.store.flush();
         this.quickInput.value = "";
+        this.customFilterId = null;
         this.filter = parsed.date && parsed.date <= this.today ? "today" : parsed.date ? "upcoming" : "inbox";
         showMessage(this.plugin.t("quickAddCreated", task.title), 2500, "info");
         this.render();
@@ -268,6 +279,7 @@ export class TaskPanel {
 
     private render(): void {
         if (!this.listEl) return;
+        this.closeFilterPopover();
         this.today = logicalToday(this.plugin.store.settings.dayStartTime);
         if (this.view === "projects") {
             this.renderProjects();
@@ -280,14 +292,170 @@ export class TaskPanel {
         this.renderTasks();
     }
 
+    private renderFilterEntry(all: Task[], current?: CustomFilter): void {
+        const t = this.plugin.t;
+        this.customFiltersEl.innerHTML = "";
+        const count = current ? collectCustomFilter(all, current, this.today, this.categoryOf).length : 0;
+        const btn = h("button", {
+            class: `stm-filter-entry-btn${current ? " is-active" : ""}`,
+            attrs: { "aria-haspopup": "menu" },
+        });
+        btn.append(
+            h("span", { class: "stm-filter-entry-icon", html: icon("filter", 13) }),
+            h("span", { class: "stm-filter-entry-label", text: current ? `${t("filterEntry")} · ${current.name}` : t("filterEntry") }),
+        );
+        if (current) btn.append(h("span", { class: "stm-filter-entry-count", text: String(count) }));
+        btn.append(h("span", { class: "stm-filter-entry-chevron", text: "⌄" }));
+        btn.addEventListener("click", ev => {
+            ev.stopPropagation();
+            if (this.filterPopoverEl) {
+                this.closeFilterPopover();
+                return;
+            }
+            this.openFilterPopover(btn, all, current);
+        });
+        this.customFiltersEl.append(btn);
+    }
+
+    private openFilterPopover(anchor: HTMLElement, all: Task[], current?: CustomFilter): void {
+        const t = this.plugin.t;
+        const defs = this.plugin.store.settings.customFilters || [];
+        const pop = h("div", { class: "stm-filter-popover", attrs: { role: "menu" } });
+        pop.append(h("div", { class: "stm-filter-popover-title", text: t("savedFilters") }));
+        if (current) {
+            const clear = h("button", { class: "stm-filter-popover-clear", text: t("clearFilter") });
+            clear.addEventListener("click", () => {
+                this.customFilterId = null;
+                this.filter = "today";
+                this.renderLimit = 80;
+                this.closeFilterPopover();
+                this.render();
+            });
+            pop.append(clear);
+        }
+        if (!defs.length) {
+            pop.append(h("div", { class: "stm-filter-popover-empty", text: t("noSavedFilters") }));
+        }
+        for (const f of defs) {
+            const count = collectCustomFilter(all, f, this.today, this.categoryOf).length;
+            const row = h("div", { class: `stm-filter-popover-row${current?.id === f.id ? " is-active" : ""}` });
+            const main = h("button", { class: "stm-filter-popover-main" });
+            main.append(
+                h("span", { class: "stm-filter-popover-check", text: current?.id === f.id ? "✓" : "" }),
+                h("span", { class: "stm-filter-popover-name", text: f.name }),
+                h("span", { class: "stm-filter-popover-count", text: String(count) }),
+            );
+            main.addEventListener("click", () => {
+                this.customFilterId = f.id;
+                this.filter = "all";
+                this.renderLimit = 80;
+                this.closeFilterPopover();
+                this.render();
+            });
+            const edit = h("button", { class: "stm-filter-popover-action", title: t("editCustomFilter"), html: icon("edit", 13) });
+            edit.addEventListener("click", ev => {
+                ev.stopPropagation();
+                this.closeFilterPopover();
+                this.openCustomFilterDialog(f);
+            });
+            const del = h("button", { class: "stm-filter-popover-action is-danger", title: t("customFilterDelete"), html: icon("trashcan", 13) });
+            del.addEventListener("click", ev => {
+                ev.stopPropagation();
+                this.closeFilterPopover();
+                this.deleteCustomFilter(f);
+            });
+            row.append(main, edit, del);
+            pop.append(row);
+        }
+        const add = h("button", { class: "stm-filter-popover-new", text: `＋ ${t("newCustomFilter")}` });
+        add.addEventListener("click", () => {
+            this.closeFilterPopover();
+            this.openCustomFilterDialog(null);
+        });
+        pop.append(add);
+
+        document.body.append(pop);
+        this.filterPopoverEl = pop;
+        const rect = anchor.getBoundingClientRect();
+        const width = Math.max(238, Math.min(320, rect.width + 30));
+        let left = rect.left;
+        if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
+        let top = rect.bottom + 4;
+        if (top + pop.offsetHeight > window.innerHeight - 8) top = Math.max(8, rect.top - pop.offsetHeight - 4);
+        pop.style.left = `${Math.max(8, left)}px`;
+        pop.style.top = `${top}px`;
+        pop.style.width = `${width}px`;
+
+        const onDown = (ev: MouseEvent) => {
+            if (!pop.contains(ev.target as Node) && ev.target !== anchor && !anchor.contains(ev.target as Node)) {
+                this.closeFilterPopover();
+            }
+        };
+        const onKey = (ev: KeyboardEvent) => {
+            if (ev.key === "Escape") this.closeFilterPopover();
+        };
+        const onScroll = (ev: Event) => {
+            if (ev.target instanceof Node && pop.contains(ev.target)) return;
+            this.closeFilterPopover();
+        };
+        document.addEventListener("mousedown", onDown, true);
+        document.addEventListener("keydown", onKey, true);
+        window.addEventListener("scroll", onScroll, true);
+        this.filterPopoverCleanup = () => {
+            document.removeEventListener("mousedown", onDown, true);
+            document.removeEventListener("keydown", onKey, true);
+            window.removeEventListener("scroll", onScroll, true);
+        };
+    }
+
+    private closeFilterPopover(): void {
+        this.filterPopoverCleanup?.();
+        this.filterPopoverCleanup = null;
+        this.filterPopoverEl?.remove();
+        this.filterPopoverEl = null;
+    }
+
+    private openCustomFilterDialog(existing: CustomFilter | null): void {
+        new CustomFilterDialog(this.plugin, existing, id => {
+            this.customFilterId = id;
+            this.filter = "all";
+            this.renderLimit = 80;
+            this.render();
+        }).open();
+    }
+
+    private deleteCustomFilter(filter: CustomFilter): void {
+        const t = this.plugin.t;
+        confirm(t("customFilterDelete"), t("customFilterDeleteConfirm"), () => {
+            const next = (this.plugin.store.settings.customFilters || []).filter(f => f.id !== filter.id);
+            this.plugin.store.updateSettings({ customFilters: next });
+            void this.plugin.store.flush();
+            if (this.customFilterId === filter.id) {
+                this.customFilterId = null;
+                this.filter = "today";
+            }
+            this.render();
+        });
+    }
+
     private renderTasks(): void {
         const t = this.plugin.t;
         const store = this.plugin.store;
         const all = store.tasks.filter(x => !x.parentId);
 
+        let customFilter = this.customFilterId
+            ? (store.settings.customFilters || []).find(f => f.id === this.customFilterId)
+            : undefined;
+        if (this.customFilterId && !customFilter) {
+            this.customFilterId = null;
+            this.filter = "today";
+        }
+        this.renderFilterEntry(all, customFilter);
+        const usingCustom = !!customFilter;
+
         for (const btn of Array.from(this.filtersEl.querySelectorAll<HTMLElement>(".stm-filter[data-filter]"))) {
             const key = btn.dataset.filter as Filter;
-            btn.classList.toggle("is-active", key === this.filter);
+            btn.classList.toggle("is-active", !usingCustom && key === this.filter);
             const countEl = btn.querySelector(".stm-filter-count");
             const count = countFor(all, key, this.today);
             if (countEl) countEl.textContent = count > 0 ? String(count) : "";
@@ -296,13 +464,14 @@ export class TaskPanel {
         const hintKey = this.filter === "inbox" ? "smartListHintInbox"
             : this.filter === "anytime" ? "smartListHintAnytime"
             : this.filter === "someday" ? "smartListHintSomeday" : "";
-        this.filterHintEl.textContent = hintKey ? t(hintKey) : "";
-        this.filterHintEl.hidden = !hintKey;
+        const hintText = !usingCustom && hintKey ? t(hintKey) : "";
+        this.filterHintEl.textContent = hintText;
+        this.filterHintEl.hidden = !hintText;
 
         this.listEl.innerHTML = "";
         const match = (item: TaskItem) => !this.query || item.task.title.toLowerCase().includes(this.query);
 
-        if (this.filter === "logbook" || this.filter === "done") {
+        if (!usingCustom && (this.filter === "logbook" || this.filter === "done")) {
             const items = collectCompleted(all, this.today, 3650).filter(i => match({ task: i.task } as TaskItem));
             if (!items.length) {
                 this.renderEmpty(t("emptyLogbook"));
@@ -327,7 +496,8 @@ export class TaskPanel {
         }
 
         let items: TaskItem[];
-        if (this.filter === "inbox") items = collectInbox(all, this.today);
+        if (usingCustom && customFilter) items = collectCustomFilter(all, customFilter, this.today, this.categoryOf);
+        else if (this.filter === "inbox") items = collectInbox(all, this.today);
         else if (this.filter === "today") items = collectToday(all, this.today, store.settings.showCompleted);
         else if (this.filter === "upcoming") items = collectUpcoming(all, this.today, 30);
         else if (this.filter === "anytime") items = collectAnytime(all, this.today);
@@ -375,6 +545,7 @@ export class TaskPanel {
 
     private emptyForFilter(): string {
         const t = this.plugin.t;
+        if (this.customFilterId) return t("emptyCustomFilter");
         switch (this.filter) {
             case "inbox": return t("emptyInbox");
             case "upcoming": return t("emptyPlanned");
@@ -616,6 +787,8 @@ export class TaskPanel {
     private groupLabel(key: string, fallback: string): string {
         const t = this.plugin.t;
         switch (key) {
+            case "pinned":
+                return t("groupPinned");
             case "overdue":
                 return t("groupOverdue");
             case "today":
@@ -673,6 +846,9 @@ export class TaskPanel {
             meta.push(badge);
         }
         if (item.done) meta.push(h("span", { class: "stm-done-badge", text: t("completedBadge") }));
+        if (task.pinned) {
+            meta.push(h("span", { class: "stm-meta-pinned", html: icon("pin", 12), title: t("pinned") }));
+        }
         if (project) {
             meta.push(
                 h("span", { class: "stm-meta-project" }, [
@@ -791,6 +967,12 @@ export class TaskPanel {
                 if (next) syncCompletionToBlock(this.plugin, next);
             }),
         ];
+        if (!task.parentId) {
+            items.push(menuItem(task.pinned ? t("unpinTask") : t("pinTask"), "", () => {
+                this.plugin.store.updateTask(task.id, { pinned: !task.pinned });
+                void this.plugin.store.flush();
+            }));
+        }
         items.push(menuItem(task.someday ? t("moveOutSomeday") : t("moveToSomeday"), "iconClock", () => {
             this.plugin.store.updateTask(task.id, { someday: !task.someday });
             void this.plugin.store.flush();

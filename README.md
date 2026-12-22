@@ -6,20 +6,21 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.24
+## What's new in 0.3.25
 
-- **Fixed document subtask sync** — nested task list items added in a document now attach to their parent task instead of appearing as separate calendar tasks.
-- **Fixed task-list titles and hierarchy** — parent titles no longer include child text, and rapidly adding several subtasks no longer causes duplicate conversions or duplicate tasks.
-- **Fixed accidental task deletion during conversion** — removing the old placeholder block no longer deletes the original task.
-- **More reliable project document writes** — new tasks with a project and date are written to the project document from any entry point; previously missed tasks are backfilled on save, together with their existing subtasks.
-- **Simplified edit form** — removed the Someday / Anytime fields, the empty-subtask hint and the manual conversion buttons. The parent style setting governs automatic conversion when adding a subtask.
+- **Custom filters** — combine project category, project, priority, status and date; save frequently used combinations as filters.
+- **A single Filter button** — open a popover with saved filters, their counts, apply or clear them, and edit, delete or create filters.
+- **Status filter** — when no status is selected it shows To do and Doing; completed and abandoned tasks can also be filtered.
+- Saved filters persist with plugin settings.
+- **Pinned tasks** — check Pin to top when creating or editing a task; pinned tasks get their own group at the top of task lists, come first in Calendar with a pin marker, and are prioritized in Board, Table and Gantt views; they can also be toggled from the task menu.
 
 <details>
-<summary>0.3.23 and earlier</summary>
+<summary>0.3.24 and earlier</summary>
 
+- Fixed document subtask sync, task-list titles and hierarchy, and accidental task deletion during conversion.
+- More reliable project document writes; simplified edit form (removed Someday / Anytime, empty-subtask hint and manual convert buttons).
 - Parent/child tasks as nested task list blocks, with a task list parent style option.
-- External check-in API.
-- Fixed endless page reloads after saving by handling plugin data changes.
+- External check-in API; fixed endless page reloads after saving by handling plugin data changes.
 - Repeat occurrence editing, subtask index, incremental polling, write verification and retries.
 
 </details>
@@ -72,6 +73,7 @@ Tasks are bound to document blocks. Document, calendar, kanban, table and Gantt 
 
 - **Tasks and projects** — create, edit, complete, abandon and search tasks; group projects by category.
 - **GTD smart lists** — Today, Inbox, Upcoming, Anytime, Someday and Logbook.
+- **Custom filters** — save filters combining project category, project, priority, status and date, and switch to them from the sidebar.
 - **Document integration** — bind any block as a task; title edits, block moves and deletes update every view; creating from calendar/kanban writes into the project document.
 - **Subtasks** — add subtasks with progress; when the parent is bound, they become a task list under the parent block and stay in sync with document checkboxes.
 - **Quick add** — type a title and press Enter; natural dates such as “tomorrow 10:00” are supported.
