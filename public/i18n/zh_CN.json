@@ -478,5 +478,9 @@
   "clearOccurrence": "清除本次修改",
   "occurrenceCleared": "已清除本次修改，恢复系列默认值",
   "repeatConflict": "目标日期已有这次重复事项，请选择其他日期",
-  "headingConvertOnSave": "保存后将把父事项转为 H{0} 标题"
+  "headingConvertOnSave": "保存后将把父事项转为 H{0} 标题",
+  "subtaskHeadingList": "转为任务列表（推荐）",
+  "listConvertOnSave": "保存后将把父事项转为任务列表",
+  "convertedParentList": "已将父事项转为任务列表",
+  "convertToList": "转为列表"
 }

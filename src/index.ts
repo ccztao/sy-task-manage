@@ -30,7 +30,8 @@ import { contactMentions } from "./integration/contactMentions";
 import { ensureDateHeading, insertTaskBlock, moveBlockUnderDate, pruneEmptyDateHeadings } from "./integration/dateHeadings";
 import { bindTaskToBlock, deleteTaskWithCleanup, syncBlockTitle } from "./integration/blockBinding";
 import { startBlockSyncPoller, syncTaskFromBlock, verifyBlockDate, verifyBlockTitle } from "./integration/blockSync";
-import { enqueueBlockWrite } from "./integration/blockWriteQueue";
+import { enqueueBlockWrite, isBlockWritePending } from "./integration/blockWriteQueue";
+import { syncExistingSubtasks } from "./integration/subtasks";
 import { startBlockWriteRecovery } from "./integration/blockWriteRecovery";
 import { logicalToday, parseDateFromText } from "./domain/date";
 import { clearCheckinRecord, syncCheckinLog } from "./integration/checkinLog";
@@ -74,6 +75,7 @@ export default class STMPlugin extends Plugin {
                     const task = this.store?.tasks.find(t => t.blockId === id);
                     if (!task) continue;
                     if (op.action === "delete") {
+                        if (isBlockWritePending(id)) continue;
                         this.store.deleteTask(task.id);
                         void contactMentions.removeBlock(id);
                         const roots = new Set<string>();
@@ -269,7 +271,13 @@ export default class STMPlugin extends Plugin {
      */
     async insertCreatedTask(taskId: string): Promise<boolean> {
         const task = this.store.getTask(taskId);
-        if (!task || task.blockId || !task.startDate) return false;
+        if (!task || !task.startDate) return false;
+        if (task.blockId) {
+            // 旧任务已有父块但可能还有本地子任务：补写尚未绑定的子任务
+            const count = await syncExistingSubtasks(this.store, task);
+            if (count) await this.store.flush();
+            return count > 0;
+        }
         const project = task.projectId ? this.store.projects.find(p => p.id === task.projectId) : null;
         const docId = project?.docId;
         if (!docId) return false;
@@ -277,6 +285,8 @@ export default class STMPlugin extends Plugin {
         if (!blockId) return false;
         this.store.updateTask(task.id, { blockId });
         await bindTaskToBlock(task.id, blockId, task.startDate);
+        const parent = this.store.getTask(task.id) || task;
+        await syncExistingSubtasks(this.store, parent);
         // 新建块里的 @姓名 也要转成联系人链接
         await contactMentions.linkifyBlock(blockId);
         return true;

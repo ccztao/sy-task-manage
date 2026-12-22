@@ -152,7 +152,7 @@ export interface Settings {
     autoTaskFromList: boolean;
     autoTaskHeadingLevel: AutoTaskHeadingLevel;
     /** 添加子任务时父任务块的标题级别：auto 保持原样 */
-    subtaskParentHeading: "auto" | "h5" | "h6";
+    subtaskParentHeading: "auto" | "list" | "h5" | "h6";
     /** 是否读取 Mankeep 生日与纪念日 */
     mankeepEnabled: boolean;
     mankeepCalendar: boolean;
@@ -178,7 +178,7 @@ export const DEFAULT_SETTINGS: Settings = {
     dateHeadingLevel: 3,
     autoTaskFromList: true,
     autoTaskHeadingLevel: "off",
-    subtaskParentHeading: "auto",
+    subtaskParentHeading: "list",
     mankeepEnabled: true,
     mankeepCalendar: true,
     mankeepKanban: false,

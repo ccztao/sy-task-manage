@@ -478,5 +478,9 @@
   "clearOccurrence": "Clear this occurrence",
   "occurrenceCleared": "Occurrence changes cleared; series defaults restored",
   "repeatConflict": "Another occurrence already exists on that date; choose a different date",
-  "headingConvertOnSave": "The parent task will be converted to H{0} after saving"
+  "headingConvertOnSave": "The parent task will be converted to H{0} after saving",
+  "subtaskHeadingList": "Convert to task list (recommended)",
+  "listConvertOnSave": "The parent task will be converted to a task list after saving",
+  "convertedParentList": "Parent task converted to a task list",
+  "convertToList": "To list"
 }

@@ -8,7 +8,7 @@ import { syncCompletionToBlock, verifyBlockSnapshot } from "../integration/block
 import { api, getBlockRow, openBoundBlock } from "../api";
 import { moveBlockOutOfDate, moveBlockUnderDate } from "../integration/dateHeadings";
 import { contactMentions } from "../integration/contactMentions";
-import { attachSubtaskBlock, convertParentToHeading, pruneSubtaskList, syncExistingSubtasks, syncSubtaskCheckbox } from "../integration/subtasks";
+import { attachSubtaskBlock, convertParentToHeading, convertParentToTaskList, pruneSubtaskList, syncExistingSubtasks, syncSubtaskCheckbox } from "../integration/subtasks";
 import { BindBlockDialog } from "./BindBlockDialog";
 import { todayStr } from "../domain/date";
 import { loadContacts } from "../integration/contacts";
@@ -65,7 +65,7 @@ export class TaskDialog {
     private initialCompletedAt: number | null = null;
     private closeGuardPointer: ((ev: PointerEvent) => void) | null = null;
     private editScope: "occurrence" | "series" = "series";
-    private pendingParentHeading: 5 | 6 | null = null;
+    private pendingParentHeading: 5 | 6 | "list" | null = null;
 
     constructor(private plugin: STMPlugin, private options: TaskDialogOptions = {}) {
         this.task = options.task || null;
@@ -107,22 +107,6 @@ export class TaskDialog {
             ...this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean),
         ])];
         const defaultCategory = defaults.projectId ? (this.plugin.store.getProject(defaults.projectId)?.category || "") : "";
-        // 新建事项只需要填写日期与项目；某天/随时可做只在编辑已有事项时显示
-        const listStateFields = task ? `
-      <label class="stm-field">
-        <span>${t("someday")}</span>
-        <select class="b3-select" data-field="someday">
-          <option value="false" ${!defaults.someday ? "selected" : ""}>${t("somedayNo")}</option>
-          <option value="true" ${defaults.someday ? "selected" : ""}>${t("somedayYes")}</option>
-        </select>
-      </label>
-      <label class="stm-field">
-        <span>${t("anytimeList")}</span>
-        <select class="b3-select" data-field="anytime">
-          <option value="false" ${!defaults.anytime ? "selected" : ""}>${t("anytimeNo")}</option>
-          <option value="true" ${defaults.anytime ? "selected" : ""}>${t("anytimeYes")}</option>
-        </select>
-      </label>` : "";
         const content = `
 <div class="b3-dialog__content stm-dialog">
   <input class="b3-text-field stm-dialog-title" placeholder="${t("taskTitlePlaceholder")}" value="${escapeHtml(defaults.title)}" spellcheck="false">
@@ -198,7 +182,6 @@ export class TaskDialog {
           <option value="abandoned" ${defaults.status === "abandoned" ? "selected" : ""}>${t("status_abandoned")}</option>
         </select>
       </label>
-      ${listStateFields}
       <label class="stm-field">
         <span>${t("repeat")}</span>
         <select class="b3-select" data-field="freq">
@@ -236,7 +219,7 @@ export class TaskDialog {
   ${
       !task || !task.parentId
         ? `<div class="stm-form-section stm-subtask-section">
-    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span><span class="stm-subtask-convert-actions${task ? "" : " is-pending"}"><span class="stm-subtask-convert-label">${t("convertParentHeading")}</span><button type="button" class="stm-subtask-convert" data-act="convert-parent-h5">H5</button><button type="button" class="stm-subtask-convert" data-act="convert-parent-h6">H6</button></span></div>
+    <div class="stm-form-section-title stm-subtask-title-row"><span>${t("subtasks")}</span></div>
     <div class="stm-subtask-list" data-subtask-list></div>
     <div class="stm-subtask-actions" data-subtask-actions></div>
     <div class="stm-subtask-add">
@@ -314,6 +297,7 @@ export class TaskDialog {
         this.renderSubtasks();
         this.setupMentions();
         this.syncScopeUi();
+        void this.refreshConvertActions();
         for (const input of Array.from(this.el.querySelectorAll<HTMLInputElement>("[data-time-picker]"))) {
             this.timePickerCleanups.push(attachTimePicker(input));
         }
@@ -411,6 +395,7 @@ export class TaskDialog {
         const bindInput = el.querySelector<HTMLInputElement>('[data-field="bindBlock"]');
         bindInput?.addEventListener("input", () => void this.previewBindBlock());
         bindInput?.addEventListener("blur", () => void this.previewBindBlock());
+        el.querySelector('[data-act="convert-parent-list"]')?.addEventListener("click", () => void this.convertParent("list"));
         el.querySelector('[data-act="convert-parent-h5"]')?.addEventListener("click", () => void this.convertParent(5));
         el.querySelector('[data-act="convert-parent-h6"]')?.addEventListener("click", () => void this.convertParent(6));
         const subtaskInput = el.querySelector<HTMLInputElement>("[data-subtask-input]");
@@ -432,7 +417,7 @@ export class TaskDialog {
         });
     }
 
-    private async convertParent(level: 5 | 6): Promise<void> {
+    private async convertParent(level: 5 | 6 | "list"): Promise<void> {
         if (!this.task) {
             const bindId = this.options.blockId || this.extractBlockId(this.q<HTMLInputElement>('[data-field="bindBlock"]')?.value || "");
             if (!bindId) {
@@ -440,18 +425,21 @@ export class TaskDialog {
                 return;
             }
             this.pendingParentHeading = level;
-            for (const btn of Array.from(this.el?.querySelectorAll<HTMLElement>("[data-act^=\"convert-parent-h\"]") || [])) {
-                btn.classList.toggle("is-active", btn.dataset.act === `convert-parent-h${level}`);
+            for (const btn of Array.from(this.el?.querySelectorAll<HTMLElement>("[data-act^=\"convert-parent-\"]") || [])) {
+                btn.classList.toggle("is-active", btn.dataset.act === `convert-parent-${level}`);
             }
-            showMessage(this.plugin.t("headingConvertOnSave", level), 2600, "info");
+            showMessage(this.plugin.t(level === "list" ? "listConvertOnSave" : "headingConvertOnSave", level === "list" ? "" : level), 2600, "info");
             return;
         }
         if (!this.task.blockId) {
             showMessage(this.plugin.t("subtaskNeedBind"), 3000, "info");
             return;
         }
-        const ok = await convertParentToHeading(this.plugin.store, this.task, level);
-        showMessage(this.plugin.t(ok ? "convertedParentHeading" : "convertParentHeadingFailed"), 3000, ok ? "info" : "error");
+        const ok = level === "list"
+            ? await convertParentToTaskList(this.plugin.store, this.task)
+            : await convertParentToHeading(this.plugin.store, this.task, level);
+        showMessage(this.plugin.t(ok ? (level === "list" ? "convertedParentList" : "convertedParentHeading") : "convertParentHeadingFailed"), 3000, ok ? "info" : "error");
+        void this.refreshConvertActions();
     }
 
     private extractBlockId(value: string): string | null {
@@ -536,16 +524,27 @@ export class TaskDialog {
         return row;
     }
 
+    private async refreshConvertActions(): Promise<void> {
+        const actions = this.el?.querySelector<HTMLElement>("[data-convert-actions]");
+        if (!actions) return;
+        const task = this.task;
+        if (!task || !task.blockId || task.parentId || this.plugin.store.getChildren(task.id).length > 0) {
+            actions.hidden = true;
+            return;
+        }
+        const row = await getBlockRow(task.blockId);
+        if (!this.el || this.task?.id !== task.id) return;
+        // 已是任务列表项（或文档）时不需要转换；只有普通段落/标题才显示转换入口
+        actions.hidden = !row || row.type === "i" || row.type === "d";
+    }
+
     private renderSubtasks(): void {
         if (!this.el) return;
         const list = this.el.querySelector<HTMLElement>("[data-subtask-list]");
         if (!list) return;
+        void this.refreshConvertActions();
         if (!this.task) {
             list.innerHTML = "";
-            if (!this.pendingSubtasks.length) {
-                list.append(h("div", { class: "stm-subtask-empty", text: this.plugin.t("subtaskEmpty") }));
-                return;
-            }
             this.pendingSubtasks.forEach((title, index) => list.append(this.pendingSubtaskRow(title, index)));
             return;
         }
@@ -561,10 +560,7 @@ export class TaskDialog {
                 actions.append(sync);
             }
         }
-        if (!children.length) {
-            list.append(h("div", { class: "stm-subtask-empty", text: t("subtaskEmpty") }));
-            return;
-        }
+        if (!children.length) return;
         for (const child of children) {
             const row = h("div", { class: "stm-subtask-row" });
             const check = h("button", {
@@ -784,8 +780,9 @@ export class TaskDialog {
         const status = (this.q<HTMLSelectElement>('[data-field="status"]')?.value || "todo") as TaskStatus;
         const somedaySelect = this.q<HTMLSelectElement>('[data-field="someday"]');
         const anytimeSelect = this.q<HTMLSelectElement>('[data-field="anytime"]');
-        const someday = somedaySelect ? somedaySelect.value === "true" : !!this.options.someday;
-        const anytime = !someday && (anytimeSelect ? anytimeSelect.value === "true" : !!this.options.anytime);
+        // 编辑表单不再显示列表归类开关；保留已有状态，新任务从空列表入口新建时沿用入口默认值
+        const someday = somedaySelect ? somedaySelect.value === "true" : (this.task ? !!this.task.someday : !!this.options.someday);
+        const anytime = !someday && (anytimeSelect ? anytimeSelect.value === "true" : (this.task ? !!this.task.anytime : !!this.options.anytime));
         const note = this.q<HTMLTextAreaElement>('[data-field="note"]')?.value || "";
         const freq = this.q<HTMLSelectElement>('[data-field="freq"]')?.value || "none";
         const interval = Math.max(1, Number(this.q<HTMLInputElement>('[data-field="interval"]')?.value || 1));
@@ -880,6 +877,12 @@ export class TaskDialog {
                 });
             }
             if (updated) this.options.onSaved?.(updated);
+            // 旧版本创建过但未写入文档的项目任务：再次保存时补写，避免永久缺失
+            if (updated && !boundBlockId && !updated.parentId && updated.projectId && updated.startDate) {
+                void this.plugin.insertCreatedTask(updated.id).then(ok => {
+                    if (ok) this.plugin.store.flush();
+                });
+            }
         } else {
             const bindValue = this.q<HTMLInputElement>('[data-field="bindBlock"]')?.value.trim() || "";
             const chosenBlock = this.options.blockId || this.extractBlockId(bindValue) || null;
@@ -918,12 +921,15 @@ export class TaskDialog {
                 if (task.blockId) {
                     await bindTaskToBlock(task.id, task.blockId, task.startDate);
                     await contactMentions.linkifyBlock(task.blockId);
-                } else if (this.options.source) {
+                } else {
+                    // 新建时只要选了项目和日期，就写入项目关联文档，不再局限于日历/看板入口
                     await this.plugin.insertCreatedTask(task.id);
                 }
                 let parent = this.plugin.store.getTask(task.id);
                 if (pendingHeading && parent?.blockId) {
-                    const ok = await convertParentToHeading(this.plugin.store, parent, pendingHeading);
+                    const ok = pendingHeading === "list"
+                        ? await convertParentToTaskList(this.plugin.store, parent)
+                        : await convertParentToHeading(this.plugin.store, parent, pendingHeading);
                     if (!ok) showMessage(this.plugin.t("convertParentHeadingFailed"), 3000, "error");
                     parent = this.plugin.store.getTask(task.id) || parent;
                 }

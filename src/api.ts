@@ -23,6 +23,7 @@ export interface BlockRow {
     parent_id?: string;
     sort?: number;
     content: string;
+    markdown?: string;
     box?: string;
     path?: string;
 }
@@ -30,7 +31,7 @@ export interface BlockRow {
 export async function getBlockRow(id: string): Promise<BlockRow | null> {
     try {
         const rows = await api<BlockRow[]>("/api/query/sql", {
-            stmt: `SELECT id, type, root_id, parent_id, sort, content FROM blocks WHERE id = '${id.replace(/'/g, "''")}' LIMIT 1`,
+            stmt: `SELECT id, type, root_id, parent_id, sort, content, markdown FROM blocks WHERE id = '${id.replace(/'/g, "''")}' LIMIT 1`,
         });
         return rows?.[0] || null;
     } catch {
@@ -117,6 +118,43 @@ export async function prependBlock(parentID: string, markdown: string): Promise<
 
 export async function insertBlock(previousID: string, parentID: string, markdown: string): Promise<void> {
     await api("/api/block/insertBlock", { parentID, previousID, dataType: "markdown", data: markdown });
+}
+
+export interface InsertedBlocks {
+    blockId: string | null;
+    listId: string | null;
+    taskItemId: string | null;
+}
+
+function parseInsertResponse(data: any): InsertedBlocks {
+    const result: InsertedBlocks = { blockId: null, listId: null, taskItemId: null };
+    try {
+        const txns = Array.isArray(data) ? data : data?.data ? [data.data] : [];
+        for (const tx of txns) {
+            for (const op of tx?.doOperations || []) {
+                if (!result.blockId && typeof op?.id === "string") result.blockId = op.id;
+                if (typeof op?.data !== "string") continue;
+                const doc = new DOMParser().parseFromString(op.data, "text/html");
+                const item = doc.querySelector('[data-type="NodeListItem"]') as HTMLElement | null;
+                if (item && !result.taskItemId) result.taskItemId = item.getAttribute("data-node-id");
+                const list = doc.querySelector('[data-type="NodeList"]') as HTMLElement | null;
+                if (list && !result.listId) result.listId = list.getAttribute("data-node-id");
+                if (!result.blockId) {
+                    const any = doc.querySelector("[data-node-id]");
+                    result.blockId = any?.getAttribute("data-node-id") || null;
+                }
+            }
+        }
+    } catch { /* ignore parse failure */ }
+    return result;
+}
+
+export async function insertBlockWithResult(previousID: string, parentID: string, markdown: string): Promise<InsertedBlocks> {
+    return parseInsertResponse(await api<any>("/api/block/insertBlock", { parentID, previousID, dataType: "markdown", data: markdown }));
+}
+
+export async function appendBlockWithResult(parentID: string, markdown: string): Promise<InsertedBlocks> {
+    return parseInsertResponse(await api<any>("/api/block/appendBlock", { parentID, dataType: "markdown", data: markdown }));
 }
 
 export async function moveBlock(id: string, previousID?: string, parentID?: string): Promise<void> {

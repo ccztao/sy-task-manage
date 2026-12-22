@@ -7,6 +7,7 @@ import { moveBlockUnderDate, moveBlockOutOfDate } from "./dateHeadings";
 import { syncSubtaskCheckbox } from "./subtasks";
 import { enqueueBlockWrite, isBlockWritePending } from "./blockWriteQueue";
 import { isMarkdownTaskChecked, isMarkdownTaskItem } from "./blockMarkdown";
+import { isAutoCreatePaused } from "./autoCreateGuard";
 
 /** 插件里勾选顶层事项后，同步文档列表项的复选框 */
 export function syncCompletionToBlock(plugin: STMPlugin, task: any): void {
@@ -20,6 +21,17 @@ export function syncCompletionToBlock(plugin: STMPlugin, task: any): void {
         console.warn("[stm] sync completion failed", err);
         showMessage(plugin.t("docSyncFailed"), 3200, "error");
     });
+}
+
+/** 列表项 blocks.content 会拼接子块文字，标题必须从 markdown 首行取 */
+function titleFromBlock(row: any): string {
+    if (row?.markdown) {
+        const first = String(row.markdown).split(/\r?\n/)[0]
+            .replace(/^\s*[-*+]\s*(?:\[[ xX]\]\s*)?/, "")
+            .replace(/^#{1,6}\s+/, "");
+        return cleanBlockTitle(first);
+    }
+    return cleanBlockTitle(row?.content || "");
 }
 
 /** 文档里修改绑定块后，把标题/所在日期标题同步回事项 */
@@ -50,7 +62,7 @@ export async function readBlockDate(blockId: string): Promise<string | null> {
 export async function verifyBlockTitle(blockId: string, expectedTitle: string): Promise<boolean> {
     const row = await getBlockRow(blockId);
     if (!row) return false;
-    return cleanBlockTitle(row.content || "") === expectedTitle;
+    return titleFromBlock(row) === expectedTitle;
 }
 
 export async function verifyBlockDate(blockId: string, expectedDate: string | null): Promise<boolean> {
@@ -89,7 +101,7 @@ export async function syncTaskFromBlock(plugin: STMPlugin, blockId: string): Pro
     if (!task) return;
     const row = await getBlockRow(blockId);
     if (!row || row.type === "d") return;
-    const content = cleanBlockTitle(row.content || "");
+    const content = titleFromBlock(row);
 
     // 绑定的是日期标题本身时不把日期当标题
     const isDateHeading = row.type === "h" && !!parseDateFromText(content);
@@ -122,7 +134,7 @@ export async function reconcileTaskBlock(plugin: STMPlugin, blockId: string): Pr
     if (!task) return true;
     const row = await getBlockRow(blockId);
     if (!row) return false;
-    const content = cleanBlockTitle(row.content || "");
+    const content = titleFromBlock(row);
     const isDateHeading = row.type === "h" && !!parseDateFromText(content);
     if (content && !isDateHeading && content !== task.title) {
         const ok = await syncBlockTitle(blockId, content, task.title);
@@ -270,7 +282,7 @@ async function scanBoundTaskBlocks(plugin: STMPlugin, since?: string): Promise<b
                     hadPending = true;
                     continue;
                 }
-                const content = cleanBlockTitle(row.content || "");
+                const content = titleFromBlock(row);
                 const isDateHeading = row.type === "h" && !!parseDateFromText(content);
                 if (content && !isDateHeading && content !== task.title) {
                     plugin.store.updateTask(task.id, { title: content });
@@ -306,12 +318,30 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
     let lastTickAt = 0;
     let lastBoundSignature = "";
 
-    const autoCreate = async (blocks: Map<string, SnapshotBlock>, existing: Map<string, string>) => {
+    const ancestorTaskOf = (blocks: Map<string, SnapshotBlock>, row: SnapshotBlock, taskByBlock: Map<string, any>) => {
+        let currentId = row.parent_id || "";
+        let listId: string | null = null;
+        for (let i = 0; i < 12 && currentId; i++) {
+            const ancestor = blocks.get(currentId);
+            if (!ancestor) break;
+            if (ancestor.type === "l" && !listId) listId = ancestor.id;
+            if (ancestor.type === "i" && ancestor.subtype === "t") {
+                const parentTask = taskByBlock.get(ancestor.id);
+                if (parentTask) return { parentTask, listId: listId || row.parent_id || null };
+            }
+            currentId = ancestor.parent_id || "";
+        }
+        return null;
+    };
+
+    const autoCreate = async (blocks: Map<string, SnapshotBlock>, existing: Map<string, string>, taskByBlock: Map<string, any>) => {
+        if (isAutoCreatePaused()) return;
         const settings = plugin.store.settings;
         const headingLevel = settings.autoTaskHeadingLevel;
         for (const row of blocks.values()) {
+            if (isAutoCreatePaused()) return;
             if (existing.has(row.id)) continue;
-            const content = cleanBlockTitle(row.content || "");
+            const content = titleFromBlock(row);
             if (!content || (row.type === "h" && parseDateFromText(content))) continue;
 
             const isTaskList = settings.autoTaskFromList && row.type === "i" && row.subtype === "t"
@@ -331,15 +361,34 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
             const projectId = await plugin.resolveTaskProject(row.id);
             // 标题自动收集只处理已关联项目文档的标题，避免其他文档干扰日历
             if (isHeading && !projectId) continue;
+
+            // 文档里直接缩进写出的子任务：归到最近的已绑定父任务，而不是变成独立的日历任务
+            let parentTaskId: string | null = null;
+            let parentListId: string | null = null;
+            if (isTaskList) {
+                const parentInfo = ancestorTaskOf(blocks, row, taskByBlock);
+                if (parentInfo) {
+                    parentTaskId = parentInfo.parentTask.id;
+                    parentListId = parentInfo.listId;
+                }
+            }
             const task = plugin.store.createTask({
                 title: content,
                 startDate: date,
                 blockId: row.id,
                 docId: row.root_id || null,
                 projectId,
+                parentId: parentTaskId,
             });
             existing.set(row.id, task.id);
-            if (isTaskList && /^-\s*\[[xX]\]/.test(row.markdown || "")) {
+            taskByBlock.set(row.id, task);
+            if (parentTaskId && parentListId) {
+                const parentTask = plugin.store.getTask(parentTaskId);
+                if (parentTask && !parentTask.subtaskListId) {
+                    plugin.store.updateTask(parentTaskId, { subtaskListId: parentListId });
+                }
+            }
+            if (isTaskList && isMarkdownTaskChecked(row.markdown || "")) {
                 plugin.store.updateTask(task.id, { status: "done", completedAt: Date.now() });
             }
         }
@@ -378,7 +427,16 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
                 for (const row of blocks.values()) {
                     const task = taskByBlock.get(row.id);
                     if (!task || isBlockWritePending(row.id)) continue;
-                    const content = cleanBlockTitle(row.content || "");
+                    if (!task.parentId && row.type === "i" && row.subtype === "t") {
+                        const parentInfo = ancestorTaskOf(blocks, row, taskByBlock);
+                        if (parentInfo && parentInfo.parentTask.id !== task.id) {
+                            plugin.store.updateTask(task.id, { parentId: parentInfo.parentTask.id });
+                            if (parentInfo.listId && !parentInfo.parentTask.subtaskListId) {
+                                plugin.store.updateTask(parentInfo.parentTask.id, { subtaskListId: parentInfo.listId });
+                            }
+                        }
+                    }
+                    const content = titleFromBlock(row);
                     const isDateHeading = row.type === "h" && !!parseDateFromText(content);
                     if (content && !isDateHeading && content !== task.title) {
                         plugin.store.updateTask(task.id, { title: content });
@@ -396,7 +454,7 @@ export function startBlockSyncPoller(plugin: STMPlugin): () => void {
                         }
                     }
                 }
-                await autoCreate(blocks, existing);
+                await autoCreate(blocks, existing, taskByBlock);
             }
             const boundSignature = plugin.store.tasks
                 .filter(t => t.blockId)

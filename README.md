@@ -6,21 +6,21 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.22
+## What's new in 0.3.24
 
-- **External check-in API** — added `setCheckinChecked`, so plugins such as Minimal Home can check in or undo while writing/removing the check-in log block.
-- **Fixed endless page reload after saving** — the plugin now handles data changes itself instead of reloading the whole plugin on each task-data save, so the page and sidebar icon stay stable.
-- **Simplified new-task form** — the unnecessary Someday / Anytime fields are no longer shown while creating a task; they remain available when editing an existing task.
-- New tasks still land in the list matching the entry point used to create them.
-- You can now choose H5/H6 parent-heading conversion while creating a task; it is applied on save.
+- **Fixed document subtask sync** — nested task list items added in a document now attach to their parent task instead of appearing as separate calendar tasks.
+- **Fixed task-list titles and hierarchy** — parent titles no longer include child text, and rapidly adding several subtasks no longer causes duplicate conversions or duplicate tasks.
+- **Fixed accidental task deletion during conversion** — removing the old placeholder block no longer deletes the original task.
+- **More reliable project document writes** — new tasks with a project and date are written to the project document from any entry point; previously missed tasks are backfilled on save, together with their existing subtasks.
+- **Simplified edit form** — removed the Someday / Anytime fields, the empty-subtask hint and the manual conversion buttons. The parent style setting governs automatic conversion when adding a subtask.
 
 <details>
-<summary>0.3.20 and earlier</summary>
+<summary>0.3.23 and earlier</summary>
 
-- Per-occurrence and whole-series editing for repeating tasks, clearing an occurrence, dragging one occurrence.
-- Batched large lists, subtask index, incremental polling.
-- Write read-back verification, persistent retries and unsynced status UI.
-- Clear Inbox/Anytime/Someday roles, subtask sync and calendar rollback fixes.
+- Parent/child tasks as nested task list blocks, with a task list parent style option.
+- External check-in API.
+- Fixed endless page reloads after saving by handling plugin data changes.
+- Repeat occurrence editing, subtask index, incremental polling, write verification and retries.
 
 </details>
 

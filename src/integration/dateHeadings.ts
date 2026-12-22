@@ -5,12 +5,14 @@ import {
     getBlockRow,
     getChildBlocks,
     insertBlock,
+    insertBlockWithResult,
     moveBlock,
     prependBlock,
     setBlockAttrs,
     type ChildBlock,
 } from "../api";
 import { parseDateFromText } from "../domain/date";
+import { pauseAutoCreate } from "./autoCreateGuard";
 
 export const DATE_HEADING_ATTR = "custom-stm-date-heading";
 
@@ -133,11 +135,17 @@ export async function insertTaskBlock(docId: string, date: string, title: string
     try {
         const headingId = await ensureDateHeading(docId, date, level);
         if (!headingId) return null;
+        pauseAutoCreate(30000);
         const before = new Set((await getChildBlocks(headingId)).map(b => b.id));
         const text = (title || "").replace(/\s+/g, " ").trim() || "未命名事项";
-        await insertBlock(headingId, headingId, text);
-        const after = await getChildBlocks(headingId);
-        const created = after.find(b => !before.has(b.id));
+        const inserted = await insertBlockWithResult(headingId, headingId, text);
+        if (inserted.blockId) return inserted.blockId;
+        let created: any = null;
+        for (let i = 0; i < 40 && !created; i++) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const after = await getChildBlocks(headingId);
+            created = after.find(b => !before.has(b.id));
+        }
         return created?.id || null;
     } catch (err) {
         console.warn("[stm] insert task block failed", err);
