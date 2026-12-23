@@ -5,6 +5,7 @@ import { toDateStr } from "./domain/date";
 import { toggleDone } from "./domain/tasks";
 import { expandOccurrences } from "./domain/repeat";
 import { categoryColor } from "./domain/projects";
+import { displayTitleFromMarkup } from "./domain/title";
 import { isTaskDialogCloseGuard } from "./ui/dialogCloseGuard";
 
 const TASKS_FILE = "tasks.json";
@@ -47,6 +48,7 @@ function normalizeTasks(raw: any): Task[] {
         .filter((t: any) => t && typeof t.id === "string" && typeof t.title === "string")
         .map((t: any) => ({
             ...t,
+            title: displayTitleFromMarkup(t.title),
             note: t.note || "",
             instances: t.instances && typeof t.instances === "object" ? t.instances : {},
             extraOccurrences: Array.isArray(t.extraOccurrences) ? t.extraOccurrences.filter((d: any) => typeof d === "string") : [],

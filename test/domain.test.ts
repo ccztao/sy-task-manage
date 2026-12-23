@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { addDays, addMonths, diffDays, logicalToday } from "../src/domain/date";
 import { expandOccurrences, isDoneOn } from "../src/domain/repeat";
 import { collectAll, collectToday, collectUpcoming, collectCompleted, collectCustomFilter, groupItems, taskMatchesCustomFilter, toggleDone } from "../src/domain/tasks";
+import { displayTitleFromMarkup } from "../src/domain/title";
 import type { CustomFilter } from "../src/types";
 import type { Task } from "../src/types";
 
@@ -470,4 +471,11 @@ test("pin: 置顶事项单独成组并排在任务列表最前", () => {
     assert.equal(groups[0].key, "pinned");
     assert.deepEqual(groups[0].items.map(i => i.task.id), ["pin"]);
     assert.ok(groups.some(g => g.key === "today"));
+});
+
+
+test("title: 块引用 Markdown 转成可读标题，不保留块 ID", () => {
+    assert.equal(displayTitleFromMarkup('测试一下((20261126110623-iuf348y "@江涛"))'), "测试一下@江涛");
+    assert.equal(displayTitleFromMarkup('((20261126110623-iuf348y "@江涛"))跟进'), "@江涛跟进");
+    assert.equal(displayTitleFromMarkup('普通标题'), "普通标题");
 });

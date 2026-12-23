@@ -2,6 +2,7 @@ import { getAllEditor, showMessage } from "siyuan";
 import type STMPlugin from "../index";
 import { api, getBlockRow } from "../api";
 import { parseDateFromText } from "../domain/date";
+import { displayTitleFromMarkup } from "../domain/title";
 import { syncBlockTitle } from "./blockBinding";
 import { moveBlockUnderDate, moveBlockOutOfDate } from "./dateHeadings";
 import { syncSubtaskCheckbox } from "./subtasks";
@@ -25,13 +26,14 @@ export function syncCompletionToBlock(plugin: STMPlugin, task: any): void {
 
 /** 列表项 blocks.content 会拼接子块文字，标题必须从 markdown 首行取 */
 function titleFromBlock(row: any): string {
-    if (row?.markdown) {
+    if (row?.type === "i" && row?.markdown) {
         const first = String(row.markdown).split(/\r?\n/)[0]
             .replace(/^\s*[-*+]\s*(?:\[[ xX]\]\s*)?/, "")
             .replace(/^#{1,6}\s+/, "");
-        return cleanBlockTitle(first);
+        return cleanBlockTitle(displayTitleFromMarkup(first));
     }
-    return cleanBlockTitle(row?.content || "");
+    // 段落/标题的 content 是显示文本；markdown 会保留块引用原始语法
+    return cleanBlockTitle(displayTitleFromMarkup(row?.content || ""));
 }
 
 /** 文档里修改绑定块后，把标题/所在日期标题同步回事项 */

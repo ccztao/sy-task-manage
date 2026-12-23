@@ -6,20 +6,18 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.25
+## What's new in 0.3.26
 
-- **Custom filters** — combine project category, project, priority, status and date; save frequently used combinations as filters.
-- **A single Filter button** — open a popover with saved filters, their counts, apply or clear them, and edit, delete or create filters.
-- **Status filter** — when no status is selected it shows To do and Doing; completed and abandoned tasks can also be filtered.
-- Saved filters persist with plugin settings.
-- **Pinned tasks** — check Pin to top when creating or editing a task; pinned tasks get their own group at the top of task lists, come first in Calendar with a pin marker, and are prioritized in Board, Table and Gantt views; they can also be toggled from the task menu.
+- **Fixed @mention titles showing block IDs** — mentioning a Mankeep contact in a task no longer leaves `((block-id "@contact"))` in the title; it now displays `@contact` normally.
+- Existing task titles affected by this issue are repaired automatically.
 
 <details>
-<summary>0.3.24 and earlier</summary>
+<summary>0.3.25 and earlier</summary>
 
-- Fixed document subtask sync, task-list titles and hierarchy, and accidental task deletion during conversion.
-- More reliable project document writes; simplified edit form (removed Someday / Anytime, empty-subtask hint and manual convert buttons).
-- Parent/child tasks as nested task list blocks, with a task list parent style option.
+- Saved custom filters (project category, project, priority, status, date) with a single Filter button and popover.
+- Pinned tasks: their own top group, larger ordering and a pin marker in Calendar, plus priority in Board, Table and Gantt.
+- Fixed document subtask sync, task-list titles and hierarchy, accidental task deletion on conversion, and reliable project-document writes.
+- Removed Someday / Anytime fields, the empty-subtask hint and manual convert buttons from the edit form; nested task list parents.
 - External check-in API; fixed endless page reloads after saving by handling plugin data changes.
 - Repeat occurrence editing, subtask index, incremental polling, write verification and retries.
 
