@@ -6,19 +6,20 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.26
+## What's new in 0.3.27
 
-- **Fixed @mention titles showing block IDs** — mentioning a Mankeep contact in a task no longer leaves `((block-id "@contact"))` in the title; it now displays `@contact` normally.
-- Existing task titles affected by this issue are repaired automatically.
+- **Fixed time-span resizing in Week view** — drag the end of a timed task to change its duration, or drag the top edge to change its start time. Start and end times are now saved, including single-occurrence edits of repeating tasks.
+- **Fixed moving task list items to another date** — dragging a task list item no longer refreshes the page; it moves into the target date's task list and keeps its subtree.
+- **Removed the post-move error toast** — fixed the `block not found` message after moving a task.
 
 <details>
-<summary>0.3.25 and earlier</summary>
+<summary>0.3.26 and earlier</summary>
 
-- Saved custom filters (project category, project, priority, status, date) with a single Filter button and popover.
-- Pinned tasks: their own top group, larger ordering and a pin marker in Calendar, plus priority in Board, Table and Gantt.
-- Fixed document subtask sync, task-list titles and hierarchy, accidental task deletion on conversion, and reliable project-document writes.
-- Removed Someday / Anytime fields, the empty-subtask hint and manual convert buttons from the edit form; nested task list parents.
-- External check-in API; fixed endless page reloads after saving by handling plugin data changes.
+- Fixed @mention titles showing raw block IDs, with automatic repair of affected titles.
+- Saved custom filters (category, project, priority, status, date) with a single Filter button and popover.
+- Pinned tasks: a top group in lists, a pin marker and priority in Calendar, and priority in Board, Table and Gantt.
+- Fixed document subtask sync, task-list titles and hierarchy, accidental deletion on conversion, and project-document writes.
+- Removed Someday / Anytime fields, the empty-subtask hint and manual convert buttons; nested task-list parents.
 - Repeat occurrence editing, subtask index, incremental polling, write verification and retries.
 
 </details>

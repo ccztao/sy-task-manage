@@ -207,6 +207,35 @@ async function moveBlockTree(blockId: string, targetHeadingId: string, docId: st
     }
 }
 
+/** 在目标日期标题下找一个任务列表，并返回列表尾项；没有则创建占位列表项 */
+async function findOrCreateTaskListTarget(headingId: string): Promise<{ listId: string; tailItemId: string; placeholderId: string | null } | null> {
+    const children = await getChildBlocks(headingId);
+    const lists = children.filter(x => x.type === "l");
+    for (let i = lists.length - 1; i >= 0; i--) {
+        const items = (await getChildBlocks(lists[i].id)).filter(x => x.type === "i");
+        if (items.length) return { listId: lists[i].id, tailItemId: items[items.length - 1].id, placeholderId: null };
+    }
+    pauseAutoCreate(15000);
+    const before = new Set(children.map(x => x.id));
+    const inserted = await insertBlockWithResult(headingId, headingId, "- [ ] stm临时移动占位");
+    let listId = inserted.listId;
+    let placeholderId = inserted.taskItemId;
+    if (!listId || !placeholderId) {
+        for (let i = 0; i < 30 && (!listId || !placeholderId); i++) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const after = await getChildBlocks(headingId);
+            const freshList = after.find(x => x.type === "l" && !before.has(x.id));
+            if (freshList) {
+                listId = freshList.id;
+                const item = (await getChildBlocks(freshList.id)).find(x => x.type === "i");
+                if (item) placeholderId = item.id;
+            }
+        }
+    }
+    if (!listId || !placeholderId) return null;
+    return { listId, tailItemId: placeholderId, placeholderId };
+}
+
 /** 把某个块移动到指定日期标题下；返回是否移动 */
 export async function moveBlockUnderDate(blockId: string, date: string, level = 3): Promise<boolean> {
     try {
@@ -218,7 +247,28 @@ export async function moveBlockUnderDate(blockId: string, date: string, level = 
         if (!docId) return false;
         const headingId = await ensureDateHeading(docId, date, level);
         if (!headingId) return false;
-        if (row.parent_id !== headingId) await moveBlockTree(blockId, headingId, docId);
+        if (row.type === "i") {
+            // 任务列表项不能直接挂到文档/标题下面（思源会报 invalid block structure）。
+            // 必须放到目标日期下的列表里：用目标列表最后一项作为 previousID。
+            const headingChildren = await getChildBlocks(headingId);
+            if (!headingChildren.some(x => x.id === row.parent_id)) {
+                const sourceListId = row.parent_id;
+                const target = await findOrCreateTaskListTarget(headingId);
+                if (!target) return false;
+                try {
+                    await moveBlock(blockId, target.tailItemId);
+                    if (target.placeholderId) await deleteBlock(target.placeholderId);
+                } catch (err) {
+                    if (target.placeholderId) await deleteBlock(target.placeholderId).catch(() => undefined);
+                    throw err;
+                }
+                // 思源会在移走最后一项后自动删除空列表；不要再主动删除，
+                // 否则对已自动删除的块调用 deleteBlock 会弹出 block not found。
+                void sourceListId;
+            }
+        } else if (row.parent_id !== headingId) {
+            await moveBlockTree(blockId, headingId, docId);
+        }
         // 旧标题可能已被移空：保留目标标题，其余空日期标题清掉
         await pruneEmptyDateHeadings(docId, new Set([headingId]));
         return true;

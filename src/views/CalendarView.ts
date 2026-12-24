@@ -162,6 +162,7 @@ export class CalendarView {
             dayMaxEvents: false,
             navLinks: false,
             editable: true,
+            eventResizableFromStart: true,
             selectable: true,
             selectMirror: true,
             nowIndicator: true,
@@ -618,9 +619,11 @@ export class CalendarView {
         const time = info.event.allDay ? null : `${pad(start.getHours())}:${pad(start.getMinutes())}`;
         const end = info.event.end as Date | null;
         let endDate: string | null = null;
+        let endTime: string | null = null;
         if (end) {
             const inclusive = info.event.allDay ? toDateStr(new Date(end.getTime() - 86400_000)) : toDateStr(end);
             endDate = inclusive > date ? inclusive : null;
+            if (!info.event.allDay) endTime = `${pad(end.getHours())}:${pad(end.getMinutes())}`;
         }
         if (task.repeat) {
             const fromDate = info.event.extendedProps.date as string || "";
@@ -634,16 +637,17 @@ export class CalendarView {
                 return;
             }
             if (fromDate !== date) this.plugin.store.moveOccurrence(task.id, fromDate, date);
-            if (time) {
-                const moved = this.plugin.store.getTask(task.id);
-                const view = occurrenceTask(moved || task, date);
-                if (view.startTime !== time) this.plugin.store.updateOccurrence(task.id, date, { startTime: time });
-            }
+            const moved = this.plugin.store.getTask(task.id);
+            const view = occurrenceTask(moved || task, date);
+            const occurrencePatch: { startTime?: string | null; endTime?: string | null } = {};
+            if (view.startTime !== time) occurrencePatch.startTime = time;
+            if (!info.event.allDay && view.endTime !== endTime) occurrencePatch.endTime = endTime;
+            if (Object.keys(occurrencePatch).length) this.plugin.store.updateOccurrence(task.id, date, occurrencePatch);
             this.scheduleRefetch();
             return;
         }
         if (task.blockId) markBlockWritePending(task.blockId, 8000);
-        this.plugin.store.updateTask(task.id, { startDate: date, startTime: time, endDate });
+        this.plugin.store.updateTask(task.id, { startDate: date, startTime: time, endDate, endTime });
         if (task.blockId) {
             const blockId = task.blockId;
             void enqueueBlockWrite(blockId, async () => {
