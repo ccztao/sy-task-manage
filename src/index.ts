@@ -283,7 +283,7 @@ export default class STMPlugin extends Plugin {
         if (!docId) return false;
         const blockId = await insertTaskBlock(docId, task.startDate, task.title, this.store.settings.dateHeadingLevel, task.status === "done" || !!task.completedAt);
         if (!blockId) return false;
-        this.store.updateTask(task.id, { blockId });
+        this.store.updateTask(task.id, { blockId, docId: docId });
         await bindTaskToBlock(task.id, blockId, task.startDate, task.status);
         const parent = this.store.getTask(task.id) || task;
         await syncExistingSubtasks(this.store, parent);

@@ -799,7 +799,13 @@ export class TaskDialog {
         if (this.task) {
             const previousTitle = this.task.title;
             const previousDate = this.task.startDate;
+            const previousProjectId = this.task.projectId;
             const boundBlockId = this.task.blockId;
+            const projectChanged = (projectId || null) !== (previousProjectId || null);
+            const projectDocId = projectChanged
+                ? (projectId ? this.plugin.store.getProject(projectId)?.docId || null : null)
+                : null;
+            const shouldMoveProject = !!boundBlockId && !this.task.parentId && projectChanged && !!date && !!projectDocId;
             const patch: Partial<Task> = {
                 title,
                 note,
@@ -833,7 +839,8 @@ export class TaskDialog {
                     const titleSync = previousTitle !== title
                         ? syncBlockTitle(boundBlockId, previousTitle, title)
                         : Promise.resolve(false);
-                    const dateMove = !this.task?.parentId && previousDate !== date
+                    // 切换项目时会直接移动到目标项目的日期标题，避免先在原文档里移动一次
+                    const dateMove = !shouldMoveProject && !this.task?.parentId && previousDate !== date
                         ? (date
                             ? moveBlockUnderDate(boundBlockId, date, this.plugin.store.settings.dateHeadingLevel)
                             : moveBlockOutOfDate(boundBlockId))
@@ -841,6 +848,16 @@ export class TaskDialog {
                     const childSync = updated ? syncSubtaskCheckbox(updated) : Promise.resolve();
                     await Promise.all([titleSync, dateMove]);
                     await childSync;
+                    if (shouldMoveProject && projectDocId && date) {
+                        const moved = await moveBlockUnderDate(
+                            boundBlockId,
+                            date,
+                            this.plugin.store.settings.dateHeadingLevel,
+                            projectDocId,
+                        );
+                        if (!moved) throw new Error("move task to project document failed");
+                        this.plugin.store.updateTask(this.task!.id, { docId: projectDocId });
+                    }
                     // 只有标题里可能包含联系人时才做联系人链接，避免普通改标题被 Mankeep 联系人读取拖慢
                     if (/@/.test(title) || /@/.test(previousTitle)) {
                         await contactMentions.linkifyBlock(boundBlockId);

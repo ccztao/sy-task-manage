@@ -265,15 +265,16 @@ async function findOrCreateTaskListTarget(headingId: string): Promise<{ listId: 
     return { listId, tailItemId: placeholderId, placeholderId };
 }
 
-/** 把某个块移动到指定日期标题下；返回是否移动 */
-export async function moveBlockUnderDate(blockId: string, date: string, level = 3): Promise<boolean> {
+/** 把某个块移动到指定日期标题下；可指定目标文档（切换项目时使用） */
+export async function moveBlockUnderDate(blockId: string, date: string, level = 3, targetDocId?: string): Promise<boolean> {
     try {
         const row = await getBlockRow(blockId);
         if (!row || row.type === "d") return false;
         // 日期标题本身不能移动；但用户可能把事项写成标题（如 H5），要连子块一起移动
         if (row.type === "h" && parseDateFromText(row.content)) return false;
-        const docId = row.root_id;
-        if (!docId) return false;
+        const sourceDocId = row.root_id;
+        if (!sourceDocId) return false;
+        const docId = targetDocId || sourceDocId;
         const headingId = await ensureDateHeading(docId, date, level);
         if (!headingId) return false;
         if (row.type === "i") {
@@ -296,10 +297,12 @@ export async function moveBlockUnderDate(blockId: string, date: string, level = 
                 void sourceListId;
             }
         } else if (row.parent_id !== headingId) {
-            await moveBlockTree(blockId, headingId, docId);
+            // 子树/子块仍从原文档读取，目标标题可能在其他文档中
+            await moveBlockTree(blockId, headingId, sourceDocId);
         }
         // 旧标题可能已被移空：保留目标标题，其余空日期标题清掉
         await pruneEmptyDateHeadings(docId, new Set([headingId]));
+        if (docId !== sourceDocId) await pruneEmptyDateHeadings(sourceDocId).catch(() => 0);
         return true;
     } catch (err) {
         console.warn("[stm] move block under date failed", err);
