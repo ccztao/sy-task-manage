@@ -6,22 +6,19 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.28
+## What's new in 0.3.29
 
-- **Document tasks now use task list items** — new top-level tasks written to project documents use `- [ ]`, and completed tasks become `- [x]`, so their state is visible directly in the document.
-- **Collect conclusion callouts into the task** — use “Convert to task list and collect following callouts” from a task's More menu or the document block menu. The title, callout and existing subtasks stay together.
-- **Status badges for H5/H6 tasks** — heading blocks cannot use checkboxes; a block status attribute plus styling now shows To do, Doing, Done or Abandoned.
-- **Removed the Subtask parent style setting** — when adding a subtask, plain paragraph parents now always convert to task list items, list-item parents nest directly, and legacy H5/H6 headings stay as they are.
+- **Fixed task not moving after changing project** — when a task is changed to another project, its block in the old project document now moves to the matching date in the target project document. Its subtask list and conclusion callout are kept, and the task's document ID is updated too.
 
 <details>
-<summary>0.3.27 and earlier</summary>
+<summary>0.3.28 and earlier</summary>
 
-- Fixed week-view time resizing, dragging task list items to other dates causing a page refresh, and the post-move block not found toast.
-- Fixed @mention titles showing raw block IDs, with automatic repair of affected titles.
-- Saved custom filters (category, project, priority, status, date) with a single Filter button and popover.
-- Pinned tasks: a top group in lists, a pin marker and priority in Calendar, and priority in Board, Table and Gantt.
-- Fixed document subtask sync, task-list titles and hierarchy, accidental deletion on conversion, and project-document writes.
-- Repeat occurrence editing, subtask index, incremental polling, write verification and retries.
+- Document tasks now use task list items; completed tasks show `- [x]`, so their state is visible directly in the document.
+- Added “Convert to task list and collect following callouts” to keep a paragraph task and its conclusion callout together.
+- H5/H6 task status badges show To do, Doing, Done and Abandoned.
+- Removed the Subtask parent style setting; adding subtasks now consistently uses the task-list structure.
+- Fixed Week-view time resizing, page refresh when moving task list items, the block not found toast and @mention titles showing block IDs.
+- Added custom filters and pinned tasks; fixed document subtask sync, list title/hierarchy and accidental deletion during conversion.
 
 </details>
 
