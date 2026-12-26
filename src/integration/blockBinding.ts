@@ -4,22 +4,24 @@ import { deleteBlockTree } from "./dateHeadings";
 
 export const TASK_ATTR = "custom-stm-task-id";
 export const DATE_ATTR = "custom-stm-task-date";
+export const STATUS_ATTR = "custom-stm-status";
 
 export function findTaskByBlock(store: Store, blockId: string) {
     return store.tasks.find(t => t.blockId === blockId);
 }
 
-export async function bindTaskToBlock(taskId: string, blockId: string, date?: string | null): Promise<void> {
+export async function bindTaskToBlock(taskId: string, blockId: string, date?: string | null, status?: string | null): Promise<void> {
     await setBlockAttrs(blockId, {
         [TASK_ATTR]: taskId,
         [DATE_ATTR]: date || "",
+        ...(status ? { [STATUS_ATTR]: status } : {}),
     });
 }
 
 export async function unbindBlock(blockId: string | null): Promise<void> {
     if (!blockId) return;
     try {
-        await setBlockAttrs(blockId, { [TASK_ATTR]: "", [DATE_ATTR]: "" });
+        await setBlockAttrs(blockId, { [TASK_ATTR]: "", [DATE_ATTR]: "", [STATUS_ATTR]: "" });
     } catch (err) {
         console.warn("[stm] unbind block failed", err);
     }

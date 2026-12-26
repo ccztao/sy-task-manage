@@ -516,5 +516,7 @@
   "unpinTask": "取消置顶",
   "pinned": "已置顶",
   "pinTaskHint": "在事项列表顶部显示这个事项",
-  "groupPinned": "置顶"
+  "groupPinned": "置顶",
+  "convertTaskToChecklist": "转为任务列表并收纳下方提示块",
+  "convertTaskToChecklistFailed": "转换失败：仅支持没有子块的普通段落任务"
 }

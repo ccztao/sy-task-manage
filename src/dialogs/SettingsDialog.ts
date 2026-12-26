@@ -38,9 +38,6 @@ export class SettingsDialog {
           ["off", t("autoHeadingOff")], ["h5", t("autoHeadingH5")], ["h6", t("autoHeadingH6")], ["both", t("autoHeadingBoth")],
       ])),
       row(t("settingDateHeadingLevel"), t("settingDateHeadingLevelDesc"), select("dateHeadingLevel", String(s.dateHeadingLevel), [1,2,3,4,5,6].map(n => [String(n), `H${n}`] as [string,string]))),
-      row(t("settingSubtaskParentHeading"), t("settingSubtaskParentHeadingDesc"), select("subtaskParentHeading", s.subtaskParentHeading, [
-          ["list", t("subtaskHeadingList")], ["auto", t("subtaskHeadingAuto")], ["h5", t("subtaskHeadingH5")], ["h6", t("subtaskHeadingH6")],
-      ])),
   ].join(""), "", "stm-settings-section--tasks", "📋")}
   ${section(t("settingsSectionCalendar"), [
       row(t("settingWeekStart"), t("settingWeekStartDesc"), select("weekStart", String(s.weekStart), [["1", t("weekMonday")], ["0", t("weekSunday")]])),
@@ -103,7 +100,6 @@ export class SettingsDialog {
                 autoTaskFromList: checked("autoTaskFromList"),
                 autoTaskHeadingLevel: (["h5", "h6", "both"].includes(value("autoTaskHeadingLevel")) ? value("autoTaskHeadingLevel") : "off") as Settings["autoTaskHeadingLevel"],
                 dateHeadingLevel: Math.max(1, Math.min(6, Number(value("dateHeadingLevel")) || 3)),
-                subtaskParentHeading: (["list", "h5", "h6"].includes(value("subtaskParentHeading")) ? value("subtaskParentHeading") : "auto") as Settings["subtaskParentHeading"],
                 mankeepEnabled: checked("mankeepEnabled"),
                 mankeepCalendar: checked("mankeepCalendar"),
                 mankeepKanban: checked("mankeepKanban"),

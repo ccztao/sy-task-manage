@@ -5583,3 +5583,38 @@ input.stm-project-emoji {
 .fc-event.stm-event-pinned .stm-fc-title {
     font-weight: 600;
 }
+
+/* ---------- H5/H6 任务：原生标题块不能放复选框，用状态徽标兜底 ---------- */
+
+.protyle-wysiwyg [data-type="NodeHeading"][custom-stm-task-id]:not([custom-stm-task-id=""])::after {
+    content: "☐ 未完成";
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: var(--b3-theme-surface);
+    color: var(--b3-theme-on-surface-light);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+    vertical-align: middle;
+    pointer-events: none;
+}
+
+.protyle-wysiwyg [data-type="NodeHeading"][custom-stm-status="doing"]::after {
+    content: "◐ 进行中";
+    background: rgba(59, 130, 246, 0.12);
+    color: var(--b3-theme-primary);
+}
+
+.protyle-wysiwyg [data-type="NodeHeading"][custom-stm-status="done"]::after {
+    content: "✓ 已完成";
+    background: rgba(32, 176, 132, 0.14);
+    color: #20b084;
+}
+
+.protyle-wysiwyg [data-type="NodeHeading"][custom-stm-status="abandoned"]::after {
+    content: "— 已放弃";
+    opacity: 0.65;
+}

@@ -1,9 +1,11 @@
 import type STMPlugin from "../index";
+import { showMessage } from "siyuan";
 import { TaskDialog } from "../dialogs/TaskDialog";
 import { getBlockTitle } from "./blockBinding";
 import { logicalToday, parseDateFromText } from "../domain/date";
 import { resolveDateForBlock } from "./blockDate";
 import { resolveProjectForBlock } from "./blockProject";
+import { convertParentToTaskList } from "./subtasks";
 
 /** 在文档树、块菜单、文档标题菜单中增加“设为事项” */
 export function registerMenus(plugin: STMPlugin): Array<() => void> {
@@ -52,6 +54,21 @@ export function registerMenus(plugin: STMPlugin): Array<() => void> {
                 new TaskDialog(plugin, { blockId, title, date, projectId }).open();
             },
         });
+        if (existing && blockEl?.getAttribute("data-type") === "NodeParagraph") {
+            detail.menu.addItem({
+                label: plugin.t("convertTaskToChecklist"),
+                icon: "iconCheck",
+                click: async () => {
+                    const ok = await convertParentToTaskList(plugin.store, existing);
+                    if (ok) {
+                        await plugin.store.flush();
+                        showMessage(plugin.t("convertedParentList"), 2600, "info");
+                    } else {
+                        showMessage(plugin.t("convertTaskToChecklistFailed"), 3200, "error");
+                    }
+                },
+            });
+        }
     };
 
     const onTitleIcon = (event: any) => {

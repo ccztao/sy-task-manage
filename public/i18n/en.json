@@ -516,5 +516,7 @@
   "unpinTask": "Unpin",
   "pinned": "Pinned",
   "pinTaskHint": "Show this task at the top of task lists",
-  "groupPinned": "Pinned"
+  "groupPinned": "Pinned",
+  "convertTaskToChecklist": "Convert to task list and collect following callouts",
+  "convertTaskToChecklistFailed": "Conversion failed: only a plain paragraph task without child blocks is supported"
 }

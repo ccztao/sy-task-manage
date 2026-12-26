@@ -281,10 +281,10 @@ export default class STMPlugin extends Plugin {
         const project = task.projectId ? this.store.projects.find(p => p.id === task.projectId) : null;
         const docId = project?.docId;
         if (!docId) return false;
-        const blockId = await insertTaskBlock(docId, task.startDate, task.title, this.store.settings.dateHeadingLevel);
+        const blockId = await insertTaskBlock(docId, task.startDate, task.title, this.store.settings.dateHeadingLevel, task.status === "done" || !!task.completedAt);
         if (!blockId) return false;
         this.store.updateTask(task.id, { blockId });
-        await bindTaskToBlock(task.id, blockId, task.startDate);
+        await bindTaskToBlock(task.id, blockId, task.startDate, task.status);
         const parent = this.store.getTask(task.id) || task;
         await syncExistingSubtasks(this.store, parent);
         // 新建块里的 @姓名 也要转成联系人链接

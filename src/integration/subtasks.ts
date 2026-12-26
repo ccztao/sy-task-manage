@@ -1,7 +1,7 @@
 import type { Store } from "../store";
 import type { Task } from "../types";
-import { api, getBlockRow, getChildBlocks, insertBlock, insertBlockWithResult, appendBlockWithResult, prependBlock, deleteBlock, moveBlock } from "../api";
-import { bindTaskToBlock } from "./blockBinding";
+import { api, getBlockRow, getChildBlocks, insertBlock, insertBlockWithResult, appendBlockWithResult, prependBlock, deleteBlock, moveBlock, setBlockAttrs } from "../api";
+import { bindTaskToBlock, STATUS_ATTR } from "./blockBinding";
 import { setMarkdownTaskChecked } from "./blockMarkdown";
 import { pauseAutoCreate } from "./autoCreateGuard";
 import { markBlockWritePending } from "./blockWriteQueue";
@@ -49,8 +49,18 @@ export async function convertParentToTaskList(store: Store, parent: Task): Promi
         if (!body.trim()) return false;
         const container = row.parent_id || row.root_id;
         if (!container) return false;
-        const before = new Set((await getChildBlocks(container)).map(x => x.id));
-        const inserted = await insertBlockWithResult(parent.blockId, container, `- [ ] ${body}`);
+        const siblings = await getChildBlocks(container);
+        const selfIndex = siblings.findIndex(x => x.id === parent.blockId);
+        const calloutIds: string[] = [];
+        if (selfIndex >= 0) {
+            for (let i = selfIndex + 1; i < siblings.length; i++) {
+                if (siblings[i].type === "callout") calloutIds.push(siblings[i].id);
+                else break;
+            }
+        }
+        const checked = parent.status === "done" || !!parent.completedAt;
+        const before = new Set(siblings.map(x => x.id));
+        const inserted = await insertBlockWithResult(parent.blockId, container, `- [${checked ? "x" : " "}] ${body}`);
         let created: any = inserted.blockId ? { id: inserted.blockId, type: inserted.listId ? "l" : "i" } : await waitNewChild(container, before, 50);
         if (!created) return false;
         let item: any = inserted.taskItemId ? { id: inserted.taskItemId } : null;
@@ -69,44 +79,33 @@ export async function convertParentToTaskList(store: Store, parent: Task): Promi
             const listRow = await getBlockRow(listId);
             if (listRow) await moveBlock(listId, undefined, newBlockId);
         }
+        // 任务下面紧邻的提示块（结论/思考）一起挂到任务列表项下，换日期时可以整体移动。
+        // 必须放到标题段落之后，否则会跑到标题上方。
+        if (calloutIds.length) {
+            let anchor = newBlockId;
+            for (let i = 0; i < 15; i++) {
+                const kids = await getChildBlocks(newBlockId);
+                const titleParagraph = kids.find(x => x.type === "p");
+                if (titleParagraph) {
+                    anchor = titleParagraph.id;
+                    break;
+                }
+                await sleep(100);
+            }
+            for (const calloutId of calloutIds) {
+                await moveBlock(calloutId, anchor);
+                anchor = calloutId;
+            }
+        }
         // 删除旧占位块是转换的一部分，不能触发 ws 删除回调把 Task 删掉
         markBlockWritePending(parent.blockId, 30000);
         await deleteBlock(parent.blockId);
         store.updateTask(parent.id, { blockId: newBlockId });
         parent.blockId = newBlockId;
-        await bindTaskToBlock(parent.id, newBlockId, parent.startDate);
+        await bindTaskToBlock(parent.id, newBlockId, parent.startDate, parent.status);
         return true;
     } catch (err) {
         console.warn("[stm] convert parent task to list failed", err);
-        return false;
-    }
-}
-
-/** 可选：把普通段落父任务转成 H5/H6 标题；列表项/已有标题不强行转换 */
-export async function convertParentToHeading(store: Store, parent: Task, level: 5 | 6): Promise<boolean> {
-    if (!parent.blockId) return false;
-    const row = await getBlockRow(parent.blockId);
-    if (!row || row.type === "d") return false;
-    try {
-        const data = await api<{ kramdown: string }>("/api/block/getBlockKramdown", { id: parent.blockId });
-        const kramdown = (data?.kramdown || "").replace(/\r?\n\{:[^}]*\}\s*$/, "").trimEnd();
-        if (!kramdown) return false;
-        const lines = kramdown.split(/\r?\n/);
-        const body = lines[0]
-            .replace(/^#{1,6}\s+/, "")
-            .replace(/^-\s*(?:\[[ xX]\]\s*)?/, "");
-        if (!body.trim()) return false;
-        lines[0] = `${"#".repeat(level)} ${body}`;
-        await api("/api/block/updateBlock", {
-            id: parent.blockId,
-            dataType: "markdown",
-            data: lines.join("\n"),
-        });
-        // updateBlock 是异步事务，立即读 blocks 可能还是旧类型；写入成功即可
-        await bindTaskToBlock(parent.id, parent.blockId, parent.startDate);
-        return true;
-    } catch (err) {
-        console.warn("[stm] convert parent task to heading failed", err);
         return false;
     }
 }
@@ -139,14 +138,10 @@ async function attachSubtaskBlockInner(store: Store, parent: Task, child: Task, 
     pauseAutoCreate(30000);
     let parentRow = await waitBlockRow(parent.blockId, 50);
     if (!parentRow || parentRow.type === "d") return null;
-    if (parentRow.type === "p" && store.settings.subtaskParentHeading === "list") {
+    if (parentRow.type === "p") {
+        // 子任务父级样式设置已移除：普通段落父任务统一转为任务列表项后嵌套子任务
         if (await convertParentToTaskList(store, parent)) {
             parentRow = (await waitBlockRow(parent.blockId)) || parentRow;
-        }
-    } else if (parentRow.type === "p" && store.settings.subtaskParentHeading !== "auto") {
-        const level = store.settings.subtaskParentHeading === "h6" ? 6 : 5;
-        if (await convertParentToHeading(store, parent, level)) {
-            parentRow = (await getBlockRow(parent.blockId)) || parentRow;
         }
     }
     const markdown = `- [ ] ${title.replace(/\s+/g, " ").trim()}`;
@@ -213,7 +208,7 @@ async function attachSubtaskBlockInner(store: Store, parent: Task, child: Task, 
         if (!listId || !itemId) return null;
         store.updateTask(child.id, { blockId: itemId, docId: parent.docId, parentId: parent.id });
         store.updateTask(parent.id, { subtaskListId: listId });
-        await bindTaskToBlock(child.id, itemId, parent.startDate);
+        await bindTaskToBlock(child.id, itemId, parent.startDate, child.status);
         return itemId;
     } catch (err) {
         console.warn("[stm] attach subtask block failed", err);
@@ -244,12 +239,14 @@ export async function syncSubtaskCheckbox(task: Task): Promise<boolean> {
         const checked = !!task.completedAt;
         // 列表项的 kramdown 可能是 `- {: id="..." }[ ] 标题`，需要跳过块属性再改复选框
         const next = setMarkdownTaskChecked(kramdown, checked);
-        if (next === kramdown) return true;
-        await api("/api/block/updateBlock", {
-            id: task.blockId,
-            dataType: "markdown",
-            data: next.replace(/\r?\n\{:[^}]*\}\s*$/, "").trimEnd(),
-        });
+        if (next !== kramdown) {
+            await api("/api/block/updateBlock", {
+                id: task.blockId,
+                dataType: "markdown",
+                data: next.replace(/\r?\n\{:[^}]*\}\s*$/, "").trimEnd(),
+            });
+        }
+        await setBlockAttrs(task.blockId, { [STATUS_ATTR]: task.status });
         return true;
     } catch (err) {
         console.warn("[stm] sync subtask checkbox failed", err);

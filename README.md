@@ -6,20 +6,21 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.27
+## What's new in 0.3.28
 
-- **Fixed time-span resizing in Week view** — drag the end of a timed task to change its duration, or drag the top edge to change its start time. Start and end times are now saved, including single-occurrence edits of repeating tasks.
-- **Fixed moving task list items to another date** — dragging a task list item no longer refreshes the page; it moves into the target date's task list and keeps its subtree.
-- **Removed the post-move error toast** — fixed the `block not found` message after moving a task.
+- **Document tasks now use task list items** — new top-level tasks written to project documents use `- [ ]`, and completed tasks become `- [x]`, so their state is visible directly in the document.
+- **Collect conclusion callouts into the task** — use “Convert to task list and collect following callouts” from a task's More menu or the document block menu. The title, callout and existing subtasks stay together.
+- **Status badges for H5/H6 tasks** — heading blocks cannot use checkboxes; a block status attribute plus styling now shows To do, Doing, Done or Abandoned.
+- **Removed the Subtask parent style setting** — when adding a subtask, plain paragraph parents now always convert to task list items, list-item parents nest directly, and legacy H5/H6 headings stay as they are.
 
 <details>
-<summary>0.3.26 and earlier</summary>
+<summary>0.3.27 and earlier</summary>
 
+- Fixed week-view time resizing, dragging task list items to other dates causing a page refresh, and the post-move block not found toast.
 - Fixed @mention titles showing raw block IDs, with automatic repair of affected titles.
 - Saved custom filters (category, project, priority, status, date) with a single Filter button and popover.
 - Pinned tasks: a top group in lists, a pin marker and priority in Calendar, and priority in Board, Table and Gantt.
 - Fixed document subtask sync, task-list titles and hierarchy, accidental deletion on conversion, and project-document writes.
-- Removed Someday / Anytime fields, the empty-subtask hint and manual convert buttons; nested task-list parents.
 - Repeat occurrence editing, subtask index, incremental polling, write verification and retries.
 
 </details>
@@ -145,7 +146,7 @@ When a block is bound, each check-in writes a record into the document with time
 
 Add subtasks in the task dialog. When the parent is bound to a document block, subtasks become a task list in the document and checkboxes sync both ways.
 
-Settings → Tasks & documents → Subtask parent style supports Auto, H5 or H6; the H5/H6 buttons in the subtask section convert only the current parent.
+When adding a subtask, a plain paragraph parent is automatically converted to a task list item; list-item parents get nested subtasks directly, and legacy H5/H6 headings keep their structure.
 
 ### Reminders, Pomodoro and document mentions
 

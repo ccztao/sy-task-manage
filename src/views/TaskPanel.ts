@@ -13,6 +13,7 @@ import { showMenu, menuItem } from "../ui/menu";
 import { openBoundBlock } from "../api";
 import { deleteTaskWithCleanup } from "../integration/blockBinding";
 import { syncCompletionToBlock } from "../integration/blockSync";
+import { convertParentToTaskList } from "../integration/subtasks";
 
 import { syncCheckinLog, removeCheckinLog } from "../integration/checkinLog";
 import { CategoryManagerDialog } from "../dialogs/CategoryManagerDialog";
@@ -973,6 +974,9 @@ export class TaskPanel {
                 void this.plugin.store.flush();
             }));
         }
+        if (task.blockId && !task.parentId) {
+            items.push(menuItem(t("convertTaskToChecklist"), "iconCheck", () => void this.convertTaskToChecklist(task)));
+        }
         items.push(menuItem(task.someday ? t("moveOutSomeday") : t("moveToSomeday"), "iconClock", () => {
             this.plugin.store.updateTask(task.id, { someday: !task.someday });
             void this.plugin.store.flush();
@@ -992,6 +996,13 @@ export class TaskPanel {
             })
         );
         showMenu(items, pos);
+    }
+
+    private async convertTaskToChecklist(task: Task): Promise<void> {
+        if (!task.blockId) return;
+        const ok = await convertParentToTaskList(this.plugin.store, task);
+        if (ok) await this.plugin.store.flush();
+        showMessage(this.plugin.t(ok ? "convertedParentList" : "convertTaskToChecklistFailed"), 3000, ok ? "info" : "error");
     }
 
     private removeTask(task: Task): void {

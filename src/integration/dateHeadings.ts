@@ -131,22 +131,51 @@ export async function pruneEmptyDateHeadings(docId: string, keep: Set<string> = 
 }
 
 /** 在项目文档的日期标题下插入事项正文块，返回新块 ID */
-export async function insertTaskBlock(docId: string, date: string, title: string, level = 3): Promise<string | null> {
+export async function insertTaskBlock(docId: string, date: string, title: string, level = 3, checked = false): Promise<string | null> {
     try {
         const headingId = await ensureDateHeading(docId, date, level);
         if (!headingId) return null;
         pauseAutoCreate(30000);
-        const before = new Set((await getChildBlocks(headingId)).map(b => b.id));
         const text = (title || "").replace(/\s+/g, " ").trim() || "未命名事项";
-        const inserted = await insertBlockWithResult(headingId, headingId, text);
-        if (inserted.blockId) return inserted.blockId;
-        let created: any = null;
-        for (let i = 0; i < 40 && !created; i++) {
-            await new Promise(resolve => setTimeout(resolve, 100));
-            const after = await getChildBlocks(headingId);
-            created = after.find(b => !before.has(b.id));
+        const markdown = `- [${checked ? "x" : " "}] ${text}`;
+        const children = await getChildBlocks(headingId);
+        // 优先追加到该日期下最后一个任务列表，保持文档里的任务列表连续
+        let targetListId: string | null = null;
+        let tailItemId: string | null = null;
+        for (let i = children.length - 1; i >= 0; i--) {
+            if (children[i].type !== "l") continue;
+            const items = (await getChildBlocks(children[i].id)).filter(x => x.type === "i");
+            if (items.length) {
+                targetListId = children[i].id;
+                tailItemId = items[items.length - 1].id;
+                break;
+            }
         }
-        return created?.id || null;
+        const before = new Set(children.map(x => x.id));
+        const beforeItems = new Set(targetListId ? (await getChildBlocks(targetListId)).map(x => x.id) : []);
+        const inserted = targetListId && tailItemId
+            ? await insertBlockWithResult(tailItemId, targetListId, markdown)
+            : await insertBlockWithResult(headingId, headingId, markdown);
+        let itemId = inserted.taskItemId || null;
+        if (!itemId && inserted.blockId) {
+            const row = await getBlockRow(inserted.blockId);
+            if (row?.type === "i") itemId = row.id;
+        }
+        for (let i = 0; i < 40 && !itemId; i++) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            if (targetListId) {
+                const fresh = (await getChildBlocks(targetListId)).find(x => x.type === "i" && !beforeItems.has(x.id));
+                if (fresh) itemId = fresh.id;
+            } else {
+                const after = await getChildBlocks(headingId);
+                const list = after.find(x => x.type === "l" && !before.has(x.id));
+                if (list) {
+                    const item = (await getChildBlocks(list.id)).find(x => x.type === "i");
+                    if (item) itemId = item.id;
+                }
+            }
+        }
+        return itemId;
     } catch (err) {
         console.warn("[stm] insert task block failed", err);
         return null;
