@@ -210,12 +210,17 @@ export class CalendarView {
             eventResize: info => this.onEventChange(info),
             select: info => {
                 const date = toDateStr(info.start);
-                const endDate = toDateStr(new Date(info.end.getTime() - 86400_000));
+                // 全天选择的 end 是隔天（exclusive），定时选择的 end 是当天实际结束时间
+                const endDate = toDateStr(info.allDay
+                    ? new Date(info.end.getTime() - 86400_000)
+                    : info.end);
                 const time = info.allDay ? null : `${pad(info.start.getHours())}:${pad(info.start.getMinutes())}`;
+                const endTime = info.allDay ? null : `${pad(info.end.getHours())}:${pad(info.end.getMinutes())}`;
                 this.plugin.openTaskDialog({
                     date,
                     endDate: endDate !== date ? endDate : null,
                     time,
+                    endTime,
                     projectId: this.projectId,
                     source: "calendar",
                     onSaved: () => this.scheduleRefetch(),

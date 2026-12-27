@@ -33,6 +33,7 @@ export interface TaskDialogOptions {
     anytime?: boolean;
     endDate?: string | null;
     time?: string | null;
+    endTime?: string | null;
     status?: TaskStatus;
     projectId?: string | null;
     /** 从日历/看板直接新建时，保存后自动插入项目关联文档 */
@@ -89,7 +90,7 @@ export class TaskDialog {
             date: occurrenceDate || (task ? task.startDate || "" : this.options.date === undefined ? todayStr() : this.options.date || ""),
             endDate: task?.endDate || this.options.endDate || "",
             time: occurrenceView?.startTime || this.options.time || "",
-            endTime: occurrenceView?.endTime || "",
+            endTime: occurrenceView?.endTime || this.options.endTime || "",
             reminderOffset: task?.reminderOffset ?? 0,
             projectId: task?.projectId || this.options.projectId || "",
             priority: task?.priority || "none",

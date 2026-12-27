@@ -6,19 +6,18 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.29
+## What's new in 0.3.30
 
-- **Fixed task not moving after changing project** — when a task is changed to another project, its block in the old project document now moves to the matching date in the target project document. Its subtask list and conclusion callout are kept, and the task's document ID is updated too.
+- **Fixed the default end date when creating a task from Week view** — dragging a time range no longer sets the end date to the day before the start. When the range ends on the same day, the end date is left empty and the selected end time is prefilled.
 
 <details>
-<summary>0.3.28 and earlier</summary>
+<summary>0.3.29 and earlier</summary>
 
-- Document tasks now use task list items; completed tasks show `- [x]`, so their state is visible directly in the document.
-- Added “Convert to task list and collect following callouts” to keep a paragraph task and its conclusion callout together.
-- H5/H6 task status badges show To do, Doing, Done and Abandoned.
-- Removed the Subtask parent style setting; adding subtasks now consistently uses the task-list structure.
-- Fixed Week-view time resizing, page refresh when moving task list items, the block not found toast and @mention titles showing block IDs.
-- Added custom filters and pinned tasks; fixed document subtask sync, list title/hierarchy and accidental deletion during conversion.
+- Fixed tasks not moving to the new project's document after changing project; subtask lists and callout notes are kept.
+- Document tasks now use task list items and show `- [x]` when completed.
+- Added “Convert to task list and collect following callouts” and H5/H6 task status badges.
+- Removed the Subtask parent style setting; fixed Week-view time resizing, page refresh when moving task list items, the block not found toast and @mention titles showing block IDs.
+- Added custom filters and pinned tasks; fixed document subtask sync, list title/hierarchy, and accidental deletion on conversion.
 
 </details>
 
