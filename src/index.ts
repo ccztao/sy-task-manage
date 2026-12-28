@@ -112,12 +112,34 @@ export default class STMPlugin extends Plugin {
     private mobileViewDialog: Dialog | null = null;
 
 
+    private dataReload: Promise<void> | null = null;
+    private dataReloadAgain = false;
+
     /**
-     * 实现 onDataChanged 后，SiYuan 不会在每次 saveData 后重载整个插件。
-     * 事项数据由本插件自己维护，无需整插件重启；避免保存新事项后页面进入刷新循环。
+     * 其他前端实例（例如网页版与桌面端同时打开）通过文件接口写入插件数据，或跨设备同步合并数据后，
+     * 思源会通知当前实例。必须重新读取 Store：否则当前窗口仍持有旧数组，下一次保存会用整份旧数据
+     * 覆盖掉其他窗口刚建立的任务——文档块还在，日历里却消失了。只重读数据并刷新视图，不重载插件。
      */
-    onDataChanged(): void {
-        // 本插件的 tasks.json 等数据变更均由当前实例自己写入，不需要额外处理。
+    onDataChanged(): Promise<void> {
+        if (!this.store) return Promise.resolve();
+        if (this.dataReload) {
+            this.dataReloadAgain = true;
+            return this.dataReload;
+        }
+        this.dataReload = (async () => {
+            do {
+                this.dataReloadAgain = false;
+                try {
+                    const changed = await this.store.reloadFromStorage();
+                    if (changed) this.store.emit();
+                } catch (err) {
+                    console.warn("[stm] reload data after external change failed", err);
+                }
+            } while (this.dataReloadAgain);
+        })().finally(() => {
+            this.dataReload = null;
+        });
+        return this.dataReload;
     }
 
     async onload(): Promise<void> {

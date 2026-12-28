@@ -4,6 +4,7 @@ export interface StorageHost {
 }
 
 const SAVE_TIMEOUT = 15_000;
+const RELOAD_TIMEOUT = 4_000;
 
 function withTimeout<T>(p: Promise<T>, ms = SAVE_TIMEOUT): Promise<T> {
     return new Promise<T>((resolve, reject) => {
@@ -43,6 +44,33 @@ export class Persistence {
         } catch (err) {
             console.warn(`[stm] load ${file} failed`, err);
             return fallback;
+        }
+    }
+
+    /**
+     * 重新读取其他前端实例写入的数据。
+     * 文件缺失或读取失败时返回 null（loadData 失败可能兑现为旧缓存），调用方必须保留当前内存数据，
+     * 不能把空结果当成“用户清空了数据”。超时比生命周期钩子的 5 秒预算更短。
+     */
+    async reloadArray<T>(file: string, normalize: (raw: any) => T[]): Promise<T[] | null> {
+        try {
+            const raw = await withTimeout(this.host.loadData(file), RELOAD_TIMEOUT);
+            if (raw === "" || raw === undefined || raw === null) return null;
+            return normalize(raw);
+        } catch (err) {
+            console.warn(`[stm] reload ${file} failed`, err);
+            return null;
+        }
+    }
+
+    async reloadObject<T>(file: string, normalize: (raw: any) => T): Promise<T | null> {
+        try {
+            const raw = await withTimeout(this.host.loadData(file), RELOAD_TIMEOUT);
+            if (raw === "" || raw === undefined || raw === null) return null;
+            return normalize(raw);
+        } catch (err) {
+            console.warn(`[stm] reload ${file} failed`, err);
+            return null;
         }
     }
 

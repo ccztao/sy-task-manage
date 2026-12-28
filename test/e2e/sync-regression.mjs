@@ -192,6 +192,83 @@ try {
     });
     assert.equal(samePlugin, true, "保存事项后插件实例不应被重载");
     console.log("PASS 保存事项不会重载插件实例");
+
+    // 6. 两个前端实例（例如桌面端与网页版）共享插件数据：一端保存后另一端必须重新读取，
+    //    否则另一端会用保存前的旧数组整份覆盖，造成“文档还在、日历里任务消失”
+    const secondContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const secondPage = await secondContext.newPage();
+    const multiTitles = ["E2E-多前端-A", "E2E-多前端-B"];
+    const cleanupMulti = async () => {
+        for (const target of [secondPage, page]) {
+            await target.evaluate(async titles => {
+                const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+                if (!pl) return;
+                for (const t of pl.store.tasks.filter(t => titles.includes(t.title))) pl.store.deleteTask(t.id);
+                await pl.store.flush();
+            }, multiTitles);
+        }
+    };
+    try {
+        await secondPage.goto(base, { waitUntil: "domcontentloaded" });
+        await wait(1500);
+        const secondPassword = await secondPage.$("input[type=password]");
+        if (secondPassword && authCode) {
+            await secondPassword.fill(authCode);
+            await secondPage.locator("button:visible").first().click();
+        }
+        await secondPage.waitForFunction(() => !!window.siyuan, { timeout: 20000 });
+        await wait(3000);
+        await cleanupMulti();
+        await wait(800);
+
+        const firstId = await pluginEval(async title => {
+            const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+            const task = pl.store.createTask({ title, startDate: "2026-12-30" });
+            await pl.store.flush();
+            return task.id;
+        }, multiTitles[0]);
+        cleanupTaskIds.push(firstId);
+        let synced = false;
+        for (let i = 0; i < 50; i++) {
+            synced = await secondPage.evaluate(title => {
+                const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+                return pl?.store.tasks.some(t => t.title === title) === true;
+            }, multiTitles[0]);
+            if (synced) break;
+            await wait(100);
+        }
+        assert.equal(synced, true, "另一前端保存的任务应自动出现在本端事项数据中");
+
+        const secondId = await secondPage.evaluate(async title => {
+            const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+            const task = pl.store.createTask({ title, startDate: "2026-12-31" });
+            await pl.store.flush();
+            return task.id;
+        }, multiTitles[1]);
+        cleanupTaskIds.push(secondId);
+        let both = false;
+        for (let i = 0; i < 50; i++) {
+            both = await pluginEval(titles => {
+                const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+                return titles.every(title => pl.store.tasks.some(t => t.title === title));
+            }, multiTitles);
+            if (both) break;
+            await wait(100);
+        }
+        assert.equal(both, true, "另一前端不得用旧数组覆盖刚保存的任务");
+        const diskTitles = JSON.parse(fs.readFileSync(path.join(os.homedir(), "SiYuan/data/storage/petal/sy-task-manage/tasks.json"), "utf8")).map(t => t.title);
+        assert.equal(multiTitles.every(title => diskTitles.includes(title)), true, "两个前端的任务都应写入磁盘");
+        const stillSamePlugin = await pluginEval(() => {
+            const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+            return window.__stmE2EPlugin === pl;
+        });
+        assert.equal(stillSamePlugin, true, "数据重载不应重载插件实例");
+        console.log("PASS 两个前端实例的数据变更自动同步且不互相覆盖");
+    } finally {
+        await cleanupMulti().catch(() => undefined);
+        await wait(500);
+        await secondContext.close();
+    }
 } finally {
     try {
         if (cleanupTaskIds.length) {
@@ -204,7 +281,7 @@ try {
         }
         if (cleanupDocId) {
             await page.evaluate(async id => {
-                await fetch("/api/filetree/deleteDoc", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => undefined);
+                await fetch("/api/filetree/removeDocByID", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => undefined);
             }, cleanupDocId);
         }
     } finally {

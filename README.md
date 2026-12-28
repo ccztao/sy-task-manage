@@ -6,13 +6,14 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.30
+## What's new in 0.3.31
 
-- **Fixed the default end date when creating a task from Week view** — dragging a time range no longer sets the end date to the day before the start. When the range ends on the same day, the end date is left empty and the selected end time is prefilled.
+- **Fixed tasks disappearing when the desktop app and web version are used together** — when another window adds or edits a task, the current window now reloads the shared data and refreshes its views instead of overwriting the other window's new tasks with stale data. Unsaved changes in the current window are preserved.
 
 <details>
-<summary>0.3.29 and earlier</summary>
+<summary>0.3.30 and earlier</summary>
 
+- Fixed the default end date when creating a task from Week view — dragging a time range no longer sets the end date to the day before the start. When the range ends on the same day, the end date is left empty and the selected end time is prefilled.
 - Fixed tasks not moving to the new project's document after changing project; subtask lists and callout notes are kept.
 - Document tasks now use task list items and show `- [x]` when completed.
 - Added “Convert to task list and collect following callouts” and H5/H6 task status badges.

@@ -231,6 +231,14 @@ export class Store {
     private listeners = new Set<() => void>();
     private saveTimer: number | null = null;
     private dirty = { tasks: false, projects: false, checkins: false, settings: false };
+    /** 正在写入磁盘的类别：写入期间它们的内容还没有被其他前端看到，重载时需要保留本地改动 */
+    private saving = { tasks: false, projects: false, checkins: false, settings: false };
+    /** 本地已删除、但对应写入尚未完成的记录；重载时不能把它们从磁盘旧数据里恢复出来 */
+    private pendingDeleted = {
+        tasks: new Set<string>(),
+        projects: new Set<string>(),
+        checkins: new Set<string>(),
+    };
 
     constructor(host: StorageHost) {
         this.persistence = new Persistence(host);
@@ -249,6 +257,69 @@ export class Store {
         this.checkins = checkins.sort((a, b) => a.sort - b.sort);
         this.settings = settings;
         this.pruneNotified();
+    }
+
+    /**
+     * 其他前端实例（例如网页版）或跨设备同步写入了插件数据后，用磁盘内容替换当前 Store。
+     * 只读不写：没有待保存改动时不会因为重载产生新的 saveData；有待保存改动时按记录合并，
+     * 保留本地新增/修改/删除，避免通知到来时正好丢失用户刚做的操作。
+     */
+    async reloadFromStorage(): Promise<boolean> {
+        const [tasks, projects, checkins, settings] = await Promise.all([
+            this.persistence.reloadArray<Task>(TASKS_FILE, normalizeTasks),
+            this.persistence.reloadArray<Project>(PROJECTS_FILE, normalizeProjects),
+            this.persistence.reloadArray<Checkin>(CHECKINS_FILE, normalizeCheckins),
+            this.persistence.reloadObject<Settings>(SETTINGS_FILE, normalizeSettings),
+        ]);
+        let changed = false;
+        if (tasks) {
+            if (this.dirty.tasks || this.saving.tasks) {
+                this.tasks = this.mergePending(this.tasks, tasks, this.pendingDeleted.tasks);
+                // 合并结果必须再落盘，尤其是本次写入尚未包含对方新增的记录时
+                this.markDirty("tasks");
+            } else {
+                this.tasks = tasks;
+            }
+            this.rebuildChildrenIndex();
+            changed = true;
+        }
+        if (projects) {
+            const pending = this.dirty.projects || this.saving.projects;
+            const next = pending ? this.mergePending(this.projects, projects, this.pendingDeleted.projects) : projects;
+            if (pending) this.markDirty("projects");
+            this.projects = next.sort((a, b) => a.sort - b.sort);
+            changed = true;
+        }
+        if (checkins) {
+            const pending = this.dirty.checkins || this.saving.checkins;
+            const next = pending ? this.mergePending(this.checkins, checkins, this.pendingDeleted.checkins) : checkins;
+            if (pending) this.markDirty("checkins");
+            this.checkins = next.sort((a, b) => a.sort - b.sort);
+            changed = true;
+        }
+        if (settings) {
+            // 设置是单个对象，无法按记录合并；本地有未保存修改时以本地为准，否则接受磁盘版本
+            if (this.dirty.settings || this.saving.settings) this.markDirty("settings");
+            else this.settings = settings;
+            changed = true;
+        }
+        return changed;
+    }
+
+    /** 以磁盘记录为底，叠加本地未保存的新增和较新的修改，并保留本地删除 */
+    private mergePending<T extends { id: string; updatedAt?: number }>(
+        local: T[],
+        remote: T[],
+        deleted: Set<string>
+    ): T[] {
+        const merged = new Map<string, T>();
+        for (const item of remote) merged.set(item.id, item);
+        for (const item of local) {
+            const existing = merged.get(item.id);
+            if (!existing || (item.updatedAt || 0) >= (existing.updatedAt || 0)) merged.set(item.id, item);
+        }
+        for (const id of deleted) merged.delete(id);
+        return [...merged.values()];
     }
 
     onChange(fn: () => void): () => void {
@@ -375,6 +446,7 @@ export class Store {
 
     deleteCheckin(id: string): void {
         this.checkins = this.checkins.filter(c => c.id !== id);
+        this.pendingDeleted.checkins.add(id);
         this.markDirty("checkins");
         this.emit();
     }
@@ -454,6 +526,7 @@ export class Store {
         if (idx < 0) return undefined;
         const [removed] = this.tasks.splice(idx, 1);
         this.removeFromChildrenIndex(removed);
+        this.pendingDeleted.tasks.add(id);
         this.markDirty("tasks");
         this.emit();
         return removed;
@@ -592,6 +665,7 @@ export class Store {
     }
 
     deleteProject(id: string): void {
+        this.pendingDeleted.projects.add(id);
         this.projects = this.projects.filter(p => p.id !== id);
         for (const task of this.tasks) {
             if (task.projectId === id) task.projectId = null;
@@ -738,19 +812,47 @@ export class Store {
         if (this.dirty.tasks) {
             this.dirty.tasks = false;
             const payload = this.tasks.map(t => ({ ...t }));
-            await this.persistence.save(TASKS_FILE, payload);
+            const deleted = [...this.pendingDeleted.tasks];
+            this.saving.tasks = true;
+            try {
+                await this.persistence.save(TASKS_FILE, payload);
+            } finally {
+                this.saving.tasks = false;
+            }
+            for (const id of deleted) this.pendingDeleted.tasks.delete(id);
         }
         if (this.dirty.projects) {
             this.dirty.projects = false;
-            await this.persistence.save(PROJECTS_FILE, this.projects.map(p => ({ ...p })));
+            const payload = this.projects.map(p => ({ ...p }));
+            const deleted = [...this.pendingDeleted.projects];
+            this.saving.projects = true;
+            try {
+                await this.persistence.save(PROJECTS_FILE, payload);
+            } finally {
+                this.saving.projects = false;
+            }
+            for (const id of deleted) this.pendingDeleted.projects.delete(id);
         }
         if (this.dirty.checkins) {
             this.dirty.checkins = false;
-            await this.persistence.save(CHECKINS_FILE, this.checkins.map(c => ({ ...c })));
+            const payload = this.checkins.map(c => ({ ...c }));
+            const deleted = [...this.pendingDeleted.checkins];
+            this.saving.checkins = true;
+            try {
+                await this.persistence.save(CHECKINS_FILE, payload);
+            } finally {
+                this.saving.checkins = false;
+            }
+            for (const id of deleted) this.pendingDeleted.checkins.delete(id);
         }
         if (this.dirty.settings) {
             this.dirty.settings = false;
-            await this.persistence.save(SETTINGS_FILE, { ...this.settings });
+            this.saving.settings = true;
+            try {
+                await this.persistence.save(SETTINGS_FILE, { ...this.settings });
+            } finally {
+                this.saving.settings = false;
+            }
         }
     }
 
