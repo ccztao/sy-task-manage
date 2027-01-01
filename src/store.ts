@@ -1,18 +1,25 @@
 import type { Checkin, CustomFilter, Priority, Project, Settings, Task, TaskStatus } from "./types";
 import { DEFAULT_SETTINGS } from "./types";
-import { Persistence, type StorageHost } from "./storage";
+import { Persistence, type SaveResult, type StorageHost } from "./storage";
 import { toDateStr } from "./domain/date";
 import { toggleDone } from "./domain/tasks";
 import { expandOccurrences } from "./domain/repeat";
 import { categoryColor } from "./domain/projects";
 import { displayTitleFromMarkup } from "./domain/title";
 import { isTaskDialogCloseGuard } from "./ui/dialogCloseGuard";
+import { deletedToRecord, mergeVersionedRecords } from "./domain/merge";
 
 const TASKS_FILE = "tasks.json";
 const EMPTY_CHILDREN: Task[] = [];
 const PROJECTS_FILE = "projects.json";
 const SETTINGS_FILE = "settings.json";
 const CHECKINS_FILE = "checkins.json";
+const WRITE_SETTLE_MS = 15;
+const MAX_SAVE_CONFLICT_RETRIES = 5;
+
+function waitFor(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
 
 export interface NewTaskInput {
     title: string;
@@ -43,7 +50,8 @@ function uid(): string {
 }
 
 function normalizeTasks(raw: any): Task[] {
-    const list = Array.isArray(raw) ? raw : Array.isArray(raw?.tasks) ? raw.tasks : [];
+    const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray(raw.tasks) ? raw.tasks : null;
+    if (!list) throw new Error("invalid tasks data");
     return list
         .filter((t: any) => t && typeof t.id === "string" && typeof t.title === "string")
         .map((t: any) => ({
@@ -79,7 +87,8 @@ function normalizeTasks(raw: any): Task[] {
 }
 
 function normalizeProjects(raw: any): Project[] {
-    const list = Array.isArray(raw) ? raw : Array.isArray(raw?.projects) ? raw.projects : [];
+    const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray(raw.projects) ? raw.projects : null;
+    if (!list) throw new Error("invalid projects data");
     return list
         .filter((p: any) => p && typeof p.id === "string" && typeof p.name === "string")
         .map((p: any) => ({
@@ -100,7 +109,8 @@ function normalizeProjects(raw: any): Project[] {
 }
 
 function normalizeCheckins(raw: any): Checkin[] {
-    const list = Array.isArray(raw) ? raw : Array.isArray(raw?.checkins) ? raw.checkins : [];
+    const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" && Array.isArray(raw.checkins) ? raw.checkins : null;
+    if (!list) throw new Error("invalid checkins data");
     return list
         .filter((c: any) => c && typeof c.id === "string" && typeof c.title === "string")
         .map((c: any) => ({
@@ -181,7 +191,7 @@ function normalizeCustomFilters(raw: any): CustomFilter[] {
 
 function normalizeSettings(raw: any): Settings {
     const base = { ...DEFAULT_SETTINGS };
-    if (!raw || typeof raw !== "object") return base;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("invalid settings data");
     return {
         ...base,
         ...raw,
@@ -224,6 +234,9 @@ export class Store {
     projects: Project[] = [];
     /** parentId → 子任务列表；列表渲染和完成状态计算只读这个索引 */
     private childrenByParent = new Map<string, Task[]>();
+    private taskById = new Map<string, Task>();
+    private projectById = new Map<string, Project>();
+    private checkinById = new Map<string, Checkin>();
     checkins: Checkin[] = [];
     settings: Settings = { ...DEFAULT_SETTINGS };
 
@@ -231,31 +244,65 @@ export class Store {
     private listeners = new Set<() => void>();
     private saveTimer: number | null = null;
     private dirty = { tasks: false, projects: false, checkins: false, settings: false };
+    /** 每次 markDirty 递增；保存完成时据此判断保存期间是否又有新修改 */
+    private dirtyVersion = { tasks: 0, projects: 0, checkins: 0, settings: 0 };
     /** 正在写入磁盘的类别：写入期间它们的内容还没有被其他前端看到，重载时需要保留本地改动 */
     private saving = { tasks: false, projects: false, checkins: false, settings: false };
-    /** 本地已删除、但对应写入尚未完成的记录；重载时不能把它们从磁盘旧数据里恢复出来 */
-    private pendingDeleted = {
-        tasks: new Set<string>(),
-        projects: new Set<string>(),
-        checkins: new Set<string>(),
+    /** 持久删除标记：即使对应保存已成功也要保留，防止旧窗口或旧设备把记录重新带回来 */
+    private tombstones = {
+        tasks: new Map<string, number>(),
+        projects: new Map<string, number>(),
+        checkins: new Map<string, number>(),
     };
+    private revisions = { tasks: 0, projects: 0, checkins: 0, settings: 0 };
+    /** replace 导入/恢复期间，本窗口内容必须整份覆盖远端，不能把远端旧记录合并回来 */
+    private forceReplace = { tasks: false, projects: false, checkins: false };
+    private flushPromise: Promise<void> | null = null;
+    private flushAgain = false;
+    private disposed = false;
+    private retryTimer: number | null = null;
+    private retryDelay: number;
+    private readonly retryBaseMs: number;
+    private readonly retryMaxMs: number;
+    private saveError: string | null = null;
+    private saveErrorListeners = new Set<(error: string | null) => void>();
 
-    constructor(host: StorageHost) {
+    constructor(host: StorageHost, options: { retryBaseMs?: number; retryMaxMs?: number } = {}) {
         this.persistence = new Persistence(host);
+        this.retryBaseMs = Math.max(1, options.retryBaseMs ?? 1000);
+        this.retryMaxMs = Math.max(this.retryBaseMs, options.retryMaxMs ?? 30_000);
+        this.retryDelay = this.retryBaseMs;
     }
 
     async load(): Promise<void> {
         const [tasks, projects, checkins, settings] = await Promise.all([
-            this.persistence.loadArray<Task>(TASKS_FILE, normalizeTasks),
-            this.persistence.loadArray<Project>(PROJECTS_FILE, normalizeProjects),
-            this.persistence.loadArray<Checkin>(CHECKINS_FILE, normalizeCheckins),
-            this.persistence.loadObject<Settings>(SETTINGS_FILE, { ...DEFAULT_SETTINGS }, normalizeSettings),
+            this.persistence.loadCollection<Task>(TASKS_FILE, "tasks", normalizeTasks),
+            this.persistence.loadCollection<Project>(PROJECTS_FILE, "projects", normalizeProjects),
+            this.persistence.loadCollection<Checkin>(CHECKINS_FILE, "checkins", normalizeCheckins),
+            this.persistence.loadSettings<Settings>(SETTINGS_FILE, normalizeSettings),
         ]);
-        this.tasks = tasks;
+        const failures: string[] = [];
+        if (tasks.status === "error") failures.push(`${TASKS_FILE}: ${tasks.error}`);
+        if (projects.status === "error") failures.push(`${PROJECTS_FILE}: ${projects.error}`);
+        if (checkins.status === "error") failures.push(`${CHECKINS_FILE}: ${checkins.error}`);
+        if (settings.status === "error") failures.push(`${SETTINGS_FILE}: ${settings.error}`);
+        if (failures.length) {
+            // 读取失败必须中止加载：否则空数组会在下一次保存时覆盖磁盘上的真实数据
+            throw new Error(`load plugin data failed: ${failures.join("; ")}`);
+        }
+        this.tasks = tasks.status === "ok" ? tasks.data.items : [];
+        this.revisions.tasks = tasks.status === "ok" ? tasks.data.revision : 0;
+        this.tombstones.tasks = tasks.status === "ok" ? new Map(Object.entries(tasks.data.deleted)) : new Map();
         this.rebuildChildrenIndex();
-        this.projects = projects.sort((a, b) => a.sort - b.sort);
-        this.checkins = checkins.sort((a, b) => a.sort - b.sort);
-        this.settings = settings;
+        this.projects = projects.status === "ok" ? projects.data.items.sort((a, b) => a.sort - b.sort) : [];
+        this.revisions.projects = projects.status === "ok" ? projects.data.revision : 0;
+        this.tombstones.projects = projects.status === "ok" ? new Map(Object.entries(projects.data.deleted)) : new Map();
+        this.checkins = checkins.status === "ok" ? checkins.data.items.sort((a, b) => a.sort - b.sort) : [];
+        this.revisions.checkins = checkins.status === "ok" ? checkins.data.revision : 0;
+        this.tombstones.checkins = checkins.status === "ok" ? new Map(Object.entries(checkins.data.deleted)) : new Map();
+        this.settings = settings.status === "ok" ? settings.data.value : { ...DEFAULT_SETTINGS };
+        this.revisions.settings = settings.status === "ok" ? settings.data.revision : 0;
+        this.rebuildLookupIndexes();
         this.pruneNotified();
     }
 
@@ -266,60 +313,96 @@ export class Store {
      */
     async reloadFromStorage(): Promise<boolean> {
         const [tasks, projects, checkins, settings] = await Promise.all([
-            this.persistence.reloadArray<Task>(TASKS_FILE, normalizeTasks),
-            this.persistence.reloadArray<Project>(PROJECTS_FILE, normalizeProjects),
-            this.persistence.reloadArray<Checkin>(CHECKINS_FILE, normalizeCheckins),
-            this.persistence.reloadObject<Settings>(SETTINGS_FILE, normalizeSettings),
+            this.persistence.reloadCollection<Task>(TASKS_FILE, "tasks", normalizeTasks),
+            this.persistence.reloadCollection<Project>(PROJECTS_FILE, "projects", normalizeProjects),
+            this.persistence.reloadCollection<Checkin>(CHECKINS_FILE, "checkins", normalizeCheckins),
+            this.persistence.reloadSettings<Settings>(SETTINGS_FILE, normalizeSettings),
         ]);
         let changed = false;
-        if (tasks) {
-            if (this.dirty.tasks || this.saving.tasks) {
-                this.tasks = this.mergePending(this.tasks, tasks, this.pendingDeleted.tasks);
-                // 合并结果必须再落盘，尤其是本次写入尚未包含对方新增的记录时
+        if (tasks.status === "ok") {
+            const remote = tasks.data;
+            if (this.forceReplace.tasks) {
+                this.revisions.tasks = Math.max(this.revisions.tasks, remote.revision);
                 this.markDirty("tasks");
             } else {
-                this.tasks = tasks;
+                // 始终合并而不是直接替换：即使某个窗口的一次保存被覆盖，本窗口仍保留自己刚写的记录，
+                // 下一次合并会把它恢复并再次落盘；远端删除由持久 tombstone 压过本地的旧副本。
+                const merged = this.mergeCollection(this.tasks, this.tombstones.tasks, remote.items, remote.deleted);
+                const localDiffers = JSON.stringify(merged.items) !== JSON.stringify(remote.items)
+                    || !this.sameDeleted(merged.deleted, remote.deleted);
+                this.applyCollectionState("tasks", merged.items, merged.deleted);
+                this.revisions.tasks = Math.max(this.revisions.tasks, remote.revision);
+                if (localDiffers) this.markDirty("tasks");
             }
-            this.rebuildChildrenIndex();
             changed = true;
+        } else if (tasks.status === "error") {
+            console.warn("[stm] reload tasks failed:", tasks.error);
         }
-        if (projects) {
-            const pending = this.dirty.projects || this.saving.projects;
-            const next = pending ? this.mergePending(this.projects, projects, this.pendingDeleted.projects) : projects;
-            if (pending) this.markDirty("projects");
-            this.projects = next.sort((a, b) => a.sort - b.sort);
+        if (projects.status === "ok") {
+            const remote = projects.data;
+            if (this.forceReplace.projects) {
+                this.revisions.projects = Math.max(this.revisions.projects, remote.revision);
+                this.markDirty("projects");
+            } else {
+                const merged = this.mergeCollection(this.projects, this.tombstones.projects, remote.items, remote.deleted);
+                const localDiffers = JSON.stringify(merged.items) !== JSON.stringify(remote.items)
+                    || !this.sameDeleted(merged.deleted, remote.deleted);
+                this.applyCollectionState("projects", merged.items, merged.deleted);
+                this.revisions.projects = Math.max(this.revisions.projects, remote.revision);
+                if (localDiffers) this.markDirty("projects");
+            }
             changed = true;
+        } else if (projects.status === "error") {
+            console.warn("[stm] reload projects failed:", projects.error);
         }
-        if (checkins) {
-            const pending = this.dirty.checkins || this.saving.checkins;
-            const next = pending ? this.mergePending(this.checkins, checkins, this.pendingDeleted.checkins) : checkins;
-            if (pending) this.markDirty("checkins");
-            this.checkins = next.sort((a, b) => a.sort - b.sort);
+        if (checkins.status === "ok") {
+            const remote = checkins.data;
+            if (this.forceReplace.checkins) {
+                this.revisions.checkins = Math.max(this.revisions.checkins, remote.revision);
+                this.markDirty("checkins");
+            } else {
+                const merged = this.mergeCollection(this.checkins, this.tombstones.checkins, remote.items, remote.deleted);
+                const localDiffers = JSON.stringify(merged.items) !== JSON.stringify(remote.items)
+                    || !this.sameDeleted(merged.deleted, remote.deleted);
+                this.applyCollectionState("checkins", merged.items, merged.deleted);
+                this.revisions.checkins = Math.max(this.revisions.checkins, remote.revision);
+                if (localDiffers) this.markDirty("checkins");
+            }
             changed = true;
+        } else if (checkins.status === "error") {
+            console.warn("[stm] reload checkins failed:", checkins.error);
         }
-        if (settings) {
+        if (settings.status === "ok") {
             // 设置是单个对象，无法按记录合并；本地有未保存修改时以本地为准，否则接受磁盘版本
             if (this.dirty.settings || this.saving.settings) this.markDirty("settings");
-            else this.settings = settings;
+            else {
+                this.settings = settings.data.value;
+                this.revisions.settings = settings.data.revision;
+            }
             changed = true;
+        } else if (settings.status === "error") {
+            console.warn("[stm] reload settings failed:", settings.error);
         }
         return changed;
     }
 
-    /** 以磁盘记录为底，叠加本地未保存的新增和较新的修改，并保留本地删除 */
-    private mergePending<T extends { id: string; updatedAt?: number }>(
-        local: T[],
-        remote: T[],
-        deleted: Set<string>
-    ): T[] {
-        const merged = new Map<string, T>();
-        for (const item of remote) merged.set(item.id, item);
-        for (const item of local) {
-            const existing = merged.get(item.id);
-            if (!existing || (item.updatedAt || 0) >= (existing.updatedAt || 0)) merged.set(item.id, item);
-        }
-        for (const id of deleted) merged.delete(id);
-        return [...merged.values()];
+    private sameDeleted(local: Map<string, number>, remote: Record<string, number>): boolean {
+        const left = [...local.entries()].sort(([a], [b]) => a.localeCompare(b));
+        const right = Object.entries(remote).sort(([a], [b]) => a.localeCompare(b));
+        return JSON.stringify(left) === JSON.stringify(right);
+    }
+
+    /**
+     * 按记录做确定性合并：比较 updatedAt，时间相同时用序列化内容打破平局；
+     * 删除标记与记录冲突时删除优先（时间相同也视为删除生效），保证多个窗口最终得到相同结果。
+     */
+    private mergeCollection<T extends { id: string; updatedAt?: number }>(
+        localItems: T[],
+        localDeleted: Map<string, number>,
+        remoteItems: T[],
+        remoteDeleted: Record<string, number>,
+    ): { items: T[]; deleted: Map<string, number> } {
+        return mergeVersionedRecords(localItems, localDeleted, remoteItems, remoteDeleted);
     }
 
     onChange(fn: () => void): () => void {
@@ -337,12 +420,38 @@ export class Store {
         }
     }
 
+    /** 保存错误变化通知；error 为 null 表示已恢复成功 */
+    onSaveError(listener: (error: string | null) => void): () => void {
+        this.saveErrorListeners.add(listener);
+        return () => this.saveErrorListeners.delete(listener);
+    }
+
+    get lastSaveError(): string | null {
+        return this.saveError;
+    }
+
+    get pendingChanges(): boolean {
+        return this.dirty.tasks || this.dirty.projects || this.dirty.checkins || this.dirty.settings;
+    }
+
+    private setSaveError(error: string | null): void {
+        if (this.saveError === error) return;
+        this.saveError = error;
+        for (const listener of this.saveErrorListeners) {
+            try {
+                listener(error);
+            } catch (err) {
+                console.error("[stm] save error listener failed", err);
+            }
+        }
+    }
+
     getProject(id: string | null): Project | undefined {
-        return id ? this.projects.find(p => p.id === id) : undefined;
+        return id ? this.projectById.get(id) : undefined;
     }
 
     getTask(id: string): Task | undefined {
-        return this.tasks.find(t => t.id === id);
+        return this.taskById.get(id);
     }
 
     /** 子任务索引：取代每次渲染时全量扫描 tasks */
@@ -359,6 +468,12 @@ export class Store {
             else map.set(task.parentId, [task]);
         }
         this.childrenByParent = map;
+    }
+
+    private rebuildLookupIndexes(): void {
+        this.taskById = new Map(this.tasks.map(task => [task.id, task]));
+        this.projectById = new Map(this.projects.map(project => [project.id, project]));
+        this.checkinById = new Map(this.checkins.map(checkin => [checkin.id, checkin]));
     }
 
     private addToChildrenIndex(task: Task): void {
@@ -395,7 +510,7 @@ export class Store {
     }
 
     getCheckin(id: string): Checkin | undefined {
-        return this.checkins.find(c => c.id === id);
+        return this.checkinById.get(id);
     }
 
     createCheckin(input: { title: string; note?: string; blockId?: string | null; docId?: string | null; target?: number; unit?: string; frequency?: Checkin["frequency"]; interval?: number; startDate?: string | null; endDate?: string | null; color?: string }): Checkin {
@@ -421,6 +536,7 @@ export class Store {
             updatedAt: now,
         };
         this.checkins.push(checkin);
+        this.checkinById.set(checkin.id, checkin);
         this.markDirty("checkins");
         this.emit();
         return checkin;
@@ -431,6 +547,7 @@ export class Store {
         if (idx < 0) return undefined;
         const next = { ...this.checkins[idx], ...patch, id, updatedAt: Date.now() };
         this.checkins[idx] = next;
+        this.checkinById.set(id, next);
         this.markDirty("checkins");
         this.emit();
         return next;
@@ -445,8 +562,9 @@ export class Store {
     }
 
     deleteCheckin(id: string): void {
+        this.tombstones.checkins.set(id, Date.now());
         this.checkins = this.checkins.filter(c => c.id !== id);
-        this.pendingDeleted.checkins.add(id);
+        this.checkinById.delete(id);
         this.markDirty("checkins");
         this.emit();
     }
@@ -504,6 +622,7 @@ export class Store {
         };
         this.tasks.push(task);
         this.addToChildrenIndex(task);
+        this.taskById.set(task.id, task);
         this.markDirty("tasks");
         this.emit();
         return task;
@@ -516,6 +635,7 @@ export class Store {
         const next = { ...previous, ...patch, id, updatedAt: Date.now() };
         this.tasks[idx] = next;
         this.replaceTaskInChildrenIndex(previous, next);
+        this.taskById.set(id, next);
         this.markDirty("tasks");
         this.emit();
         return next;
@@ -526,7 +646,8 @@ export class Store {
         if (idx < 0) return undefined;
         const [removed] = this.tasks.splice(idx, 1);
         this.removeFromChildrenIndex(removed);
-        this.pendingDeleted.tasks.add(id);
+        this.taskById.delete(id);
+        this.tombstones.tasks.set(id, Date.now());
         this.markDirty("tasks");
         this.emit();
         return removed;
@@ -544,6 +665,7 @@ export class Store {
         };
         this.tasks[idx] = next;
         this.replaceTaskInChildrenIndex(previous, next);
+        this.taskById.set(id, next);
         this.markDirty("tasks");
         this.emit();
         return next;
@@ -567,6 +689,7 @@ export class Store {
         const next: Task = { ...previous, instances, updatedAt: Date.now() };
         this.tasks[idx] = next;
         this.replaceTaskInChildrenIndex(previous, next);
+        this.taskById.set(id, next);
         this.markDirty("tasks");
         this.emit();
         return next;
@@ -592,6 +715,7 @@ export class Store {
         const next: Task = { ...previous, instances, extraOccurrences: [...extras], updatedAt: Date.now() };
         this.tasks[idx] = next;
         this.replaceTaskInChildrenIndex(previous, next);
+        this.taskById.set(id, next);
         this.markDirty("tasks");
         this.emit();
         return next;
@@ -605,6 +729,7 @@ export class Store {
         const previous = this.tasks[idx];
         this.tasks[idx] = next;
         this.replaceTaskInChildrenIndex(previous, next);
+        this.taskById.set(id, next);
         this.markDirty("tasks");
         this.emit();
         return next;
@@ -648,6 +773,7 @@ export class Store {
         };
         this.ensureCategory(project.category);
         this.projects.push(project);
+        this.projectById.set(project.id, project);
         this.markDirty("projects");
         this.emit();
         return project;
@@ -659,16 +785,22 @@ export class Store {
         const next = { ...this.projects[idx], ...patch, id, updatedAt: Date.now() };
         if (next.category) this.ensureCategory(next.category);
         this.projects[idx] = next;
+        this.projectById.set(id, next);
         this.markDirty("projects");
         this.emit();
         return next;
     }
 
     deleteProject(id: string): void {
-        this.pendingDeleted.projects.add(id);
+        this.tombstones.projects.set(id, Date.now());
         this.projects = this.projects.filter(p => p.id !== id);
+        this.projectById.delete(id);
         for (const task of this.tasks) {
-            if (task.projectId === id) task.projectId = null;
+            if (task.projectId === id) {
+                task.projectId = null;
+                // 解除关联也是一次记录级修改，必须让合并逻辑能看出本地版本更新
+                task.updatedAt = Date.now();
+            }
         }
         this.markDirty("projects");
         this.markDirty("tasks");
@@ -722,7 +854,10 @@ export class Store {
         }
         if (oldName && oldName !== nextName) {
             for (const project of this.projects) {
-                if ((project.category || "") === oldName) project.category = nextName;
+                if ((project.category || "") === oldName) {
+                    project.category = nextName;
+                    project.updatedAt = Date.now();
+                }
             }
             this.markDirty("projects");
         }
@@ -739,7 +874,10 @@ export class Store {
             categories: (this.settings.categories || []).filter(c => c.name !== key).map((c, i) => ({ ...c, sort: i + 1 })),
         };
         for (const project of this.projects) {
-            if ((project.category || "") === key) project.category = "";
+            if ((project.category || "") === key) {
+                project.category = "";
+                project.updatedAt = Date.now();
+            }
         }
         this.markDirty("settings");
         this.markDirty("projects");
@@ -796,7 +934,9 @@ export class Store {
     }
 
     private markDirty(kind: "tasks" | "projects" | "checkins" | "settings"): void {
+        if (this.disposed) return;
         this.dirty[kind] = true;
+        this.dirtyVersion[kind]++;
         if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
         this.saveTimer = window.setTimeout(() => {
             this.saveTimer = null;
@@ -804,56 +944,231 @@ export class Store {
         }, 350);
     }
 
+    private hasDirty(): boolean {
+        return this.dirty.tasks || this.dirty.projects || this.dirty.checkins || this.dirty.settings;
+    }
+
+    /**
+     * 同一实例只允许一个保存流程在跑：保存期间的新请求合并到下一轮。
+     * dirty 和删除标记只在对应写入成功后清除；保存期间的新修改通过 dirtyVersion 识别并继续保存。
+     */
     async flush(): Promise<void> {
+        if (this.disposed) return;
+        if (this.flushPromise) {
+            this.flushAgain = true;
+            return this.flushPromise;
+        }
         if (this.saveTimer !== null) {
             window.clearTimeout(this.saveTimer);
             this.saveTimer = null;
         }
-        if (this.dirty.tasks) {
-            this.dirty.tasks = false;
-            const payload = this.tasks.map(t => ({ ...t }));
-            const deleted = [...this.pendingDeleted.tasks];
-            this.saving.tasks = true;
-            try {
-                await this.persistence.save(TASKS_FILE, payload);
-            } finally {
-                this.saving.tasks = false;
-            }
-            for (const id of deleted) this.pendingDeleted.tasks.delete(id);
+        if (this.retryTimer !== null) {
+            window.clearTimeout(this.retryTimer);
+            this.retryTimer = null;
         }
-        if (this.dirty.projects) {
-            this.dirty.projects = false;
-            const payload = this.projects.map(p => ({ ...p }));
-            const deleted = [...this.pendingDeleted.projects];
-            this.saving.projects = true;
-            try {
-                await this.persistence.save(PROJECTS_FILE, payload);
-            } finally {
-                this.saving.projects = false;
+        this.flushPromise = (async () => {
+            let ok = true;
+            do {
+                this.flushAgain = false;
+                ok = await this.flushOnce();
+            } while (ok && (this.flushAgain || this.hasDirty()));
+            if (ok && !this.hasDirty()) {
+                this.retryDelay = this.retryBaseMs;
+                this.setSaveError(null);
+            } else {
+                this.scheduleRetry();
             }
-            for (const id of deleted) this.pendingDeleted.projects.delete(id);
+        })().catch(err => {
+            console.error("[stm] flush failed unexpectedly", err);
+            this.setSaveError(err instanceof Error ? err.message : String(err || "save failed"));
+            this.scheduleRetry();
+        }).finally(() => {
+            this.flushPromise = null;
+        });
+        return this.flushPromise;
+    }
+
+    private async flushOnce(): Promise<boolean> {
+        for (const kind of ["tasks", "projects", "checkins", "settings"] as const) {
+            if (!this.dirty[kind]) continue;
+            if (!(await this.saveKind(kind))) return false;
         }
-        if (this.dirty.checkins) {
-            this.dirty.checkins = false;
-            const payload = this.checkins.map(c => ({ ...c }));
-            const deleted = [...this.pendingDeleted.checkins];
-            this.saving.checkins = true;
-            try {
-                await this.persistence.save(CHECKINS_FILE, payload);
-            } finally {
-                this.saving.checkins = false;
+        return true;
+    }
+
+    private async saveKind(kind: "tasks" | "projects" | "checkins" | "settings"): Promise<boolean> {
+        if (kind === "settings") return this.saveSettings();
+        return this.saveCollection(kind);
+    }
+
+    private applyCollectionState(kind: "tasks" | "projects" | "checkins", items: any[], deleted: Map<string, number>): void {
+        if (kind === "tasks") {
+            this.tasks = items as Task[];
+            this.rebuildChildrenIndex();
+        } else if (kind === "projects") {
+            this.projects = (items as Project[]).sort((a, b) => a.sort - b.sort);
+        } else {
+            this.checkins = (items as Checkin[]).sort((a, b) => a.sort - b.sort);
+        }
+        this.tombstones[kind] = deleted;
+        this.rebuildLookupIndexes();
+    }
+
+    /**
+     * 保存前重新读取磁盘并按记录合并，写入后回读确认 writeId。
+     * 若期间被其他窗口覆盖，则带着当前内存数据再次合并并重试；删除标记随文件一起持久化。
+     */
+    private async saveCollection(kind: "tasks" | "projects" | "checkins"): Promise<boolean> {
+        const file = kind === "tasks" ? TASKS_FILE
+            : kind === "projects" ? PROJECTS_FILE
+                : CHECKINS_FILE;
+        const normalize = kind === "tasks" ? normalizeTasks
+            : kind === "projects" ? normalizeProjects
+                : normalizeCheckins;
+        for (let attempt = 0; attempt < MAX_SAVE_CONFLICT_RETRIES; attempt++) {
+            const version = this.dirtyVersion[kind];
+            const remoteRes = await this.persistence.loadCollection<any>(file, kind, normalize as any);
+            if (remoteRes.status === "error") {
+                this.setSaveError(remoteRes.error || `read ${file} failed`);
+                return false;
             }
-            for (const id of deleted) this.pendingDeleted.checkins.delete(id);
-        }
-        if (this.dirty.settings) {
-            this.dirty.settings = false;
-            this.saving.settings = true;
+            const remote = remoteRes.status === "ok"
+                ? remoteRes.data
+                : { items: [], revision: 0, deleted: {} };
+            const localItems: any[] = kind === "tasks" ? this.tasks
+                : kind === "projects" ? this.projects
+                    : this.checkins;
+            const beforeSignature = JSON.stringify(localItems);
+            const localDeleted = new Map(this.tombstones[kind]);
+            const merged = this.forceReplace[kind]
+                ? { items: localItems, deleted: localDeleted }
+                : this.mergeCollection<any>(localItems, localDeleted, remote.items, remote.deleted);
+            const revision = Math.max(remote.revision, this.revisions[kind]) + 1;
+            const writeId = uid();
+            const payload: any = {
+                schema: 2,
+                revision,
+                updatedAt: Date.now(),
+                writeId,
+                deleted: deletedToRecord(merged.deleted),
+            };
+            payload[kind] = merged.items;
+            this.applyCollectionState(kind, merged.items, merged.deleted);
+            this.revisions[kind] = revision;
+            this.saving[kind] = true;
+            let saved: SaveResult;
             try {
-                await this.persistence.save(SETTINGS_FILE, { ...this.settings });
+                saved = await this.persistence.save(file, payload);
             } finally {
-                this.saving.settings = false;
+                this.saving[kind] = false;
             }
+            if (!saved.ok) {
+                this.setSaveError(saved.error || "save failed");
+                return false;
+            }
+            if (!this.persistence.canVerify) {
+                if (JSON.stringify(merged.items) !== beforeSignature) this.emit();
+                if (this.dirtyVersion[kind] === version) {
+                    this.dirty[kind] = false;
+                    this.forceReplace[kind] = false;
+                }
+                return true;
+            }
+            // 给同时写入的其他窗口一点落盘时间，再回读确认
+            await waitFor(WRITE_SETTLE_MS);
+            const check = await this.persistence.reloadCollection<any>(file, kind, normalize as any);
+            if (check.status === "error") {
+                this.setSaveError(check.error || "verify save failed");
+                return false;
+            }
+            if (check.status !== "ok" || check.data.writeId !== writeId) {
+                if (check.status === "ok") this.revisions[kind] = Math.max(this.revisions[kind], check.data.revision);
+                continue;
+            }
+            this.revisions[kind] = check.data.revision;
+            if (JSON.stringify(merged.items) !== beforeSignature) this.emit();
+            if (this.dirtyVersion[kind] === version) {
+                this.dirty[kind] = false;
+                this.forceReplace[kind] = false;
+            }
+            return true;
         }
+        this.setSaveError("save conflict: too many retries");
+        return false;
+    }
+
+    private async saveSettings(): Promise<boolean> {
+        const kind = "settings";
+        for (let attempt = 0; attempt < MAX_SAVE_CONFLICT_RETRIES; attempt++) {
+            const version = this.dirtyVersion[kind];
+            const remoteRes = await this.persistence.loadSettings<Settings>(SETTINGS_FILE, normalizeSettings);
+            if (remoteRes.status === "error") {
+                this.setSaveError(remoteRes.error || "read settings failed");
+                return false;
+            }
+            const remoteRevision = remoteRes.status === "ok" ? remoteRes.data.revision : 0;
+            const revision = Math.max(remoteRevision, this.revisions[kind]) + 1;
+            const writeId = uid();
+            const payload = {
+                ...this.settings,
+                __stmMeta: { schema: 2, revision, updatedAt: Date.now(), writeId },
+            };
+            this.revisions[kind] = revision;
+            this.saving[kind] = true;
+            let saved: SaveResult;
+            try {
+                saved = await this.persistence.save(SETTINGS_FILE, payload);
+            } finally {
+                this.saving[kind] = false;
+            }
+            if (!saved.ok) {
+                this.setSaveError(saved.error || "save failed");
+                return false;
+            }
+            if (!this.persistence.canVerify) {
+                if (this.dirtyVersion[kind] === version) this.dirty[kind] = false;
+                return true;
+            }
+            await waitFor(WRITE_SETTLE_MS);
+            const check = await this.persistence.reloadSettings<Settings>(SETTINGS_FILE, normalizeSettings);
+            if (check.status === "error") {
+                this.setSaveError(check.error || "verify save failed");
+                return false;
+            }
+            if (check.status !== "ok" || check.data.writeId !== writeId) {
+                if (check.status === "ok") this.revisions[kind] = Math.max(this.revisions[kind], check.data.revision);
+                continue;
+            }
+            this.revisions[kind] = check.data.revision;
+            if (this.dirtyVersion[kind] === version) this.dirty[kind] = false;
+            return true;
+        }
+        this.setSaveError("save conflict: too many retries");
+        return false;
+    }
+
+    private scheduleRetry(): void {
+        if (this.disposed || this.retryTimer !== null) return;
+        const delay = this.retryDelay;
+        this.retryDelay = Math.min(this.retryDelay * 2, this.retryMaxMs);
+        this.retryTimer = window.setTimeout(() => {
+            this.retryTimer = null;
+            void this.flush();
+        }, delay);
+    }
+
+    /** 停止定时器并禁止后续自动保存；插件卸载时在最后一次 flush 之后调用 */
+    dispose(): void {
+        this.disposed = true;
+        if (this.saveTimer !== null) {
+            window.clearTimeout(this.saveTimer);
+            this.saveTimer = null;
+        }
+        if (this.retryTimer !== null) {
+            window.clearTimeout(this.retryTimer);
+            this.retryTimer = null;
+        }
+        this.saveErrorListeners.clear();
     }
 
     /** 从旧「任务笔记管理」插件的 reminder.json / project.json / categories.json 合并导入 */
@@ -933,10 +1248,19 @@ export class Store {
         const hasProjects = Array.isArray(raw.projects);
         const hasCheckins = Array.isArray(raw.checkins);
         if (!hasTasks && !hasProjects && !hasCheckins) throw new Error("no tasks, projects or checkins");
-        const tasks = hasTasks ? normalizeTasks(raw) : [];
-        const projects = hasProjects ? normalizeProjects(raw) : [];
-        const checkins = hasCheckins ? normalizeCheckins({ checkins: raw.checkins }) : [];
+        const importedAt = Date.now();
+        const stamp = <T extends { updatedAt?: number }>(items: T[]): T[] =>
+            items.map(item => ({ ...item, updatedAt: importedAt }));
+        const tasks = hasTasks ? stamp(normalizeTasks(raw)) : [];
+        const projects = hasProjects ? stamp(normalizeProjects(raw)) : [];
+        const checkins = hasCheckins ? stamp(normalizeCheckins({ checkins: raw.checkins })) : [];
+        if (hasTasks) this.trackImported("tasks", this.tasks.map(t => t.id), tasks.map(t => t.id), mode === "replace");
+        if (hasProjects) this.trackImported("projects", this.projects.map(p => p.id), projects.map(p => p.id), mode === "replace");
+        if (hasCheckins) this.trackImported("checkins", this.checkins.map(c => c.id), checkins.map(c => c.id), mode === "replace");
         if (mode === "replace") {
+            if (hasTasks) this.forceReplace.tasks = true;
+            if (hasProjects) this.forceReplace.projects = true;
+            if (hasCheckins) this.forceReplace.checkins = true;
             if (hasTasks) this.tasks = tasks;
             if (hasProjects) this.projects = projects;
             if (hasCheckins) this.checkins = checkins;
@@ -957,6 +1281,7 @@ export class Store {
                 this.checkins = [...map.values()];
             }
         }
+        this.rebuildLookupIndexes();
         if (hasTasks) this.rebuildChildrenIndex();
         if (raw.settings && typeof raw.settings === "object") {
             this.settings =
@@ -970,6 +1295,21 @@ export class Store {
         this.markDirty("settings");
         this.emit();
         return { tasks: tasks.length, projects: projects.length, checkins: checkins.length };
+    }
+
+    /**
+     * 导入记录的删除标记：replace 时被移除的旧 id 必须留下墓碑，避免保存期间的合并把旧记录复活；
+     * 导入中重新出现的 id 则撤销本地旧墓碑。
+     */
+    private trackImported(kind: "tasks" | "projects" | "checkins", previousIds: string[], nextIds: string[], replace: boolean): void {
+        const deleted = this.tombstones[kind];
+        const next = new Set(nextIds);
+        for (const id of next) deleted.delete(id);
+        if (replace) {
+            for (const id of previousIds) {
+                if (!next.has(id)) deleted.set(id, Date.now());
+            }
+        }
     }
 
     exportSnapshot(): string {

@@ -198,6 +198,12 @@ try {
     const secondContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const secondPage = await secondContext.newPage();
     const multiTitles = ["E2E-多前端-A", "E2E-多前端-B"];
+    const concurrentTitles = ["E2E-并发-A", "E2E-并发-B"];
+    const diskTasksFile = path.join(os.homedir(), "SiYuan/data/storage/petal/sy-task-manage/tasks.json");
+    const readDiskTaskTitles = () => {
+        const raw = JSON.parse(fs.readFileSync(diskTasksFile, "utf8"));
+        return (Array.isArray(raw) ? raw : raw.tasks || raw.items || []).map(t => t.title);
+    };
     const cleanupMulti = async () => {
         for (const target of [secondPage, page]) {
             await target.evaluate(async titles => {
@@ -205,7 +211,7 @@ try {
                 if (!pl) return;
                 for (const t of pl.store.tasks.filter(t => titles.includes(t.title))) pl.store.deleteTask(t.id);
                 await pl.store.flush();
-            }, multiTitles);
+            }, [...multiTitles, ...concurrentTitles]);
         }
     };
     try {
@@ -256,14 +262,56 @@ try {
             await wait(100);
         }
         assert.equal(both, true, "另一前端不得用旧数组覆盖刚保存的任务");
-        const diskTitles = JSON.parse(fs.readFileSync(path.join(os.homedir(), "SiYuan/data/storage/petal/sy-task-manage/tasks.json"), "utf8")).map(t => t.title);
+        const diskTitles = readDiskTaskTitles();
         assert.equal(multiTitles.every(title => diskTitles.includes(title)), true, "两个前端的任务都应写入磁盘");
+        console.log("PASS 两个前端实例的数据变更自动同步且不互相覆盖");
+
+        // 真正并发：两端同时创建并保存，验证读-合并-写、回读校验和冲突重试
+        const concurrentIds = await Promise.all([
+            pluginEval(async title => {
+                const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+                const task = pl.store.createTask({ title, startDate: "2027-01-02" });
+                await pl.store.flush();
+                return task.id;
+            }, concurrentTitles[0]),
+            secondPage.evaluate(async title => {
+                const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+                const task = pl.store.createTask({ title, startDate: "2027-01-03" });
+                await pl.store.flush();
+                return task.id;
+            }, concurrentTitles[1]),
+        ]);
+        cleanupTaskIds.push(...concurrentIds);
+        let concurrentOk = false;
+        for (let i = 0; i < 80; i++) {
+            const [onFirst, onSecond] = await Promise.all([
+                pluginEval(titles => {
+                    const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+                    return titles.every(title => pl.store.tasks.some(t => t.title === title));
+                }, concurrentTitles),
+                secondPage.evaluate(titles => {
+                    const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
+                    return titles.every(title => pl.store.tasks.some(t => t.title === title));
+                }, concurrentTitles),
+            ]);
+            let diskOk = false;
+            try {
+                const titles = readDiskTaskTitles();
+                diskOk = concurrentTitles.every(title => titles.includes(title));
+            } catch { /* 文件可能正在写入 */ }
+            if (onFirst && onSecond && diskOk) {
+                concurrentOk = true;
+                break;
+            }
+            await wait(100);
+        }
+        assert.equal(concurrentOk, true, "两个前端同时保存时两个事项都应保留并同步到两端");
+        console.log("PASS 两个前端同时保存不丢失事项");
         const stillSamePlugin = await pluginEval(() => {
             const pl = Object.values(window.siyuan.ws.app.plugins).find(x => x && x.name === "sy-task-manage");
             return window.__stmE2EPlugin === pl;
         });
         assert.equal(stillSamePlugin, true, "数据重载不应重载插件实例");
-        console.log("PASS 两个前端实例的数据变更自动同步且不互相覆盖");
     } finally {
         await cleanupMulti().catch(() => undefined);
         await wait(500);

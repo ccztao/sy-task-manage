@@ -6,13 +6,16 @@ Documents, calendar, kanban, table and Gantt — one shared source of tasks.
 
 ![Task Manager](screenshots/overview.png)
 
-## What's new in 0.3.31
+## What's new in 0.3.32
 
-- **Fixed tasks disappearing when the desktop app and web version are used together** — when another window adds or edits a task, the current window now reloads the shared data and refreshes its views instead of overwriting the other window's new tasks with stale data. Unsaved changes in the current window are preserved.
+- **More reliable saving across windows** — when the desktop app and web version edit together, saves now merge records, verify the write, and retry on conflicts. Deletion markers are persisted, failed saves keep unsaved changes and retry automatically, and closing a window now attempts a final save.
+- **New automatic backup restore** — restore tasks, projects, check-ins and settings from auto backups in Settings → Data. Auto backups now cover all four categories.
+- **More complete replace import** — replacing data now fully overwrites old data instead of letting stale remote records merge back during saving. Contact mentions and pending-write records are also synchronized.
 
 <details>
-<summary>0.3.30 and earlier</summary>
+<summary>0.3.31 and earlier</summary>
 
+- Fixed tasks disappearing when the desktop app and web version are used together — when another window adds or edits a task, the current window now reloads the shared data and refreshes its views instead of overwriting the other window's new tasks with stale data. Unsaved changes in the current window are preserved.
 - Fixed the default end date when creating a task from Week view — dragging a time range no longer sets the end date to the day before the start. When the range ends on the same day, the end date is left empty and the selected end time is prefilled.
 - Fixed tasks not moving to the new project's document after changing project; subtask lists and callout notes are kept.
 - Document tasks now use task list items and show `- [x]` when completed.

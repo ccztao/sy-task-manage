@@ -242,11 +242,11 @@ export class TaskDialog {
   </div>
   ${
       task?.blockId
-          ? `<div class="stm-bind-row"><span class="stm-bind-label">${t("boundBlock")}</span><code>${task.blockId}</code>
+          ? `<div class="stm-bind-row"><span class="stm-bind-label">${t("boundBlock")}</span><code>${escapeHtml(task.blockId)}</code>
              <button class="b3-button b3-button--outline b3-button--small" data-act="open-block">${t("open")}</button>
              <button class="b3-button b3-button--outline b3-button--small" data-act="unbind">${t("unbind")}</button></div>`
           : this.options.blockId
-            ? `<div class="stm-bind-row"><span class="stm-bind-label">${t("willBindBlock")}</span><code>${this.options.blockId}</code></div>`
+            ? `<div class="stm-bind-row"><span class="stm-bind-label">${t("willBindBlock")}</span><code>${escapeHtml(this.options.blockId)}</code></div>`
             : ""
   }
 </div>

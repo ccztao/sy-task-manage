@@ -518,5 +518,13 @@
   "pinTaskHint": "Show this task at the top of task lists",
   "groupPinned": "Pinned",
   "convertTaskToChecklist": "Convert to task list and collect following callouts",
-  "convertTaskToChecklistFailed": "Conversion failed: only a plain paragraph task without child blocks is supported"
+  "convertTaskToChecklistFailed": "Conversion failed: only a plain paragraph task without child blocks is supported",
+  "loadFailed": "Failed to load task data. Loading was stopped to avoid overwriting existing data. Please try again or restart SiYuan.",
+  "saveFailedRetrying": "Saving task data failed and will be retried automatically. Please check the workspace disk space and permissions.",
+  "restoreBackup": "Restore from auto backup",
+  "restoreBackupConfirm": "Restore from auto backup?",
+  "restoreBackupHint": "Auto backups replace the current tasks, projects, check-ins and settings for the categories that have a backup. Categories without a backup stay unchanged.",
+  "restoreBackupEmpty": "No usable auto backup was found",
+  "restoreBackupDone": "Restored from auto backup",
+  "restoreBackupFailed": "Failed to restore from auto backup"
 }

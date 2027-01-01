@@ -2,15 +2,32 @@ import type STMPlugin from "../index";
 import { openTab } from "siyuan";
 import { api, getBlockAttrs } from "../api";
 import { loadContacts, type Contact } from "./contacts";
-
-interface MentionRef {
-    blockId: string;
-    contactId: string;
-    name: string;
-}
+import { readPluginFile } from "../storage";
+import { deletedToRecord, mergeVersionedRecords } from "../domain/merge";
+import { mentionId, parseMentionFile, serializeMentionFile, type MentionRecord } from "./mentionState";
 
 const FILE = "contact-mentions.json";
 const SYNC_MS = 30_000;
+const MAX_SAVE_CONFLICT_RETRIES = 5;
+
+function newWriteId(): string {
+    try {
+        return crypto.randomUUID();
+    } catch {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    }
+}
+
+function waitFor(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function saveError(res: any): string | null {
+    if (res && typeof res === "object" && typeof res.code === "number" && res.code !== 0) {
+        return res.msg || `kernel code ${res.code}`;
+    }
+    return null;
+}
 
 function escapeRegex(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -61,20 +78,30 @@ function blockIdOfNode(node: Node): string | null {
 
 class ContactMentionRegistry {
     private plugin: STMPlugin | null = null;
-    private items: MentionRef[] = [];
+    private items: MentionRecord[] = [];
+    private tombstones = new Map<string, number>();
+    private revision = 0;
     private lastNames = new Map<string, string>();
     private timer: number | null = null;
     private syncing = false;
     private dirty = false;
+    private changeVersion = 0;
+    private savePromise: Promise<void> | null = null;
+    private saveAgain = false;
     private cleanupLinks: Array<() => void> = [];
     private lastOpened = 0;
 
     async init(plugin: STMPlugin): Promise<void> {
         this.plugin = plugin;
         try {
-            const raw = await plugin.loadData(FILE);
-            if (Array.isArray(raw)) {
-                this.items = raw.filter((x: any) => x && x.blockId && x.contactId && typeof x.name === "string");
+            const res = await readPluginFile(plugin.name, FILE);
+            if (res.status === "ok") {
+                const state = parseMentionFile(res.data);
+                this.items = state.items;
+                this.tombstones = state.deleted;
+                this.revision = state.revision;
+            } else if (res.status === "error") {
+                console.warn("[stm] load contact mentions failed", res.error);
             }
         } catch (err) {
             console.warn("[stm] load contact mentions failed", err);
@@ -132,13 +159,106 @@ class ContactMentionRegistry {
         this.cleanupLinks.push(() => this.plugin?.eventBus.off("open-siyuan-url-plugin", onUrl));
     }
 
+    private markDirty(): void {
+        this.dirty = true;
+        this.changeVersion++;
+    }
+
+    private async readRemote(): Promise<
+        | { status: "missing"; items: MentionRecord[]; deleted: Map<string, number>; revision: number }
+        | { status: "ok"; items: MentionRecord[]; deleted: Map<string, number>; revision: number; writeId?: string }
+        | { status: "error"; error: string }
+    > {
+        if (!this.plugin) return { status: "error", error: "plugin not ready" };
+        const res = await readPluginFile(this.plugin.name, FILE);
+        if (res.status === "missing") return { status: "missing", items: [], deleted: new Map(), revision: 0 };
+        if (res.status === "error") return { status: "error", error: res.error };
+        try {
+            return { status: "ok", ...parseMentionFile(res.data) };
+        } catch (err) {
+            return { status: "error", error: err instanceof Error ? err.message : String(err) };
+        }
+    }
+
     private async save(): Promise<void> {
         if (!this.plugin || !this.dirty) return;
-        try {
-            await this.plugin.saveData(FILE, this.items);
-            this.dirty = false;
-        } catch (err) {
-            console.warn("[stm] save contact mentions failed", err);
+        if (this.savePromise) {
+            this.saveAgain = true;
+            return this.savePromise;
+        }
+        this.savePromise = (async () => {
+            do {
+                this.saveAgain = false;
+                if (!(await this.saveOnce())) break;
+            } while (this.saveAgain || this.dirty);
+        })().finally(() => {
+            this.savePromise = null;
+        });
+        return this.savePromise;
+    }
+
+    private async saveOnce(): Promise<boolean> {
+        if (!this.plugin) return false;
+        for (let attempt = 0; attempt < MAX_SAVE_CONFLICT_RETRIES; attempt++) {
+            const version = this.changeVersion;
+            const remote = await this.readRemote();
+            if (remote.status === "error") {
+                console.warn("[stm] save contact mentions failed: read", remote.error);
+                return false;
+            }
+            const remoteItems = remote.status === "ok" ? remote.items : [];
+            const remoteDeleted = remote.status === "ok" ? Object.fromEntries(remote.deleted) : {};
+            const merged = mergeVersionedRecords(this.items, this.tombstones, remoteItems, remoteDeleted);
+            const revision = Math.max(remote.status === "ok" ? remote.revision : 0, this.revision) + 1;
+            const writeId = newWriteId();
+            const payload = serializeMentionFile(merged.items, merged.deleted, revision, writeId);
+            this.items = merged.items;
+            this.tombstones = merged.deleted;
+            this.revision = revision;
+            let res: any;
+            try {
+                res = await this.plugin.saveData(FILE, payload);
+            } catch (err) {
+                console.warn("[stm] save contact mentions failed", err);
+                return false;
+            }
+            const error = saveError(res);
+            if (error) {
+                console.warn("[stm] save contact mentions failed:", error);
+                return false;
+            }
+            await waitFor(15);
+            const check = await this.readRemote();
+            if (check.status === "error") {
+                console.warn("[stm] verify contact mentions failed:", check.error);
+                return false;
+            }
+            if (check.status !== "ok" || check.writeId !== writeId) {
+                if (check.status === "ok") this.revision = Math.max(this.revision, check.revision);
+                continue;
+            }
+            this.revision = check.revision;
+            if (this.changeVersion === version) this.dirty = false;
+            return true;
+        }
+        console.warn("[stm] save contact mentions failed: too many conflicts");
+        return false;
+    }
+
+    /** 收到其他窗口的写入通知后合并磁盘内容；本地有未保存内容时不会被覆盖 */
+    async reloadFromStorage(): Promise<void> {
+        if (!this.plugin) return;
+        const remote = await this.readRemote();
+        if (remote.status !== "ok") return;
+        const merged = mergeVersionedRecords(this.items, this.tombstones, remote.items, Object.fromEntries(remote.deleted));
+        const differs = JSON.stringify(merged.items) !== JSON.stringify(remote.items)
+            || JSON.stringify(deletedToRecord(merged.deleted)) !== JSON.stringify(deletedToRecord(remote.deleted));
+        this.items = merged.items;
+        this.tombstones = merged.deleted;
+        this.revision = Math.max(this.revision, remote.revision);
+        if (differs) {
+            this.markDirty();
+            void this.save();
         }
     }
 
@@ -152,10 +272,11 @@ class ContactMentionRegistry {
                 stmt: `select id from blocks where id in (${list})`,
             });
             const alive = new Set((rows || []).map(r => r.id));
-            const before = this.items.length;
+            const removed = this.items.filter(r => !alive.has(r.blockId));
             this.items = this.items.filter(r => alive.has(r.blockId));
-            if (this.items.length !== before) {
-                this.dirty = true;
+            if (removed.length) {
+                for (const ref of removed) this.tombstones.set(ref.id, Date.now());
+                this.markDirty();
                 await this.save();
             }
         } catch (err) {
@@ -164,10 +285,11 @@ class ContactMentionRegistry {
     }
 
     async removeBlock(blockId: string): Promise<void> {
-        const before = this.items.length;
+        const removed = this.items.filter(r => r.blockId === blockId);
         this.items = this.items.filter(r => r.blockId !== blockId);
-        if (this.items.length !== before) {
-            this.dirty = true;
+        if (removed.length) {
+            for (const ref of removed) this.tombstones.set(ref.id, Date.now());
+            this.markDirty();
             await this.save();
         }
     }
@@ -175,13 +297,18 @@ class ContactMentionRegistry {
     async add(blockId: string, contact: Contact, persist = true): Promise<void> {
         const exists = this.items.find(x => x.blockId === blockId && x.contactId === contact.id);
         if (exists) {
+            let changed = this.tombstones.delete(exists.id);
             if (exists.name !== contact.name) {
                 exists.name = contact.name;
-                this.dirty = true;
+                exists.updatedAt = Date.now();
+                changed = true;
             }
+            if (changed) this.markDirty();
         } else {
-            this.items.push({ blockId, contactId: contact.id, name: contact.name });
-            this.dirty = true;
+            const id = mentionId(blockId, contact.id);
+            this.items.push({ id, blockId, contactId: contact.id, name: contact.name, updatedAt: Date.now() });
+            this.tombstones.delete(id);
+            this.markDirty();
         }
         this.lastNames.set(contact.id, contact.name);
         if (persist) await this.save();
@@ -355,7 +482,8 @@ class ContactMentionRegistry {
                             data: stripBlockAttrs(next),
                         });
                         ref.name = contact.name;
-                        this.dirty = true;
+                        ref.updatedAt = Date.now();
+                        this.markDirty();
                     } catch (err) {
                         console.warn(`[stm] sync mention for block ${ref.blockId} failed`, err);
                     }

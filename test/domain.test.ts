@@ -479,3 +479,486 @@ test("title: 块引用 Markdown 转成可读标题，不保留块 ID", () => {
     assert.equal(displayTitleFromMarkup('((20261126110623-iuf348y "@江涛"))跟进'), "@江涛跟进");
     assert.equal(displayTitleFromMarkup('普通标题'), "普通标题");
 });
+
+test("storage: 严格读取能区分文件缺失、读取失败和有效数据", async () => {
+    const { readPluginFile } = await import("../src/storage");
+    const previousFetch = (globalThis as any).fetch;
+    const mock = (status: number, body: string) => async () => ({
+        status,
+        ok: status >= 200 && status < 300,
+        text: async () => body,
+    });
+    try {
+        (globalThis as any).fetch = mock(202, "");
+        assert.deepEqual(await readPluginFile("sy-task-manage", "tasks.json"), { status: "missing" });
+        (globalThis as any).fetch = mock(500, "");
+        assert.equal((await readPluginFile("sy-task-manage", "tasks.json")).status, "error");
+        (globalThis as any).fetch = mock(200, "");
+        assert.equal((await readPluginFile("sy-task-manage", "tasks.json")).status, "error");
+        (globalThis as any).fetch = mock(200, "not json");
+        assert.equal((await readPluginFile("sy-task-manage", "tasks.json")).status, "error");
+        (globalThis as any).fetch = mock(200, '{"code":-1,"msg":"denied"}');
+        const denied = await readPluginFile("sy-task-manage", "tasks.json");
+        assert.equal(denied.status, "error");
+        (globalThis as any).fetch = mock(200, '[{"id":"t1","title":"保留"} ]');
+        const ok = await readPluginFile("sy-task-manage", "tasks.json");
+        assert.equal(ok.status, "ok");
+        assert.deepEqual(ok.status === "ok" ? ok.data : null, [{ id: "t1", title: "保留" }]);
+        (globalThis as any).fetch = async () => { throw new Error("network down"); };
+        assert.equal((await readPluginFile("sy-task-manage", "tasks.json")).status, "error");
+    } finally {
+        (globalThis as any).fetch = previousFetch;
+    }
+});
+
+test("storage: 保存返回错误码时报告失败，后续保存仍可继续", async () => {
+    const { Persistence } = await import("../src/storage");
+    let mode: "fail" | "ok" = "fail";
+    const persistence = new Persistence({
+        loadData: async () => null,
+        saveData: async () => mode === "fail" ? { code: -1, msg: "denied" } : { code: 0 },
+    });
+    const failed = await persistence.save("tasks.json", []);
+    assert.equal(failed.ok, false);
+    assert.match(failed.error || "", /denied/);
+    mode = "ok";
+    const ok = await persistence.save("tasks.json", []);
+    assert.equal(ok.ok, true);
+});
+
+test("store: 读取失败或格式非法时不会加载空数据后覆盖", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const saves: string[] = [];
+    const store = new Store({
+        loadData: async (name) => {
+            if (name === "tasks.json") throw new Error("disk unavailable");
+            return name === "settings.json" ? {} : [];
+        },
+        saveData: async (name) => {
+            saves.push(name);
+            return { code: 0 };
+        },
+    });
+    try {
+        await assert.rejects(() => store.load(), /tasks\.json/);
+        assert.equal(store.tasks.length, 0);
+        assert.equal(saves.length, 0);
+    } finally {
+        store.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+
+    (globalThis as any).window = globalThis;
+    const invalid = new Store({
+        loadData: async (name) => name === "tasks.json" ? { wrong: true } : name === "settings.json" ? {} : [],
+        saveData: async () => ({ code: 0 }),
+    });
+    try {
+        await assert.rejects(() => invalid.load(), /tasks\.json/);
+    } finally {
+        invalid.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});
+
+test("store: 保存失败保留未保存修改并自动重试", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const saved: any[][] = [];
+    const errors: Array<string | null> = [];
+    let taskAttempts = 0;
+    const store = new Store({
+        loadData: async (name) => name === "settings.json" ? {} : null,
+        saveData: async (name, data) => {
+            if (name === "tasks.json") {
+                taskAttempts++;
+                if (taskAttempts === 1) throw new Error("disk busy");
+                saved.push(structuredClone(data));
+            }
+            return { code: 0 };
+        },
+    }, { retryBaseMs: 5, retryMaxMs: 10 });
+    try {
+        store.onSaveError(error => errors.push(error));
+        store.createTask({ title: "重试后保存", startDate: null });
+        await store.flush();
+        assert.equal(store.pendingChanges, true);
+        assert.match(store.lastSaveError || "", /disk busy/);
+        for (let i = 0; i < 60 && !saved.length; i++) await new Promise(resolve => setTimeout(resolve, 5));
+        assert.equal(saved.length, 1);
+        assert.equal(saved[0].tasks[0].title, "重试后保存");
+        assert.equal(store.pendingChanges, false);
+        assert.equal(store.lastSaveError, null);
+        assert.equal(errors[0] !== null, true);
+        assert.equal(errors[errors.length - 1], null);
+    } finally {
+        store.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});
+
+test("store: 删除保存失败后保留删除标记，重载不会复活旧记录", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const disk = [{
+        id: "t1", title: "旧事项", status: "todo", priority: "none",
+        createdAt: 1000, updatedAt: 1000,
+    }];
+    const store = new Store({
+        loadData: async (name) => name === "tasks.json" ? structuredClone(disk) : name === "settings.json" ? {} : [],
+        saveData: async (name, data) => {
+            if (name === "tasks.json") {
+                throw new Error("disk busy");
+            }
+            return { code: 0 };
+        },
+    }, { retryBaseMs: 10_000, retryMaxMs: 10_000 });
+    try {
+        await store.load();
+        store.deleteTask("t1");
+        await store.flush();
+        assert.equal(store.tasks.length, 0);
+        await store.reloadFromStorage();
+        assert.equal(store.tasks.some(t => t.id === "t1"), false);
+        assert.equal(store.pendingChanges, true);
+    } finally {
+        store.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});
+
+test("store: 保存期间的并发 flush 会合并为下一轮且不丢修改", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const writes: any[][] = [];
+    let release: () => void = () => undefined;
+    let first = true;
+    const store = new Store({
+        loadData: async (name) => name === "settings.json" ? {} : null,
+        saveData: async (name, data) => {
+            if (name === "tasks.json") {
+                writes.push(structuredClone(data));
+                if (first) {
+                    first = false;
+                    await new Promise<void>(resolve => { release = resolve; });
+                }
+            }
+            return { code: 0 };
+        },
+    }, { retryBaseMs: 5, retryMaxMs: 10 });
+    try {
+        store.createTask({ title: "A", startDate: null });
+        const p1 = store.flush();
+        for (let i = 0; i < 50 && !writes.length; i++) await new Promise(resolve => setTimeout(resolve, 5));
+        assert.equal(writes.length, 1);
+        assert.deepEqual(writes[0].tasks.map((t: any) => t.title), ["A"]);
+        store.createTask({ title: "B", startDate: null });
+        const p2 = store.flush();
+        release();
+        await Promise.all([p1, p2]);
+        assert.equal(writes.length, 2);
+        assert.deepEqual(writes[1].tasks.map((t: any) => t.title), ["A", "B"]);
+        assert.equal(store.pendingChanges, false);
+    } finally {
+        store.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});
+
+test("store: 删除项目和分类改名会更新受影响记录的版本", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const store = new Store({
+        loadData: async () => null,
+        saveData: async () => ({ code: 0 }),
+    });
+    try {
+        const project = store.createProject({ name: "项目", color: "#000000", category: "旧分类" });
+        const task = store.createTask({ title: "任务", projectId: project.id });
+        project.updatedAt = 1;
+        task.updatedAt = 1;
+        store.deleteProject(project.id);
+        assert.equal(task.projectId, null);
+        assert.ok(task.updatedAt > 1);
+
+        const second = store.createProject({ name: "项目二", color: "#000000", category: "旧分类" });
+        second.updatedAt = 1;
+        store.saveCategory("新分类", {}, "旧分类");
+        assert.equal(second.category, "新分类");
+        assert.ok(second.updatedAt > 1);
+
+        second.updatedAt = 1;
+        store.deleteCategory("新分类");
+        assert.equal(second.category, "");
+        assert.ok(second.updatedAt > 1);
+    } finally {
+        store.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});
+
+test("store: replace 导入会为被移除的记录保留删除标记", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const disk = [
+        { id: "t1", title: "保留", status: "todo", priority: "none", createdAt: 1000, updatedAt: 1000 },
+        { id: "t2", title: "移除", status: "todo", priority: "none", createdAt: 1000, updatedAt: 1000 },
+    ];
+    const store = new Store({
+        loadData: async (name) => name === "tasks.json" ? structuredClone(disk) : name === "settings.json" ? {} : [],
+        saveData: async () => ({ code: 0 }),
+    });
+    try {
+        await store.load();
+        store.importSnapshot({ tasks: [disk[0]] }, "replace");
+        assert.deepEqual(store.tasks.map(t => t.id), ["t1"]);
+        await store.reloadFromStorage();
+        assert.deepEqual(store.tasks.map(t => t.id), ["t1"]);
+    } finally {
+        store.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});
+
+function makeSharedDisk(initial: Record<string, any> = {}) {
+    const disk: Record<string, any> = structuredClone(initial);
+    const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+    return {
+        disk,
+        host: {
+            loadData: async (name: string) => disk[name] === undefined ? null : structuredClone(disk[name]),
+            saveData: async (name: string, data: any) => {
+                await wait(20);
+                disk[name] = structuredClone(data);
+                return { code: 0 };
+            },
+            readFile: async (name: string) => disk[name] === undefined
+                ? { status: "missing" as const }
+                : { status: "ok" as const, data: structuredClone(disk[name]) },
+        },
+    };
+}
+
+test("store: 两个窗口同时新增事项最终都保留", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const { disk, host } = makeSharedDisk();
+    const a = new Store(host, { retryBaseMs: 5, retryMaxMs: 10 });
+    const b = new Store(host, { retryBaseMs: 5, retryMaxMs: 10 });
+    try {
+        await Promise.all([a.load(), b.load()]);
+        a.createTask({ title: "窗口A", startDate: null });
+        b.createTask({ title: "窗口B", startDate: null });
+        await Promise.all([a.flush(), b.flush()]);
+        const saved = disk["tasks.json"];
+        assert.equal(saved.schema, 2);
+        assert.ok(saved.revision >= 2);
+        assert.deepEqual(saved.tasks.map((t: any) => t.title).sort(), ["窗口A", "窗口B"].sort());
+        await b.reloadFromStorage();
+        assert.equal(b.tasks.some(t => t.title === "窗口A"), true);
+    } finally {
+        a.dispose();
+        b.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});
+
+test("store: 删除与编辑并发按删除标记和更新时间收敛", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const initial = {
+        "tasks.json": {
+            schema: 2,
+            revision: 1,
+            tasks: [
+                { id: "t1", title: "先编辑后被删除", status: "todo", priority: "none", createdAt: 1000, updatedAt: 1000 },
+                { id: "t2", title: "先删除后被编辑", status: "todo", priority: "none", createdAt: 1000, updatedAt: 1000 },
+            ],
+            deleted: {},
+        },
+        "settings.json": { schema: 2, revision: 1, settings: {} },
+    };
+    const { disk, host } = makeSharedDisk(initial);
+    const a = new Store(host, { retryBaseMs: 5, retryMaxMs: 10 });
+    const b = new Store(host, { retryBaseMs: 5, retryMaxMs: 10 });
+    try {
+        await Promise.all([a.load(), b.load()]);
+        b.updateTask("t1", { title: "编辑后" });
+        await new Promise(resolve => setTimeout(resolve, 5));
+        a.deleteTask("t1");
+        a.deleteTask("t2");
+        await new Promise(resolve => setTimeout(resolve, 5));
+        b.updateTask("t2", { title: "删除后编辑" });
+        await Promise.all([a.flush(), b.flush()]);
+        const saved = disk["tasks.json"];
+        assert.deepEqual(saved.tasks.map((t: any) => t.title), ["删除后编辑"]);
+        assert.equal(Object.prototype.hasOwnProperty.call(saved.deleted, "t1"), true);
+        assert.equal(Object.prototype.hasOwnProperty.call(saved.deleted, "t2"), false);
+        await Promise.all([a.reloadFromStorage(), b.reloadFromStorage()]);
+        assert.deepEqual(a.tasks.map(t => t.title), ["删除后编辑"]);
+        assert.deepEqual(b.tasks.map(t => t.title), ["删除后编辑"]);
+    } finally {
+        a.dispose();
+        b.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});
+
+test("storage: 新封套保留修订号与删除标记，并兼容旧数组", async () => {
+    const { Persistence } = await import("../src/storage");
+    const disk: Record<string, any> = {
+        "tasks.json": {
+            schema: 2,
+            revision: 7,
+            writeId: "w1",
+            tasks: [{ id: "t1", title: "保留" }],
+            deleted: { t2: 12345 },
+        },
+    };
+    const persistence = new Persistence({
+        loadData: async (name) => disk[name] ?? null,
+        saveData: async () => ({ code: 0 }),
+    });
+    const loaded = await persistence.loadCollection("tasks.json", "tasks", raw => raw);
+    assert.equal(loaded.status, "ok");
+    if (loaded.status === "ok") {
+        assert.equal(loaded.data.revision, 7);
+        assert.equal(loaded.data.writeId, "w1");
+        assert.deepEqual(loaded.data.deleted, { t2: 12345 });
+        assert.deepEqual(loaded.data.items, [{ id: "t1", title: "保留" }]);
+    }
+    disk["tasks.json"] = [{ id: "legacy", title: "旧数组" }];
+    const legacy = await persistence.loadCollection("tasks.json", "tasks", raw => raw);
+    assert.equal(legacy.status, "ok");
+    if (legacy.status === "ok") {
+        assert.equal(legacy.data.revision, 0);
+        assert.deepEqual(legacy.data.deleted, {});
+        assert.deepEqual(legacy.data.items, [{ id: "legacy", title: "旧数组" }]);
+    }
+});
+
+test("merge: 删除与记录同毫秒时删除优先，更新时间相同时结果确定", async () => {
+    const { mergeVersionedRecords } = await import("../src/domain/merge");
+    const a = { id: "t1", updatedAt: 100, title: "A" };
+    const b = { id: "t1", updatedAt: 100, title: "B" };
+    const forward = mergeVersionedRecords([a], new Map(), [b], {});
+    const backward = mergeVersionedRecords([b], new Map(), [a], {});
+    assert.deepEqual(forward.items, backward.items);
+    const deleted = mergeVersionedRecords([a], new Map(), [], { t1: 100 });
+    assert.deepEqual(deleted.items, []);
+    const newer = mergeVersionedRecords([{ id: "t1", updatedAt: 101, title: "A" }], new Map(), [], { t1: 100 });
+    assert.equal(newer.items.length, 1);
+    assert.equal(newer.deleted.has("t1"), false);
+});
+
+test("contact mentions: 元数据元素与旧版数组兼容，并保留修订号与删除标记", async () => {
+    const { parseMentionFile, serializeMentionFile, mentionId } = await import("../src/integration/mentionState");
+    const legacy = parseMentionFile([{ blockId: "b1", contactId: "c1", name: "旧名" }]);
+    assert.equal(legacy.items.length, 1);
+    assert.equal(legacy.items[0].updatedAt, 0);
+    const state = serializeMentionFile(
+        [{ ...legacy.items[0], id: mentionId("b1", "c1"), updatedAt: 200, name: "新名" }],
+        new Map([["gone:1", 150]]),
+        4,
+        "w1",
+    );
+    // 旧版过滤器只保留真实条目，会忽略元数据元素
+    const oldRead = state.filter((x: any) => x && x.blockId && x.contactId && typeof x.name === "string");
+    assert.equal(oldRead.length, 1);
+    const parsed = parseMentionFile(state);
+    assert.equal(parsed.revision, 4);
+    assert.equal(parsed.writeId, "w1");
+    assert.equal(parsed.deleted.get("gone:1"), 150);
+    assert.equal(parsed.items[0].name, "新名");
+});
+
+test("pending writes: 旧版 records 可解析，新格式保留删除标记", async () => {
+    const { parseRecoveryFile, serializeRecoveryFile, mergeRecoveryRecords } = await import("../src/integration/recoveryState");
+    const legacy = parseRecoveryFile({
+        version: 1,
+        records: [{ blockId: "b1", attempts: 2, failedAt: 100, lastError: "failed" }],
+    });
+    assert.equal(legacy.revision, 0);
+    assert.equal(legacy.records.length, 1);
+    assert.equal(legacy.records[0].updatedAt, 100);
+    const local = parseRecoveryFile({
+        version: 2,
+        schema: 2,
+        revision: 2,
+        writeId: "w2",
+        records: [{ blockId: "b2", attempts: 1, failedAt: 200 }],
+        deleted: { b1: 300 },
+    });
+    const merged = mergeRecoveryRecords(legacy.records, legacy.deleted, local.records, local.deleted);
+    assert.deepEqual(merged.items.map(r => r.blockId), ["b2"]);
+    assert.equal(merged.deleted.get("b2") !== undefined, false);
+    const roundtrip = parseRecoveryFile(serializeRecoveryFile(merged.items, merged.deleted, 5, "w5"));
+    assert.equal(roundtrip.revision, 5);
+    assert.equal(roundtrip.writeId, "w5");
+    assert.equal(roundtrip.deleted.get("b1"), 300);
+});
+
+test("store: replace 导入会整份覆盖远端期间新增的记录", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const { disk, host } = makeSharedDisk({ "settings.json": { schema: 2, revision: 1, settings: {} } });
+    const store = new Store(host, { retryBaseMs: 5, retryMaxMs: 10 });
+    try {
+        await store.load();
+        disk["tasks.json"] = {
+            schema: 2,
+            revision: 1,
+            tasks: [{ id: "remote", title: "远端新增", status: "todo", priority: "none", createdAt: 1000, updatedAt: 2000 }],
+            deleted: {},
+        };
+        store.importSnapshot({ tasks: [{ id: "imported", title: "导入", status: "todo", priority: "none", createdAt: 1, updatedAt: 1 }] }, "replace");
+        assert.ok(store.getTask("imported")!.updatedAt > 2000);
+        await store.flush();
+        assert.deepEqual(disk["tasks.json"].tasks.map((t: any) => t.id), ["imported"]);
+    } finally {
+        store.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});
+
+test("store: id 索引随新增、修改、导入和删除保持同步", async () => {
+    const { Store } = await import("../src/store");
+    const previousWindow = (globalThis as any).window;
+    (globalThis as any).window = globalThis;
+    const store = new Store({ loadData: async () => null, saveData: async () => ({ code: 0 }) });
+    try {
+        const task = store.createTask({ title: "索引任务", startDate: null });
+        assert.equal(store.getTask(task.id), task);
+        store.updateTask(task.id, { title: "索引任务改" });
+        assert.equal(store.getTask(task.id)?.title, "索引任务改");
+        store.setDone(task.id, null);
+        assert.equal(store.getTask(task.id)?.status, "done");
+        const project = store.createProject({ name: "索引项目", color: "#000000" });
+        store.updateProject(project.id, { name: "索引项目改" });
+        assert.equal(store.getProject(project.id)?.name, "索引项目改");
+        const checkin = store.createCheckin({ title: "索引打卡" });
+        store.updateCheckin(checkin.id, { title: "索引打卡改" });
+        assert.equal(store.getCheckin(checkin.id)?.title, "索引打卡改");
+        store.deleteTask(task.id);
+        store.deleteProject(project.id);
+        store.deleteCheckin(checkin.id);
+        assert.equal(store.getTask(task.id), undefined);
+        assert.equal(store.getProject(project.id), undefined);
+        assert.equal(store.getCheckin(checkin.id), undefined);
+        store.importSnapshot({ tasks: [{ id: "imported", title: "导入索引", status: "todo", priority: "none" }] }, "replace");
+        assert.equal(store.getTask("imported")?.title, "导入索引");
+    } finally {
+        store.dispose();
+        (globalThis as any).window = previousWindow;
+    }
+});

@@ -518,5 +518,13 @@
   "pinTaskHint": "在事项列表顶部显示这个事项",
   "groupPinned": "置顶",
   "convertTaskToChecklist": "转为任务列表并收纳下方提示块",
-  "convertTaskToChecklistFailed": "转换失败：仅支持没有子块的普通段落任务"
+  "convertTaskToChecklistFailed": "转换失败：仅支持没有子块的普通段落任务",
+  "loadFailed": "读取事项数据失败，已暂停加载以避免覆盖原数据。请稍后重试或重启思源。",
+  "saveFailedRetrying": "事项数据保存失败，正在自动重试；请检查思源工作空间磁盘空间和读写状态。",
+  "restoreBackup": "从自动备份恢复",
+  "restoreBackupConfirm": "从自动备份恢复？",
+  "restoreBackupHint": "将用自动备份覆盖当前事项、项目、打卡和设置中已存在备份的部分；未找到备份的类别保持不变。",
+  "restoreBackupEmpty": "没有找到可用的自动备份",
+  "restoreBackupDone": "已从自动备份恢复",
+  "restoreBackupFailed": "从自动备份恢复失败"
 }

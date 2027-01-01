@@ -26,8 +26,8 @@ export class ProjectSettingsDialog {
         const categories = [...new Set(this.plugin.store.projects.map(p => (p.category || "").trim()).filter(Boolean))];
         const rows = projects.map(project => {
             const custom = !!project.category && !categories.includes(project.category);
-            return `<div class="stm-project-settings-row" data-id="${project.id}">
-  <div class="stm-project-settings-name">${project.emoji || "📁"} ${escapeHtml(project.name)}</div>
+            return `<div class="stm-project-settings-row" data-id="${escapeHtml(project.id)}">
+  <div class="stm-project-settings-name">${escapeHtml(project.emoji || "📁")} ${escapeHtml(project.name)}</div>
   <label class="stm-field">
     <span>${t("projectCategory")}</span>
     <select class="b3-select" data-project-category>

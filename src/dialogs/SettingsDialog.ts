@@ -1,4 +1,4 @@
-import { Dialog, showMessage } from "siyuan";
+import { Dialog, confirm, showMessage } from "siyuan";
 import type STMPlugin from "../index";
 import type { Settings } from "../types";
 import { dialogWidth } from "../ui/dom";
@@ -56,6 +56,7 @@ export class SettingsDialog {
       row(t("settingsDataTitle"), t("settingsDataDesc"), `<div class="stm-setting-actions">
         <button type="button" class="b3-button b3-button--outline stm-setting-action" data-data="import">${t("importData")}</button>
         <button type="button" class="b3-button b3-button--outline stm-setting-action" data-data="export">${t("exportData")}</button>
+        <button type="button" class="b3-button b3-button--outline stm-setting-action" data-data="restore">${t("restoreBackup")}</button>
         <button type="button" class="b3-button b3-button--outline stm-setting-action" data-data="legacy">${t("importLegacy")}</button>
       </div>`),
   ].join(""), "", "stm-settings-section--data", "💾")}
@@ -84,6 +85,7 @@ export class SettingsDialog {
                 this.dialog?.destroy();
                 if (action === "import") this.plugin.openImportDialog();
                 else if (action === "export") this.plugin.exportData();
+                else if (action === "restore") confirm(t("restoreBackupConfirm"), t("restoreBackupHint"), () => { void this.plugin.restoreAutoBackup(); });
                 else if (action === "legacy") void this.plugin.openLegacyImport();
             });
         });

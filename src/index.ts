@@ -1,6 +1,7 @@
 import { Dialog, Plugin, confirm, getAllEditor, platformUtils, showMessage, openTab } from "siyuan";
 import "./styles.scss";
 import { Store } from "./store";
+import { readPluginFile } from "./storage";
 import type { Settings } from "./types";
 import { createT, type T } from "./i18n";
 import { TaskPanel } from "./views/TaskPanel";
@@ -62,6 +63,13 @@ export default class STMPlugin extends Plugin {
     private documentMentionCleanup: (() => void) | null = null;
     private menuCleanups: Array<() => void> = [];
     private selectPopoverCleanup: (() => void) | null = null;
+    private saveErrorCleanup: (() => void) | null = null;
+    private onPageHide = (): void => {
+        if (this.store) void this.store.flush();
+    };
+    private onVisibilityChange = (): void => {
+        if (document.visibilityState === "hidden" && this.store) void this.store.flush();
+    };
     private tabViews = new Map<any, { destroy(): void; resize?(): void }>();
     private onWsMain = (event: any): void => {
         const msg = event?.detail || event;
@@ -115,6 +123,11 @@ export default class STMPlugin extends Plugin {
     private dataReload: Promise<void> | null = null;
     private dataReloadAgain = false;
 
+    /** 严格读取插件文件，避免 loadData 在读取失败时回退旧缓存；由 Store/Persistence 调用 */
+    readFile(name: string) {
+        return readPluginFile(this.name, name);
+    }
+
     /**
      * 其他前端实例（例如网页版与桌面端同时打开）通过文件接口写入插件数据，或跨设备同步合并数据后，
      * 思源会通知当前实例。必须重新读取 Store：否则当前窗口仍持有旧数组，下一次保存会用整份旧数据
@@ -132,6 +145,7 @@ export default class STMPlugin extends Plugin {
                 try {
                     const changed = await this.store.reloadFromStorage();
                     if (changed) this.store.emit();
+                    void contactMentions.reloadFromStorage();
                 } catch (err) {
                     console.warn("[stm] reload data after external change failed", err);
                 }
@@ -147,7 +161,20 @@ export default class STMPlugin extends Plugin {
         this.addIcons(STM_SYMBOL);
 
         this.store = new Store(this);
-        await this.store.load();
+        try {
+            await this.store.load();
+        } catch (err) {
+            console.error("[stm] load plugin data failed", err);
+            showMessage(this.t("loadFailed"), 8000, "error");
+            throw err;
+        }
+        this.saveErrorCleanup = this.store.onSaveError(message => {
+            if (message) showMessage(this.t("saveFailedRetrying"), 6000, "error");
+        });
+        // 关闭窗口/退出思源不会触发插件生命周期钩子，这里尽力触发一次持久化
+        window.addEventListener("pagehide", this.onPageHide);
+        window.addEventListener("beforeunload", this.onPageHide);
+        document.addEventListener("visibilitychange", this.onVisibilityChange);
         await contactMentions.init(this);
         this.eventBus.on("ws-main", this.onWsMain);
 
@@ -184,6 +211,11 @@ export default class STMPlugin extends Plugin {
     }
 
     async onunload(): Promise<void> {
+        this.saveErrorCleanup?.();
+        this.saveErrorCleanup = null;
+        window.removeEventListener("pagehide", this.onPageHide);
+        window.removeEventListener("beforeunload", this.onPageHide);
+        document.removeEventListener("visibilitychange", this.onVisibilityChange);
         this.selectPopoverCleanup?.();
         this.selectPopoverCleanup = null;
         this.reminder?.stop();
@@ -222,6 +254,7 @@ export default class STMPlugin extends Plugin {
             }
         }
         await this.store?.flush();
+        this.store?.dispose();
     }
 
     today(): string {
@@ -625,6 +658,61 @@ export default class STMPlugin extends Plugin {
         } catch (err) {
             console.error("[stm] export failed", err);
             showMessage(this.t("exportFailed"), 3000, "error");
+        }
+    }
+
+    /** 从自动备份文件恢复；只替换确实存在且可读的备份对应类别 */
+    async restoreAutoBackup(): Promise<boolean> {
+        const [tasks, projects, checkins, settings] = await Promise.all([
+            readPluginFile(this.name, "tasks.backup.json"),
+            readPluginFile(this.name, "projects.backup.json"),
+            readPluginFile(this.name, "checkins.backup.json"),
+            readPluginFile(this.name, "settings.backup.json"),
+        ]);
+        const snapshot: any = {};
+        let count = 0;
+        const unpack = (res: any, key: "tasks" | "projects" | "checkins") => {
+            if (res.status !== "ok") return;
+            const raw = res.data;
+            if (Array.isArray(raw)) {
+                snapshot[key] = raw;
+                count++;
+            } else if (raw && typeof raw === "object" && Array.isArray(raw[key])) {
+                snapshot[key] = raw[key];
+                count++;
+            }
+        };
+        unpack(tasks, "tasks");
+        unpack(projects, "projects");
+        unpack(checkins, "checkins");
+        if (settings.status === "ok" && settings.data && typeof settings.data === "object" && !Array.isArray(settings.data)) {
+            const raw = settings.data;
+            if (raw.__stmMeta) {
+                const { __stmMeta, ...rest } = raw;
+                void __stmMeta;
+                snapshot.settings = rest;
+                count++;
+            } else if (raw.schema === 2 && raw.settings && typeof raw.settings === "object") {
+                snapshot.settings = raw.settings;
+                count++;
+            } else {
+                snapshot.settings = raw;
+                count++;
+            }
+        }
+        if (!count) {
+            showMessage(this.t("restoreBackupEmpty"), 3200, "error");
+            return false;
+        }
+        try {
+            this.store.importSnapshot(snapshot, "replace");
+            await this.store.flush();
+            showMessage(this.t("restoreBackupDone"), 3200, "info");
+            return true;
+        } catch (err) {
+            console.error("[stm] restore auto backup failed", err);
+            showMessage(this.t("restoreBackupFailed"), 3500, "error");
+            return false;
         }
     }
 

@@ -1,6 +1,6 @@
 import { Dialog, showMessage } from "siyuan";
 import type STMPlugin from "../index";
-import { dialogWidth } from "../ui/dom";
+import { dialogWidth, escapeHtml } from "../ui/dom";
 import { groupProjects } from "../domain/projects";
 import { parseQuickAdd } from "../domain/quickAdd";
 
@@ -13,7 +13,7 @@ export class QuickAddDialog {
         const t = this.plugin.t;
         const projects = groupProjects(this.plugin.store.projects).flatMap(g => g.projects);
         const options = projects
-            .map(p => `<option value="${p.id}" ${this.projectId === p.id ? "selected" : ""}>${p.emoji ? p.emoji + " " : ""}${p.name}</option>`)
+            .map(p => `<option value="${escapeHtml(p.id)}" ${this.projectId === p.id ? "selected" : ""}>${p.emoji ? escapeHtml(p.emoji) + " " : ""}${escapeHtml(p.name)}</option>`)
             .join("");
         this.dialog = new Dialog({
             title: t("quickAddTitle"),
